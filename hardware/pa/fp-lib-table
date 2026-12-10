@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "xqsdr")(type "KiCad")(uri "${KIPRJMOD}/../lib/xqsdr.pretty")(options "")(descr "project footprints"))
+)

@@ -1,0 +1,10 @@
+{
+ "01_power": "cd3e86a1-6e88-58c2-a094-662b20f4308f",
+ "02_driver": "72a872dc-1be1-5b94-868c-872ef9e7b559",
+ "03_final": "9abdf29a-be0e-518a-b6aa-c884703f999e",
+ "04_bias": "5cb81239-6da6-517c-b40e-7e5ced77166d",
+ "05_lpf": "a101c206-cf96-5ef2-972a-6be3a3bb64ca",
+ "06_tr_cpl": "4653c42e-ac54-5a87-806f-0b4545e42336",
+ "07_mcu": "b666e55d-a1cc-5bc0-babf-4b6c685ea564",
+ "__root__": "6fbffb28-0b7b-5911-ab5e-117b49e256a7"
+}
