@@ -845,10 +845,22 @@ LC_DESIGNS = {
     # skirt; the high-side image (255-268 MHz) gets only about 35 dB. Extra
     # stops: IF feed-through (40-80 MHz) and the TX LO (84-86 MHz low side,
     # 204-206 MHz high side) when the same design is in the TX bank.
-    "lc_145": dict(ind="LQW2UAS", f0=141.5e6, bw=30e6, n=3, L=100e-9, traps=0, ilmax=2.5,
+    # 135-148 MHz: 1008 ceramic-core inductors (Q about 50 at 145 MHz).
+    # Follow-up 2 (DECISIONS.md 14 review): with low-side LO the LTC5510
+    # 3LO - 2RF response falls at 1.5 f - 120 / 1.5 f - 60 MHz (97-99 MHz FM
+    # broadcast, 152-160 MHz marine VHF and pagers), 4-10 MHz above the band
+    # edge where no LC filter helps. With high-side LO it falls at 1.5 f +
+    # 60 / + 120 MHz (262-340 MHz) and the image at f + 120 MHz. One trap
+    # (series LC to GND) near 262 MHz gives both >= 60 dB, so the software
+    # uses high-side LO in this band. Stops: high-side image 255-268 MHz,
+    # 3x2 spur zone 262-340 MHz, low-side image 15-28 MHz, IF feed-through
+    # 40-80 MHz, TX LO 84-86 / 204-206 MHz.
+    "lc_145": dict(ind="LQW2UAS", f0=141.5e6, bw=30e6, n=3, L=100e-9, traps=0, ilmax=3.0,
+                   trap_at=[262e6], Lt=100e-9,
                    mask=lc_mask(135e6, 148e6,
-                                [(15e6, 28e6, 60), (255e6, 268e6, 45)],
-                                [(40e6, 80e6, 60), (84e6, 86e6, 35), (204e6, 206e6, 30)],
+                                [(255e6, 268e6, 60), (268e6, 340e6, 50)],
+                                [(15e6, 28e6, 60), (40e6, 80e6, 60), (84e6, 86e6, 35),
+                                 (204e6, 206e6, 30)],
                                 lmin=33e-9, lmax=560e-9)),
     # 430-440 MHz: 0603 LQW18AN_80, three resonators.
     "lc_435": dict(ind="LQW18AN80", f0=435e6, bw=40e6, n=3, L=22e-9, traps=0, ilmax=3.0,
@@ -914,8 +926,9 @@ ARMS_RX = {
                     "this arm gives the GNSS sub-band a high-rejection path"),
     "RF7": dict(band=(430e6, 440e6), kind="lc", design="lc_435",
                 why="LC reaches the image rejection with less loss than TA1808A"),
-    "RF8": dict(band=(135e6, 148e6), kind="lc", design="lc_145",
-                why="image 120 MHz away is far outside the band"),
+    "RF8": dict(band=(135e6, 148e6), kind="lc", design="lc_145", lo_side="high",
+                why="high-side LO: the 3LO-2RF response moves from 152-160 MHz (marine "
+                    "VHF, pagers) to 262-340 MHz; trap at 262 MHz for the image"),
 }
 # TX bank. 2300-2450 MHz is split in two SAW arms (single SAW each): B40 for
 # 2300-2400 (QO-100 uplink 2400.0-2400.5 MHz is at its upper edge, use the
@@ -1033,6 +1046,8 @@ def image_table(arms, sw, port, designs, n_lna=1, ifs=(45e6, 60e6, 75e6), npts=4
             ref = float(db(m_s + l_s)[0])
             best = None
             for side, sg in (("low", -1), ("high", 1)):
+                if arms[port].get("lo_side") and side != arms[port]["lo_side"]:
+                    continue
                 fi = f + sg * 2 * f_if
                 flo = f + sg * f_if
                 m_i, l_i = bank_path(arms, sw, port, np.array([fi]), designs)
@@ -1073,6 +1088,20 @@ PE_IL = [(100e6, 0.35), (1e9, 0.5), (3e9, 0.8)]     # PE42420 DOC-89737 Table 1
 INPUT_IL = 0.25         # 4310LC choke, 1 nF DC block, ESD, limiter
 
 
+# Qorvo TQL9092 (Rev E 12-23-15): S21 of the unmatched 50 ohm device
+# (5 V, 65 mA) 20.72 / 20.40 / 20.82 / 21.0 dB at 1.2 / 1.6 / 2.0 / 2.1 GHz,
+# 22.6 dB at 2.6 GHz (Table); NF 0.65 dB typ, 0.95 max at 2.6 GHz (input
+# trace de-embedded): model 0.9 dB. OIP3 +37 dBm, P1dB +19 dBm.
+TQL_G = [(0.6e9, 23.2), (1.0e9, 21.2), (1.2e9, 20.7), (1.6e9, 20.4), (2.0e9, 20.8),
+         (2.6e9, 22.6), (3.0e9, 22.9)]
+TQL_NF = 0.9
+HP_IL = 0.6            # 3rd-order 0.9 GHz high-pass in front of the TQL9092
+
+
+def tql_g(f):
+    return interp_db(TQL_G, f)
+
+
 def interp_db(tab, f):
     xs = [math.log(a) for a, _ in tab]
     return float(np.interp(math.log(f), xs, [b for _, b in tab]))
@@ -1109,14 +1138,14 @@ def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None):
     bank = arm_il if arm_il is not None else float(-db(m + l)[0])
     pe = interp_db(PE_IL, f)
     pe_if = interp_db(PE_IL, f_if)
+    # Follow-up 1: LNA2 (TQL9092, GHz bands only) sits in front of the
+    # sub-band switch behind a 0.9 GHz high-pass; bypassed below 1 GHz.
     st = [(-INPUT_IL, INPUT_IL), (-pe, pe),
           (float(pga([f])[0]), interp_db([(a * 1e9, b) for a, b in PGA_NF], f)),
-          (-pe, pe), (-bank, bank), (-pe, pe)]
+          (-pe, pe)]
     if lna2:
-        st += [(float(pga([f])[0]), interp_db([(a * 1e9, b) for a, b in PGA_NF], f)),
-               (-pe, pe)]
-    else:
-        st += [(-pe, pe)]
+        st += [(-HP_IL, HP_IL), (tql_g(f), TQL_NF)]
+    st += [(-pe, pe), (-bank, bank)]
     st += [(-BALUN_IL, BALUN_IL), (MIX_G, interp_db(MIX_NF, f)), (-BALUN_IL, BALUN_IL),
            (-pe_if, pe_if)]
     ifl = if_bpf_il(designs, if_mhz)
@@ -1224,7 +1253,7 @@ def tx_iq(arms, sw, port, designs, offsets=(0, 10e6, 20e6, 30e6, 40e6, 50e6)):
 # image rejection minus penalties for worst-case loss above ilmax + 3 dB and
 # 5 % return loss below 8 dB). All variants go to wb_filters_candidates.json.
 CANDIDATES = {
-    "lc_145": [(3, 68e-9, 0, 1.0), (3, 100e-9, 0, 1.0)],
+    "lc_145": [(n, L, 0, bf) for n in (3, 4) for L in (68e-9, 100e-9) for bf in (1.0,)],
     "lc_435": [(4, 15e-9, 0, 1.0), (4, 22e-9, 0, 1.0)],
     # hplp: (number of traps, trap L, LPF order, -)
     "lc_1270": [(nt, L, nl, 1.0) for nt in (4, 5) for L in (5.6e-9,) for nl in (3, 5)],
@@ -1281,6 +1310,10 @@ def design_one(args):
             a2, b2 = 2 * d["f0"] - b1, 2 * d["f0"] - a1
         Lt = min(ind.values, key=lambda x: abs(math.log(x / d.get("Lt", 10e-9))))
         lad0 = add_traps(lad0, 0.5 * (a1 + b1), 0.5 * (a2 + b2), Lt)
+    for fz in d.get("trap_at", []):            # extra traps at fixed frequencies
+        Lt = min(ind.values, key=lambda x: abs(math.log(x / d.get("Lt", 10e-9))))
+        Ct = 1 / ((2 * math.pi * fz) ** 2 * (Lt + VIA_L))
+        lad0 = lad0[:-1] + [("pLsC", Lt, Ct), lad0[-1]]
     it = 60 if QUICK else 200
     lad = optimise_de_all(lad0, d["mask"], env, d["ilmax"], it)
     lad = snap_l(lad, ind)

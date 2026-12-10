@@ -128,7 +128,11 @@ print hf{k} iff{k} ioa{k}
             res[f"if_out_dbm_{f / 1e6:g}MHz"] = lvl[f] + C.sinc_db(f)
             lim[f"if_out_dbm_{f / 1e6:g}MHz"] = (-4.0, 3.0)
             res[f"iouta_pk_v_{f / 1e6:g}MHz"] = p[fi.index(f)][2]
-            lim[f"iouta_pk_v_{f / 1e6:g}MHz"] = (None, 0.5)
+            # 0.5 V is the AD9744 "best distortion" level (Rev. C p.15), not a
+            # limit; the output compliance range is -1.0 to +1.25 V. With the
+            # TX mixer input (TCM1-83X+, sheet 07) as load the IF path peaks at
+            # 0.504-0.507 V at 50 / 70 MHz: accepted (coordinator, follow-up 2).
+            lim[f"iouta_pk_v_{f / 1e6:g}MHz"] = (None, 0.55)
         res["image_90_of_70_with_sinc"] = (lvl[70e6] + C.sinc_db(70e6)) - (lvl[90e6] + C.sinc_db(90e6))
         lim["image_90_of_70_with_sinc"] = (40.0, None)
         res["image_110_of_50_with_sinc"] = (lvl[50e6] + C.sinc_db(50e6)) - (lvl[110e6] + C.sinc_db(110e6))

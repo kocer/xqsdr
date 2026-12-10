@@ -196,7 +196,7 @@ with `CLK_`, control nets with the block name.
 | Path | Nets |
 |---|---|
 | HF receive | `RF_HF_RX_IN` (GDT, ESD, DC block) → `RF_HF_BPF_IN` / `RF_HF_BPF_OUT` (limiter 1) → `RF_HF_ATT_OUT` → `RF_HF_PRE_OUT` (limiter 2 at the preamp input) → `RF_HF_AAF_OUT` (50 Ω, sheet 03 → 04) → `ADC_VINA_P`, `ADC_VINA_N` |
-| WB receive | `RF_WB_RX_IN` → `RF_WB_LNA1_OUT` → `RF_WB_SB_IN` / `RF_WB_SB_OUT` → `RF_WB_LNA2_OUT` → `RF_WB_MIX_RF` → `IF_RX` → (`WBRX_IF60_*` or `WBRX_IF140_*`) → `IF_RX_BPF` → `IF_RX_AMP` → `ADC_VINB_P`, `ADC_VINB_N` |
+| WB receive | `RF_WB_RX_IN` → `RF_WB_LNA1_OUT` → `RF_WB_LNA2_OUT` (TQL9092, GHz bands) → `RF_WB_SB_IN` / `RF_WB_SB_OUT` → `RF_WB_MIX_RF` → `IF_RX` → (`WBRX_IF60_*` or `WBRX_IF140_*`) → `IF_RX_BPF` → `IF_RX_AMP` → `ADC_VINB_P`, `ADC_VINB_N` |
 | Coupler sample | `RF_CPL_IN` → relay K401 → `ADC_VINB_*` (during HF TX; released = `IF_RX_AMP`, `RF_CPL_IN` terminated in 49.9 Ω) |
 | DAC | `DAC_IOUTA`, `DAC_IOUTB` → ADT4-6T+ 1:4 → `RF_DAC_OUT` → relay K501 split before the filters: released `RF_DAC_HF` → dac_lpf_54m → `RF_HF_TX_OUT`; energised `DACS_IF_IN` → if_tx_bpf → `IF_TX` (a direct LPF → BPF cascade loses 10 dB of 90 MHz image rejection, sheet 05) |
 | WB transmit | 144-146 MHz: `IF_TX` → `RF_WB_TX_MIX`; 430 MHz and up: `TXI_P/N` (sheet 05 K502), `TXQ_IOUTA/B` → `TXI_BB*`, `TXQ_BB*` → ADL5375 → `WBTX_MOD_O`; PE42420 → `RF_WB_TX_SB_IN` / `RF_WB_TX_SB_OUT` → `RF_WB_TX_OUT` |

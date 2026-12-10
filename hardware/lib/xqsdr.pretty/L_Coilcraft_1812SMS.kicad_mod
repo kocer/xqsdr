@@ -1,0 +1,87 @@
+(footprint "L_Coilcraft_1812SMS"
+	(version 20260206)
+	(generator "xqsdr")
+	(layer "F.Cu")
+	(descr "Coilcraft 1812SMS Midi Spring air-core inductor. Recommended land pattern (Coilcraft Document 184-2, Revised 12/02/21, page 2): pads 1.48 x 5.16 mm, centre spacing 4.32 mm, pads offset 2.54 mm along their length (vertical overlap 2.62 mm). Body A 4.95 x B 6.35 x C 4.20 mm max; coil axis along X. The pads are NOT a standard 1812 land pattern.")
+	(tags "inductor air core Coilcraft 1812SMS Midi Spring")
+	(property "Reference" "REF**"
+		(at 0 -5.0 0)
+		(layer "F.SilkS")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "L_Coilcraft_1812SMS"
+		(at 0 5.0 0)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -3.2 -4.1)
+		(end 3.2 4.1)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+	)
+	(fp_rect
+		(start -2.475 -3.175)
+		(end 2.475 3.175)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+	)
+	(fp_line
+		(start -1.2 -3.3)
+		(end 1.2 -3.3)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_line
+		(start -1.2 3.3)
+		(end 1.2 3.3)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 90)
+		(layer "F.Fab")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(pad "1" smd rect
+		(at -2.16 1.27)
+		(size 1.48 5.16)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+	)
+	(pad "2" smd rect
+		(at 2.16 -1.27)
+		(size 1.48 5.16)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+	)
+)

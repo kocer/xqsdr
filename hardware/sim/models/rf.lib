@@ -332,3 +332,28 @@ Bvs VPS1 COMM I = (V(VPS1,COMM) > 1 ? 1 : 0) * (V(DSOP,COMM) > 2.0 ? 0.063 : 0.0
 Bvs2 VPS2 COMM I = (V(VPS2,COMM) > 1 ? 1 : 0) * (V(DSOP,COMM) > 2.0 ? 0.063 : 0.097)
 Rds DSOP COMM 1e6
 .ends ADL5375
+
+* ---------------------------------------------------------------------------
+* TQL9092 LNA (Qorvo data sheet Rev E 12-23-15): S21 20.4-21.2 dB from 1.0
+*   to 2.6 GHz (unmatched 50 ohm S-parameter table): model 20.8 dB flat
+*   (A0 = 10.96); NF 0.9 dB (0.65 typ, 0.95 max): 1 ohm noise resistor at
+*   300 K x (10^0.09 - 1) x 50 = 3510 K (3237 C). IDD 65 mA at 5 V with
+*   5.1 kohm R4 (VDD to Vbias): the Vbias pin is 1.7 V (estimate) through
+*   the internal bias network; Shut Down > 1.17 V turns it off.
+* Pins: RFIN RFOUT VBIAS SD GND
+.subckt TQL9092 RFIN RFOUT VBIAS SD GND
+Vb int_vb GND 0.75
+Rn RFIN int_in 1.0 temp=3237
+Gin int_in int_vb int_in int_vb 0.02
+Bon int_on GND V = (V(SD,GND) < 0.63 ? 1 : 0) * (V(VBIAS,GND) > 1.0 ? 1 : 0)
+Bdc int_dcs GND V = V(RFOUT,GND)
+Gdc int_dcs int_dc int_dcs int_dc 1m
+Cdc int_dc GND 1u
+Bo RFOUT GND I = V(int_on) * (V(int_dc) > 2.5 ? 0.065 : V(int_dc)*0.065/2.5)
++ + V(int_on) * 0.4384 * V(int_in, int_vb)
+Go RFOUT int_o RFOUT int_o 0.02
+Co int_o GND 10n
+Vvb int_vbs GND 1.7
+Rvb VBIAS int_vbs 2k
+Rsd SD GND 1e6
+.ends TQL9092

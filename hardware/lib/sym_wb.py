@@ -92,4 +92,26 @@ def adl5375():
                  "ADL5375-05ACPZ-R7", P)
 
 
-SYMBOLS = [saw5, tcm1_83x, adl5375]
+# ====================================================================
+# TQL9092 - Qorvo ultra low noise flat gain LNA, 0.6-4.2 GHz (data sheet
+# Rev E 12-23-15): p.7 pin configuration (1 Vbias, 2 RF In, 6 Shut Down,
+# 7 RF Out / DC bias, 3 4 5 8 NC, backside paddle RF/DC GND); p.8 package
+# 2 x 2 mm DFN-8, 0.5 mm pitch, exposed pad 0.80 x 1.60 mm, PCB pattern
+# 0.30 x 0.67 mm pads. KiCad DFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.6mm, EP = pad 9.
+# ELECTRICAL FACTS: VDD 3.3-5.25 V into pin 7 through an RF choke (18 nH on
+# the evaluation board) ; R4 from VDD to Vbias sets IDD (5.1 kohm: 65 mA
+# at 5 V); Shut Down < 0.63 V = on (tie to GND), > 1.17 V = off; RF In
+# needs a DC block; RF input abs max +33 dBm.
+# ====================================================================
+def tql9092():
+    P = [pin("2", "RFIN", "passive", "L", 0, 1), pin("1", "VBIAS", "passive", "L", 2, 1),
+         pin("6", "SD", "input", "L", 3, 1),
+         pin("7", "RFOUT", "passive", "R", 0, 1),
+         pin("3", "NC", "no_connect", "R", 2, 1), pin("4", "NC", "no_connect", "R", 3, 1),
+         pin("5", "NC", "no_connect", "R", 4, 1), pin("8", "NC", "no_connect", "R", 5, 1),
+         pin("9", "GND", "power_in", "B", 0, 1)]
+    return build("TQL9092", "U", "Package_DFN_QFN:DFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.6mm",
+                 "Ultra low noise flat gain LNA 0.6-4.2 GHz, DFN-8 2x2", "TQL9092", P)
+
+
+SYMBOLS = [saw5, tcm1_83x, adl5375, tql9092]

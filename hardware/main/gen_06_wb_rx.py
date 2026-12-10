@@ -6,8 +6,8 @@
 Signal path (CONNECTIONS.md section 5):
   RF_WB_RX_IN (SMA, bias-tee) - DC block - ESD + limiter (WBRX_PROT)
   - LNA1 PGA-103+ with PE42420 bypass pair - RF_WB_LNA1_OUT
+  - LNA2 (0.9 GHz high-pass + TQL9092) with PE42420 bypass pair - RF_WB_LNA2_OUT
   - RF_WB_SB_IN - SKY13418 - 8 arms - SKY13418 - RF_WB_SB_OUT
-  - LNA2 PGA-103+ with PE42420 bypass pair - RF_WB_LNA2_OUT
   - pi-pad position - RF_WB_MIX_RF - TCM1-83X+ balun - LTC5510 (LO from RF_LO1)
   - TCM1-83X+ - IF_RX - PE42420 - IF band-pass 45-75 MHz (IF 60) or
     125-155 MHz (IF 140, DECISIONS.md 14) - PE42420 - IF_RX_BPF
@@ -73,7 +73,7 @@ import json
 import os
 
 from board import sheet, write, HERE
-from blocks import FP_C
+from blocks import FP_C, FP_L0603
 import wb_common as W
 
 s, b = sheet("06_wb_rx")
@@ -162,8 +162,43 @@ bypass_pair("WBRX_L1", "WBRX_PROT", "RF_WB_LNA1_OUT", "WBRX_L1_SEL", "WBRX_L1_IN
 pga103_stage("WBRX_L1", "WBRX_L1_IN", "WBRX_L1_O", "5V0_LNA", "68nH_0603")
 W.c(b, "10uF", "5V0_LNA", "GND")
 
+# ---------------------------------------------------------------- LNA2 + bypass
+# Follow-up to DECISIONS.md 14: LNA2 is a Qorvo TQL9092 (20.4-21.2 dB from
+# 1.0 to 2.6 GHz, NF 0.65 dB typ, OIP3 +37 dBm, P1dB +19 dBm, 5 V 65 mA)
+# IN FRONT of the sub-band switch, so the sub-band loss (up to 8.6 dB for
+# the SAW pairs) no longer adds to the noise figure. Bypassed below 1 GHz
+# (WBRX_L2_SEL low). A 3rd-order 0.9 GHz Butterworth high-pass (3.5 pF /
+# 4.3 nH / 3.5 pF, 0.6 dB at 1.24 GHz, about 60 dB at 100 MHz) in front of
+# it keeps FM broadcast and VHF/UHF out of the TQL9092 (linearity: LNA1 has
+# 25 dB gain at 100 MHz). Its last capacitor is the TQL9092 input DC block.
+# Evaluation board circuit: 18 nH choke (0603) to VDD at RF Out, 100 pF
+# output DC block, 5.1 kohm VDD to Vbias (65 mA), Shut Down to GND.
+bypass_pair("WBRX_L2", "RF_WB_LNA1_OUT", "RF_WB_LNA2_OUT", "WBRX_L2_SEL", "WBRX_L2_IN",
+            "WBRX_L2_O")
+b.two("C", "3.5pF", "WBRX_L2_IN", "WBRX_L2_HP", fp=FP_C,
+      fields={"LCSC": "C2220904", "MPN": "GJM1555C1H3R5WB01D"})
+b.two("L", "4.3nH", "WBRX_L2_HP", "GND", fp=W.FP_L0402,
+      fields={"LCSC": "C412333", "MPN": "LQW15AN4N3G80D"})
+b.two("C", "3.5pF", "WBRX_L2_HP", "WBRX_L2_G", fp=FP_C,
+      fields={"LCSC": "C2220904", "MPN": "GJM1555C1H3R5WB01D"})
+b.ic("xqsdr:TQL9092", "TQL9092", {"2": "WBRX_L2_G", "7": "WBRX_L2_D", "1": "WBRX_L2_VB",
+                                  "6": "GND", "3": "NC", "4": "NC", "5": "NC", "8": "NC",
+                                  "9": "GND"},
+     fp="Package_DFN_QFN:DFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.6mm",
+     fields={"LCSC": "C415716", "MPN": "TQL9092", "Sim.Device": "SUBCKT",
+             "Sim.Library": W.LIB, "Sim.Name": "TQL9092",
+             "Sim.Pins": "2=RFIN 7=RFOUT 1=VBIAS 6=SD 9=GND"})
+W.r(b, "5.1k", "WBRX_L2_V", "WBRX_L2_VB")
+b.two("L", "18nH", "WBRX_L2_D", "WBRX_L2_B", fp=FP_L0603,
+      fields={"LCSC": "C1330613", "MPN": "LQW18AN18NG80D"})
+W.fb(b, "WBRX_L2_B", "WBRX_L2_V")
+W.c(b, "100pF", "WBRX_L2_B", "GND")
+W.dec(b, "WBRX_L2_V", ["100nF", "1uF"])
+W.r(b, "0", "WBRX_L2_V", "5V0_LNA")
+W.c(b, "100pF", "WBRX_L2_D", "WBRX_L2_O")
+
 # ---------------------------------------------------------------- sub-band bank
-W.r(b, "0", "RF_WB_LNA1_OUT", "RF_WB_SB_IN")
+W.r(b, "0", "RF_WB_LNA2_OUT", "RF_WB_SB_IN")
 ports = ["RF1", "RF2", "RF3", "RF4", "RF5", "RF6", "RF7", "RF8"]
 PIN = {"RF1": "3", "RF2": "9", "RF3": "2", "RF4": "10", "RF5": "1", "RF6": "11",
        "RF7": "14", "RF8": "12"}
@@ -220,12 +255,8 @@ for p in ports:
     else:                                    # spare port: pads only
         W.r(b, "0", i, o, dnp=True)
 
-# ---------------------------------------------------------------- LNA2 + bypass
-bypass_pair("WBRX_L2", "RF_WB_SB_OUT", "RF_WB_LNA2_OUT", "WBRX_L2_SEL", "WBRX_L2_IN", "WBRX_L2_O")
-pga103_stage("WBRX_L2", "WBRX_L2_IN", "WBRX_L2_O", "5V0_LNA", "68nH_0603")
-
 # ---------------------------------------------------------------- mixer
-pi_pad("RF_WB_LNA2_OUT", "RF_WB_MIX_RF")
+pi_pad("RF_WB_SB_OUT", "RF_WB_MIX_RF")
 W.ic(b, "TCM1", {"3": "RF_WB_MIX_RF", "2": "GND", "5": "WBRX_MIX_TP", "4": "WBRX_MIX_TN",
                  "1": "NC", "6": "NC"})
 W.c(b, "1nF", "WBRX_MIX_TP", "WBRX_MIX_INP")

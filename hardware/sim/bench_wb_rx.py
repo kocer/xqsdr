@@ -78,7 +78,7 @@ Vdmy int_dmy 0 dc 0
     ok &= sim.check(r, {
         "vd_l1": (4.7, 5.05), "vd_l2": (4.7, 5.05), "vd_ifa": (4.7, 5.05),
         "v_mixen": (4.5, 5.05),
-        "i_l1": (0.085, 0.120), "i_l2": (0.085, 0.120), "i_ifa": (0.085, 0.120)}, "WB RX DC bias and supply currents")
+        "i_l1": (0.085, 0.120), "i_l2": (0.055, 0.080), "i_ifa": (0.085, 0.120)}, "WB RX DC bias and supply currents")
 
     # ---------------------------------------------------------------- 2. bias-tee
     cases = {
@@ -124,7 +124,8 @@ print nf
         # via, no pad capacitance, no inductor loss): their response there is
         # detuned and not meaningful. calc/wb_filters.py has the part models;
         # for these bands the bench prints the values as INFO only.
-        lim = {"b2355": ((8, 24), (0, 3.5)), "b2441": ((8, 24), (0, 3.5)),
+        # GHz bands: LNA1 + TQL9092 in front of the bank (follow-up 1)
+        lim = {"b2355": ((15, 32), (0, 2.5)), "b2441": ((15, 32), (0, 2.5)),
                "b1580": None, "b1690": None, "b1270": None,
                "b435": ((14, 27), (0, 1.5)), "b145": ((17, 28), (0, 1.5))}[name]
         if lim is None:
