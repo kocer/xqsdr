@@ -1,0 +1,222 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 kocer
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+"""Sheet 03: HF receive front end, 1.8-54 MHz.
+
+Signal path (CONNECTIONS.md section 5):
+  RF_HF_RX_IN (SMA) - GDT, ESD diode, 100 kohm static bleed - DC block
+  - RF_HF_BPF_IN - 6 band-pass filters + bypass, relay cascade
+  - RF_HF_BPF_OUT - limiter 1 (BAV99) - PE4312 step attenuator
+  - RF_HF_ATT_OUT - preamp PHA-13LN+ with limiter 2 (BAT54S) or bypass
+  - RF_HF_PRE_OUT - anti-alias LPF aaf_54m - RF_HF_AAF_OUT
+
+Interface to sheet 04: RF_HF_AAF_OUT, 50 ohm single-ended. Sheet 04 has
+the 49.9 ohm termination and the ADT1-1WT+ transformer (the filter is
+designed for a 50 ohm load).
+
+Protection (design choice and reason):
+  - GDT SMD4532-075NF (75 V, 0.5 pF, 3 kA) at the connector: lightning and
+    static energy. PESD5V0C1BSF (0.2 pF, 5 V stand-off; +24 dBm is 5 V
+    peak) for fast ESD edges that the GDT does not catch. 100 kohm drains
+    static charge (0.02 dB loss).
+  - DC block 100 nF / 50 V: no DC from the antenna (a bias-tee on the
+    cable) reaches the bypass path, the limiter or the PE4312 (RF pins
+    must be at 0 V DC, DOC-81482-5 Table 10 note 3). X7R is acceptable
+    here: 0.9 ohm at 1.8 MHz in a 100 ohm loop, the voltage across it is
+    millivolts, so its voltage coefficient makes no distortion.
+  - Limiter 1, two BAV99 anti-parallel pairs in parallel, AFTER the filter bank at
+    RF_HF_BPF_OUT. Reason: a diode limiter is a nonlinear part; behind the
+    band-pass filter only in-band signals reach it, so strong broadcast
+    signals outside the band make no intermodulation in it. The filters,
+    the relays (125 VAC rated) and the 50 V C0G capacitors take the
+    voltage up to the GDT spark-over. With two pairs in parallel the
+    PE4312 input is +9.6 dBm for +20 dBm at the SMA and +11.6 dBm for
+    +27 dBm (bench_hf_rx.py, maximum-VF model); with one pair it was
+    +13.1 dBm at +27 dBm, above the +12.5 dBm limit at 2 MHz. This keeps the PE4312 input inside its derated CW
+    limit (+11.5 dBm at 1 MHz, +12.5 dBm at 1.8 MHz, Figure 4) and the
+    ADC input in the preamp-bypass path below its absolute maximum.
+  - Limiter 2, BAT54S anti-parallel pair at the preamp input (relay side
+    of the DC block, 0 V DC). PHA-13LN+ absolute maximum input is +6 dBm
+    at 1-10 MHz (+8 dBm above 10 MHz). With the PE4312 at 0 dB and the
+    filter bank in bypass, limiter 1 lets about +10 dBm through; the
+    BAT54S pair holds the preamp input at +5.1 dBm for +20 dBm at the SMA
+    and at about +6 dBm for +25 dBm (bench_hf_rx.py, maximum-VF diode
+    models). Survival level of the front end: +25 dBm CW at the SMA.
+    The limiter is after the attenuator, so its level at ADC full scale
+    does not depend on the attenuator setting: about -15 dBm (0.056 V
+    peak) at the preamp input. Estimated third-order distortion of the
+    Schottky pair at that level: about -74 dBc (exponential diode law),
+    -86 dBc at -6 dBFS; the PHA-13LN+ itself (OIP3 +40 dBm) gives about
+    -72 dBc for two tones at -6 dBFS each. A higher-barrier diode would
+    be cleaner but clamps too high (series resistance).
+  - Overdrive of the ADC: a saturated preamp (input above about -2 dBm)
+    is clamped at the ADC pins on sheet 04 (BAT15-04W).
+
+Band-pass bank (calc/filters_final.json, read here):
+  bpf_160m, bpf_80m, bpf_60_40m, bpf_30_20m, bpf_17_10m, bpf_6m.
+  One G6K-2F-Y per filter, pole 1 on the input side, pole 2 on the output
+  side. The relays form a cascade: relay k energised selects filter k;
+  relay k released passes the signal to relay k+1. All released = bypass
+  (the NC1 and NC2 contacts of the last relay are joined). Power-up and
+  firmware fault state: bypass.
+  Isolation of the unselected filters: an unselected filter is open at
+  both ends (two open contacts, 0.16 pF each: 46 dB at 100 MHz each). The
+  selected filter's signal passes the NC contacts of the relays before
+  it; each of these relays couples its two poles (estimate 0.16 pF). The
+  low-frequency filters, which need stop-band attenuation up to 60 MHz,
+  are first in the cascade (fewest relays before them). The 6 m filter
+  is last (its stop band is below 30 MHz, where the coupling is small).
+  bench_hf_rx.py includes these capacitances.
+
+Step attenuator PE4312C-Z (pSemi DOC-81482-5), serial mode:
+  - P/S = 1 (3V3_A). The six parallel pins set the power-up state in
+    serial mode: all high = 31.5 dB (CONNECTIONS.md 3.2). C16 through
+    10 kohm at the pin (Table 10 note 1); C8-C0.5 to 3V3_A directly.
+  - Data: 10 kohm in series at pin 3 (Table 10 note 1). With about 5 pF
+    pin capacitance the time constant is 50 ns: run the serial clock at
+    1 MHz or less (Table 8 allows 10 MHz).
+  - Clock and LE: 1 kohm in series at the pin (CONNECTIONS.md 3.2: the
+    FPGA bank 3V3_D can be on while 3V3_A is off).
+  - LE 100 kohm pull-down at the FPGA side: the latch keeps the power-up
+    state until the FPGA writes a word (the internal 2 Mohm pull-up
+    alone would make the latch transparent).
+  - PUP1, PUP2 to GND (used only in parallel mode). VSS_EXT to GND
+    (internal negative supply on). VDD 3V3_A, 100 nF + 100 pF.
+
+Preamp PHA-13LN+ (Mini-Circuits REV. A, TB-969-13LN+ circuit, page 4):
+  - 15 uH choke LQH32DN150K53L (the part of the application circuit;
+    300 mA, 0.58 ohm: Vd = 5.0 - 0.162 x 0.58 = 4.91 V at the maximum
+    current), 1 nF + 10 uF at the supply end, from 5V0_HF.
+  - Feedback 1500 ohm + 100 nF from pin 3 to pin 1 (part of the
+    characterised circuit).
+  - DC blocks 100 nF instead of 2.2 uF: 1.8 Mhz lowest frequency, 0.9 ohm.
+  - Input match L2 5.1 nH / C1 1.5 pF of the application circuit: omitted.
+    They tune the match near 1 GHz; below 54 MHz they are 1.7 ohm and
+    2 kohm (no effect).
+  - Bypass: two G6K-2F-Y (input side, output side), not one. One relay
+    would put the amplifier input and output on the two poles of one
+    relay: with 22 dB gain up to 1 GHz the pole-to-pole coupling could
+    close a feedback loop. Pole 2 of each relay terminates the unused
+    amplifier port in 49.9 ohm while the amplifier is bypassed. Released
+    = bypass (power-up state; the preamp also needs EN_5V0_HF, sheet 01).
+  - Both coils on one TPL7407LA output (2 x 21 mA).
+
+Relay drivers: TPL7407LA (see conv_common.driver), coils from V5P6 with
+22 ohm in series (see conv_common.relay). Inputs from FPGA bank 3 (3.3 V),
+internal pull-down: all relays released before the FPGA is configured.
+
+Anti-alias LPF: calc/filters_final.json "aaf_54m" (50 ohm in and out).
+
+Sources: pSemi PE4312 DOC-81482-5; Mini-Circuits PHA-13LN+ REV. A; Omron
+G6K data sheet (coil table, high-frequency characteristics); TI
+TPL7407LA SLRS073A; Nexperia BAV99 and BAT54 series data sheets; JLC
+C9234 data (GDT); calc/FILTERS.md.
+"""
+from board import sheet, write
+import conv_common as V
+
+BANDS = [  # (relay number, filter key, FPGA line); cascade order, first = K1
+    (1, "bpf_160m", "HFRX_BPF_K1"),
+    (2, "bpf_80m", "HFRX_BPF_K2"),
+    (3, "bpf_60_40m", "HFRX_BPF_K3"),
+    (4, "bpf_30_20m", "HFRX_BPF_K4"),
+    (5, "bpf_17_10m", "HFRX_BPF_K5"),
+    (6, "bpf_6m", "HFRX_BPF_K6"),
+]
+
+NETS = (
+    [{"net": n, "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
+      "note": f"TPL7407LA IN{k}: high = relay K30{k} on = {key} selected"}
+     for k, key, n in BANDS]
+    + [{"net": "HFRX_PRE_ON", "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
+        "note": "TPL7407LA IN7: high = relays K307/K308 on = PHA-13LN+ in the path "
+                "(also needs EN_5V0_HF); low = bypass"},
+       {"net": "HFRX_ATT_CLK", "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
+        "note": "PE4312 serial clock, 1 kohm at the pin, <= 1 MHz (10 kohm on Data)"},
+       {"net": "HFRX_ATT_DATA", "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
+        "note": "PE4312 serial data, MSB (C16) first, 10 kohm at the pin"},
+       {"net": "HFRX_ATT_LE", "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
+        "note": "PE4312 latch enable, 1 kohm at the pin, 100 kohm pull-down"}])
+
+V.write_nets("03_hf_rx", NETS)
+s, b = sheet("03_hf_rx")
+
+# ------------------------------------------------------------------ input protection
+V.sma(b, "RF_HF_RX_IN")
+b.ic("Device:GDT_2Pin", "SMD4532-075NF", {"1": "RF_HF_RX_IN", "2": "GND"}, prefix="E",
+     fp="Resistor_SMD:R_1812_4532Metric",
+     fields={"LCSC": "C9234", "MPN": "SMD4532-075NF", "Sim.Device": "SUBCKT",
+             "Sim.Library": V.LIB, "Sim.Name": "GDT_75V", "Sim.Pins": "1=1 2=2"})
+V.esd(b, "RF_HF_RX_IN")
+V.r(b, "100k", "RF_HF_RX_IN", "GND")
+V.c(b, "100nF", "RF_HF_RX_IN", "RF_HF_BPF_IN")
+
+# ------------------------------------------------------------------ band-pass bank
+n = len(BANDS)
+ins, outs = [], []
+for k, key, line in BANDS:
+    ci = "RF_HF_BPF_IN" if k == 1 else f"HFRX_CI{k}"
+    co = "RF_HF_BPF_OUT" if k == 1 else f"HFRX_CO{k}"
+    nci = f"HFRX_CI{k + 1}" if k < n else "HFRX_BPF_BYP"
+    nco = f"HFRX_CO{k + 1}" if k < n else "HFRX_BPF_BYP"
+    fi, fo = f"HFRX_B{k}_I", f"HFRX_B{k}_O"
+    V.relay(b, f"HFRX_K{k}", f"HFRX_K{k}_L", ci, nci, fi, co, nco, fo)
+    V.place_filter(b, key, fi, fo, f"HFRX_B{k}")
+    ins.append(line)
+    outs.append(f"HFRX_K{k}_L")
+
+# ------------------------------------------------------------------ limiter 1 + attenuator
+V.limiter(b, "BAV99", "RF_HF_BPF_OUT")     # two pairs in parallel: lower clamp
+V.limiter(b, "BAV99", "RF_HF_BPF_OUT")     # voltage at high current (see docstring)
+b.ic("xqsdr:PE4312", "PE4312C-Z",
+     {"2": "RF_HF_BPF_OUT", "14": "RF_HF_ATT_OUT",
+      "3": "HFRX_ATT_D_P", "4": "HFRX_ATT_C_P", "5": "HFRX_ATT_L_P",
+      "13": "3V3_A", "7": "GND", "8": "GND",
+      "1": "HFRX_ATT_C16", "15": "3V3_A", "16": "3V3_A", "17": "3V3_A", "19": "3V3_A",
+      "20": "3V3_A", "12": "GND", "6": "3V3_A", "9": "3V3_A",
+      "10": "GND", "11": "GND", "18": "GND", "21": "GND"},
+     fp="Package_DFN_QFN:TQFN-20-1EP_4x4mm_P0.5mm_EP2.1x2.1mm",
+     fields={"LCSC": "C500480", "MPN": "PE4312C-Z", "Sim.Device": "SUBCKT",
+             "Sim.Library": V.LIB, "Sim.Name": "PE4312", "Sim.Params": "ATT=31.5 IL=1.3",
+             "Sim.Pins": "2=RF1 14=RF2 3=DATA 4=CLOCK 5=LE 13=PS 1=C16 15=C8 16=C4 "
+                         "17=C2 19=C1 20=C05 7=PUP1 8=PUP2 6=VDD 12=VSS 21=GND"})
+V.r(b, "10k", "HFRX_ATT_C16", "3V3_A")          # pin 1 series resistor, power-up high
+V.r(b, "10k", "HFRX_ATT_DATA", "HFRX_ATT_D_P")  # pin 3 series resistor
+V.r(b, "1k", "HFRX_ATT_CLK", "HFRX_ATT_C_P")
+V.r(b, "1k", "HFRX_ATT_LE", "HFRX_ATT_L_P")
+V.r(b, "100k", "HFRX_ATT_LE", "GND")
+V.dec(b, "3V3_A", ["100nF", "100pF"])
+
+# ------------------------------------------------------------------ preamp + bypass
+# K307: input side. K308: output side. Released: bypass, amplifier ports
+# terminated in 49.9 ohm.
+V.relay(b, "HFRX_KPI", "HFRX_KP_L", "RF_HF_ATT_OUT", "HFRX_PRE_BYP", "HFRX_PRE_I",
+        "HFRX_PRE_I", "HFRX_PRE_TI", "NC")
+V.r(b, "49.9", "HFRX_PRE_TI", "GND")
+V.relay(b, "HFRX_KPO", "HFRX_KP_L", "RF_HF_PRE_OUT", "HFRX_PRE_BYP", "HFRX_PRE_O",
+        "HFRX_PRE_O", "HFRX_PRE_TO", "NC")
+V.r(b, "49.9", "HFRX_PRE_TO", "GND")
+
+V.limiter(b, "BAT54S", "HFRX_PRE_I")
+V.c(b, "100nF", "HFRX_PRE_I", "HFRX_PRE_G")                 # input DC block
+b.ic("xqsdr:PHA-13LN", "PHA-13LN+", {"1": "HFRX_PRE_G", "3": "HFRX_PRE_D", "2": "GND"},
+     fp="Package_TO_SOT_SMD:SOT-89-3",
+     fields={"LCSC": "C3008204", "MPN": "PHA-13LN+", "Sim.Device": "SUBCKT",
+             "Sim.Library": V.LIB, "Sim.Name": "PHA13LN",
+             "Sim.Pins": "1=RFIN 3=RFOUT 2=GND"})
+V.r(b, "1.5k", "HFRX_PRE_D", "HFRX_PRE_FB")                 # feedback R1
+V.c(b, "100nF", "HFRX_PRE_FB", "HFRX_PRE_G")                # feedback C3
+b.two("L", "15uH", "5V0_HF", "HFRX_PRE_D", fp="Inductor_SMD:L_1210_3225Metric",
+      fields={"LCSC": "C341771", "MPN": "LQH32DN150K53L"})
+V.dec(b, "5V0_HF", ["1nF", "10uF"])
+V.c(b, "100nF", "HFRX_PRE_D", "HFRX_PRE_O")                 # output DC block
+
+# ------------------------------------------------------------------ anti-alias LPF
+V.place_filter(b, "aaf_54m", "RF_HF_PRE_OUT", "RF_HF_AAF_OUT", "HFRX_AAF")
+
+# ------------------------------------------------------------------ relay driver
+V.driver(b, ins + ["HFRX_PRE_ON"], outs + ["HFRX_KP_L"])
+V.dec(b, "V5P6", ["10uF"])
+
+write(s)
+print("03_hf_rx:", len(b.parts), "parts")

@@ -1,0 +1,165 @@
+{
+ "nets": [
+  {
+   "net": "ADC_D0",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D0A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D1",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D1A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D2",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D2A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D3",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D3A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D4",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D4A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D5",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D5A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D6",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D6A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D7",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D7A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D8",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D8A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D9",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D9A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D10",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D10A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D11",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D11A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D12",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D12A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_D13",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 D13A (port A, interleaved A/B), DDR on ADC_DCO, 22 ohm at the ADC"
+  },
+  {
+   "net": "ADC_DCO",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": true,
+   "group": "adc_data",
+   "note": "AD9251 DCOA 80 MHz, data valid around both edges (interleaved mode)"
+  },
+  {
+   "net": "ADC_OR",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_data",
+   "note": "AD9251 ORA (out of range, interleaved A/B like the data)"
+  },
+  {
+   "net": "ADC_SCLK",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_spi",
+   "note": "AD9251 SCLK/DFS, 30 kohm internal pull-down, period >= 40 ns"
+  },
+  {
+   "net": "ADC_CSB",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_spi",
+   "pull": "up",
+   "note": "AD9251 CSB, 10 kohm pull-up to 1V8_D"
+  },
+  {
+   "net": "ADC_SDIO",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_spi",
+   "note": "AD9251 SDIO/DCS, 3-wire SPI data"
+  },
+  {
+   "net": "ADCB_SEL",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "pa_cpl",
+   "note": "TPL7407LA IN1 (U402): high = relay K401 on = coupler sample RF_CPL_IN on ADC channel B (HF transmit only); low = IF_RX_AMP"
+  }
+ ]
+}

@@ -318,7 +318,7 @@ class Sheet:
             f'      (effects (font (size 1.27 1.27)) (hide yes)))'
             for k, v in (fields or {}).items())
         self.items.append(f'''  (symbol (lib_id "{lib_id}") (at {x} {y} {rot}){m} (unit {unit})
-    (exclude_from_sim {"no" if sim else "yes"}) (in_bom yes) (on_board yes) (dnp {"yes" if dnp else "no"})
+    (exclude_from_sim {"no" if (sim and not dnp) else "yes"}) (in_bom yes) (on_board yes) (dnp {"yes" if dnp else "no"})
     (uuid "{self._u()}")
     (property "Reference" "{ref}" (at {x} {y-5.08} 0)
       (effects (font (size 1.27 1.27))))

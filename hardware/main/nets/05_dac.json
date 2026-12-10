@@ -1,0 +1,132 @@
+{
+ "nets": [
+  {
+   "net": "DAC_D0",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB0 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D1",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB1 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D2",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB2 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D3",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB3 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D4",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB4 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D5",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB5 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D6",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB6 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D7",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB7 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D8",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB8 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D9",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB9 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D10",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB10 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D11",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB11 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D12",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB12 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_D13",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 DB13 (twos complement), 22 ohm at the FPGA, 160 MHz"
+  },
+  {
+   "net": "DAC_SLEEP",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "AD9744 SLEEP, active high (internal pull-down)"
+  },
+  {
+   "net": "DAC_IF_SEL",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dac",
+   "note": "TPL7407LA IN1 (U502): high = relay K501 on = DAC to IF_TX (WB transmit); low = RF_HF_TX_OUT"
+  }
+ ]
+}

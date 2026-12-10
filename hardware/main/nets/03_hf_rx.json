@@ -1,0 +1,84 @@
+{
+ "nets": [
+  {
+   "net": "HFRX_BPF_K1",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "TPL7407LA IN1: high = relay K301 on = bpf_160m selected"
+  },
+  {
+   "net": "HFRX_BPF_K2",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "TPL7407LA IN2: high = relay K302 on = bpf_80m selected"
+  },
+  {
+   "net": "HFRX_BPF_K3",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "TPL7407LA IN3: high = relay K303 on = bpf_60_40m selected"
+  },
+  {
+   "net": "HFRX_BPF_K4",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "TPL7407LA IN4: high = relay K304 on = bpf_30_20m selected"
+  },
+  {
+   "net": "HFRX_BPF_K5",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "TPL7407LA IN5: high = relay K305 on = bpf_17_10m selected"
+  },
+  {
+   "net": "HFRX_BPF_K6",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "TPL7407LA IN6: high = relay K306 on = bpf_6m selected"
+  },
+  {
+   "net": "HFRX_PRE_ON",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "TPL7407LA IN7: high = relays K307/K308 on = PHA-13LN+ in the path (also needs EN_5V0_HF); low = bypass"
+  },
+  {
+   "net": "HFRX_ATT_CLK",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "PE4312 serial clock, 1 kohm at the pin, <= 1 MHz (10 kohm on Data)"
+  },
+  {
+   "net": "HFRX_ATT_DATA",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "PE4312 serial data, MSB (C16) first, 10 kohm at the pin"
+  },
+  {
+   "net": "HFRX_ATT_LE",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "note": "PE4312 latch enable, 1 kohm at the pin, 100 kohm pull-down"
+  }
+ ]
+}

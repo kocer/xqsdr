@@ -55,8 +55,10 @@ b.decouple("1V8_CLK", ["10u"])
 
 # Series positions (0 ohm) at each used output: they allow a later change to
 # a damping resistor, and they isolate a load during bring-up.
-for src, dst in (("CLK_ADC_SRC", "CLK_ADC"), ("CLK_FPGA_SRC", "CLK_FPGA"),
-                 ("CLK_DAC_SRC", "CLK_DAC")):
+# CLK_ADC: 33 ohm instead of 0 ohm. It limits the current into the AD9251
+# clock input if CLK_ADC is driven before 1V8_A is present.
+b.two("R", "33", "CLK_ADC_SRC", "CLK_ADC")
+for src, dst in (("CLK_FPGA_SRC", "CLK_FPGA"), ("CLK_DAC_SRC", "CLK_DAC")):
     b.two("R", "0", src, dst)
 # MAX2871 REF_IN: AC coupled (DECISIONS 4.1).
 for src, mid, dst in (("CLK_REF_LO1_SRC", "CLK_REF_LO1_S", "CLK_REF_LO1"),

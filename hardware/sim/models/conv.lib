@@ -1,0 +1,375 @@
+* SPDX-FileCopyrightText: 2026 kocer
+* SPDX-License-Identifier: GPL-3.0-only
+* Behavioural models for the converter sheets 03_hf_rx, 04_adc and 05_dac.
+* Each parameter states its source. Internal node names start with int_
+* (ngspice node names are not case sensitive, GENERATORS.md).
+*
+* The models are for board-level checks: DC bias and supply current,
+* small-signal gain and match of the linear stages, switch and relay
+* states, diode limiter clamp levels. They do not model sampling,
+* quantisation, intermodulation or the zero-order hold of the DAC (the
+* benches apply the sinc factor by calculation).
+
+* ---------------------------------------------------------------------------
+* AD9251 dual 14-bit 80 MSPS ADC (Analog Devices data sheet Rev. B, 9/2016).
+*   Table 1: input capacitance 6 pF (each input pin to AGND), input
+*     common mode 0.9 V (range 0.5-1.3 V), IAVDD 80.5 mA typ / 85.5 max,
+*     IDRVDD 10.3 mA (1.8 V), VREF 0.993 V (1 V mode), load regulation
+*     2 mV at 1 mA.
+*   Table 3: CLK+/CLK- internal bias 0.9 V, input resistance 10 kohm,
+*     input capacitance 4 pF; CSB and SDIO 26 kohm pull-up, SCLK, SYNC,
+*     OEB, PDWN 30 kohm pull-down (Table 8 notes).
+*   Figure 34: VCM equivalent circuit, 375 ohm series (used as the VCM
+*     output resistance). Analog inputs: not internally DC biased.
+*   Table 10: SENSE at AGND to 0.2 V -> internal 1.0 V reference.
+* The digital outputs are not modelled (the FPGA model has no inputs).
+* Pins: CLK+ CLK- VIN+A VIN-A VIN+B VIN-B VREF SENSE VCM RBIAS AVDD DRVDD
+*       CSB SCLK SDIO OEB PDWN SYNC GND
+.subckt AD9251 CLKP CLKN VINPA VINNA VINPB VINNB VREF SENSE VCM RBIAS AVDD DRVDD
++ CSB SCLK SDIO OEB PDWN SYNC GND
+* supplies: current scales down below 1.5 V (no start-up model)
+Bav AVDD GND I = 0.0805 * min(max(V(AVDD,GND),0)/1.5, 1)
+Bdr DRVDD GND I = 0.0103 * min(max(V(DRVDD,GND),0)/1.5, 1)
+* analog inputs: 6 pF to AGND each, 1 Gohm to the internal common mode
+Cpa VINPA GND 6p
+Cna VINNA GND 6p
+Cpb VINPB GND 6p
+Cnb VINNB GND 6p
+* input ESD diodes to AVDD and AGND (not in the data sheet; generic CMOS
+* structure, used to estimate the fault current of an overdrive)
+Desd1 VINPA AVDD desd
+Desd2 GND VINPA desd
+Desd3 VINNA AVDD desd
+Desd4 GND VINNA desd
+Desd5 VINPB AVDD desd
+Desd6 GND VINPB desd
+Desd7 VINNB AVDD desd
+Desd8 GND VINNB desd
+.model desd d is=1e-14 n=1.1 rs=5 cjo=0.1p
+Rpa VINPA int_cm 1e9
+Rna VINNA int_cm 1e9
+Rpb VINPB int_cm 1e9
+Rnb VINNB int_cm 1e9
+* VCM output: AVDD/2 through 375 ohm
+Bcm int_cm GND V = V(AVDD,GND)/2
+Rcm int_cm VCM 375
+* reference: 1.0 V when SENSE < 0.2 V (2 ohm, load regulation 2 mV/mA)
+Bref int_ref GND V = (V(SENSE,GND) < 0.2 ? 0.993 : 0) * min(max(V(AVDD,GND),0)/1.7, 1)
+Rref int_ref VREF 2
+Rsense SENSE GND 1e6
+* RBIAS: about 0.5 V at the pin (estimate; the value sets 50 uA in 10 kohm)
+Brb int_rb GND V = 0.5 * min(max(V(AVDD,GND),0)/1.7, 1)
+Rrb int_rb RBIAS 100
+* clock inputs: 10 kohm to 0.9 V each, 4 pF
+Bcb int_cb GND V = 0.9 * min(max(V(AVDD,GND),0)/1.7, 1)
+Rckp CLKP int_cb 10k
+Rckn CLKN int_cb 10k
+Cckp CLKP GND 4p
+Cckn CLKN GND 4p
+* logic inputs
+Rcsb CSB DRVDD 26k
+Rsdio SDIO GND 30k
+Rsclk SCLK GND 30k
+Roeb OEB GND 30k
+Rpdwn PDWN GND 30k
+Rsync SYNC GND 30k
+.ends AD9251
+
+* ---------------------------------------------------------------------------
+* AD9744 14-bit 210 MSPS TxDAC (Analog Devices data sheet Rev. C).
+*   Pin table (Table 6), REFIO 1.2 V internal reference, needs 0.1 uF.
+*   IOUTFS = 32 x IREF, IREF = VREFIO / RSET (Figure 24, Equation 4).
+*   Output compliance -1.0 V to +1.25 V; best distortion with <= 0.5 V.
+*   IAVDD about 33 mA at IOUTFS = 20 mA (Figure 31); IDVDD about 8 mA at
+*   160 MSPS (Figure 32, estimate); sleep < 6 mA.
+*   SLEEP threshold AVDD/2, active pull-down.
+* Data model: the outputs follow the analogue sum of the data pins,
+*   m = (sum 2^k V(Dk)/V(DVDD) - 8191.5) / 8191.5, so the bench can drive
+*   an AC test signal on D13 (3.3 V AC on D13 with all pins at DVDD/2 DC
+*   = full-scale sine amplitude). IOUTA = IFS (1 + m)/2, IOUTB = IFS (1 - m)/2.
+*   MODE (twos complement) and the clock are not modelled.
+* Pins: D13 ... D0 SLEEP REFLO REFIO FSADJ ACOM IOUTB IOUTA AVDD MODE DCOM
+*       DVDD CLOCK
+.subckt AD9744 D13 D12 D11 D10 D9 D8 D7 D6 D5 D4 D3 D2 D1 D0 SLEEP REFLO REFIO FSADJ
++ ACOM IOUTB IOUTA AVDD MODE DCOM DVDD CLOCK
+* reference (1.2 V, 10 kohm output resistance: estimate, 0.1 uF at REFIO)
+Bref int_r ACOM V = 1.2 * min(max(V(AVDD,ACOM),0)/2.7, 1)
+Rref int_r REFIO 10k
+* control amplifier: FSADJ follows REFIO, the current into RSET is IREF
+Efs int_fs ACOM REFIO ACOM 1
+Vsen int_fs FSADJ 0
+Fi ACOM int_ifs Vsen 32
+Rifs int_ifs ACOM 1
+* code
+Bm int_m ACOM V = ((8192*V(D13)+4096*V(D12)+2048*V(D11)+1024*V(D10)+512*V(D9)+256*V(D8)
++ +128*V(D7)+64*V(D6)+32*V(D5)+16*V(D4)+8*V(D3)+4*V(D2)+2*V(D1)+V(D0))
++ / max(V(DVDD,DCOM),0.1) - 8191.5) / 8191.5
+Bon int_on ACOM V = (V(SLEEP,ACOM) < V(AVDD,ACOM)/2 ? 1 : 0)
+* outputs: current flows out of the pin into the load
+Ba ACOM IOUTA I = V(int_ifs,ACOM) * V(int_on,ACOM) * (1 + V(int_m,ACOM)) / 2
+Bb ACOM IOUTB I = V(int_ifs,ACOM) * V(int_on,ACOM) * (1 - V(int_m,ACOM)) / 2
+Roa IOUTA ACOM 100k
+Rob IOUTB ACOM 100k
+Coa IOUTA ACOM 5p
+Cob IOUTB ACOM 5p
+* supplies
+Bav AVDD ACOM I = (V(int_on,ACOM) > 0.5 ? 0.033 : 0.004) * min(max(V(AVDD,ACOM),0)/2.7, 1)
+Bdv DVDD DCOM I = 0.008 * min(max(V(DVDD,DCOM),0)/2.7, 1)
+* inputs
+Rslp SLEEP ACOM 50k
+Rmode MODE DCOM 1e6
+Rclk CLOCK DCOM 1e6
+Cclk CLOCK DCOM 5p
+Rlo REFLO ACOM 1
+Rgnd DCOM ACOM 1m
+Rd13 D13 DCOM 1e7
+Rd12 D12 DCOM 1e7
+Rd11 D11 DCOM 1e7
+Rd10 D10 DCOM 1e7
+Rd9 D9 DCOM 1e7
+Rd8 D8 DCOM 1e7
+Rd7 D7 DCOM 1e7
+Rd6 D6 DCOM 1e7
+Rd5 D5 DCOM 1e7
+Rd4 D4 DCOM 1e7
+Rd3 D3 DCOM 1e7
+Rd2 D2 DCOM 1e7
+Rd1 D1 DCOM 1e7
+Rd0 D0 DCOM 1e7
+.ends AD9744
+
+* ---------------------------------------------------------------------------
+* PE4312 6-bit digital step attenuator (pSemi DOC-81482-5, 10/2026).
+*   Table 3: insertion loss 1.3 dB typ (1 MHz-1 GHz), 50 ohm.
+*   Table 2: IDD 130 uA typ; Table 10: pins 1, 7, 20 have 200 kohm to GND,
+*   pin 5 (LE) 2 Mohm to the internal supply.
+*   The attenuation state is the parameter ATT (dB). In serial mode the
+*   power-up state comes from the parallel pins; this board ties them high
+*   (31.5 dB), so the default is 31.5. A bench sets ATT on the instance.
+*   Matched resistive pi with the total loss ATT + IL; 0.3 pF per RF port.
+*   The power limit (Figure 4) is checked by the bench, not by the model.
+* Pins: RF1 RF2 Data Clock LE P/S C16 C8 C4 C2 C1 C0.5 PUP1 PUP2 VDD VSS_EXT GND
+.subckt PE4312 RF1 RF2 DATA CLOCK LE PS C16 C8 C4 C2 C1 C05 PUP1 PUP2 VDD VSS GND
++ PARAMS: ATT=31.5 IL=1.3
+.param kk = {pow(10, (ATT + IL) / 20)}
+.param rsh = {50 * (kk + 1) / (kk - 1)}
+.param rse = {50 * (kk * kk - 1) / (2 * kk)}
+R1 RF1 GND {rsh}
+R2 RF1 RF2 {rse}
+R3 RF2 GND {rsh}
+Cr1 RF1 GND 0.3p
+Cr2 RF2 GND 0.3p
+Rdd VDD GND 25k
+Rc16 C16 GND 200k
+Rpu1 PUP1 GND 200k
+Rc05 C05 GND 200k
+Rle LE VDD 2e6
+Rdat DATA GND 1e9
+Rclk CLOCK GND 1e9
+Rps PS GND 1e9
+Rc8 C8 GND 1e9
+Rc4 C4 GND 1e9
+Rc2 C2 GND 1e9
+Rc1 C1 GND 1e9
+Rpu2 PUP2 GND 1e9
+Rvss VSS GND 1e9
+.ends PE4312
+
+* ---------------------------------------------------------------------------
+* PHA-13LN+ (Mini-Circuits data sheet REV. A, ECO-010399, Vd = 5 V):
+*   gain 24.6 / 24.0 / 22.8 / 22.4 / 20.1 dB at 1 / 20 / 250 / 500 /
+*   1000 MHz, input return loss 15.4 dB and output return loss 19.1 dB at
+*   20 MHz, NF 1.2 dB at 20 MHz (3.1 dB at 1 MHz), Id 138.9 mA typ,
+*   162 mA max, 0.0338 mA/mV. The data sheet values include the external
+*   1500 ohm + 0.1 uF feedback of TB-969-13LN+ (page 4). The schematic has
+*   that network, so this model is the device without it: input 60 ohm,
+*   gm 0.52 S, output 200 ohm. With 1500 ohm feedback this gives 24.0 dB,
+*   S11 -13.4 dB, S22 -16.8 dB (calc in the model notes). One pole at
+*   1.5 GHz. Noise: 1 ohm series resistor at 4500 C gives about 1.2 dB
+*   with the feedback resistor noise.
+*   Pin 1 DC bias 0.6 V (estimate; the data sheet asks for DC blocks).
+*   Output saturation: the RF output current is limited to +-0.13 A
+*   (tanh; class A with Id 139 mA): about +24 dBm into 50 ohm, near the
+*   data sheet P1dB of +23 dBm at 20 MHz. Used by the limiter bench.
+* Pins: 1 RF_IN, 3 RF_OUT_DC_IN, 2 GND.
+.subckt PHA13LN RFIN RFOUT GND
+Vb int_vb GND 0.6
+Rn RFIN int_in 1.0 temp=4500
+Gin int_in int_vb int_in int_vb 0.01667
+Bp int_p GND V = V(int_in, int_vb)
+Rp int_p int_f 1k
+Cp int_f GND 0.1061p
+* DC bias current from the low-passed drain voltage (0.16 Hz): the
+* 0.0338 mA/mV supply sensitivity is a DC property, it must not load the
+* RF output (33.8 mS would be a 30 ohm output resistance).
+Bvd int_vd GND V = V(RFOUT,GND)
+Rvd int_vd int_vf 1e6
+Cvd int_vf GND 1u
+Bo RFOUT GND I = (V(int_vf,GND) > 2.5 ? 0.1389 + 0.0338*(V(int_vf,GND)-5) : V(RFOUT,GND)*0.1389/2.5)
++ + 0.13 * tanh(0.52 * V(int_f) / 0.13)
+Ro RFOUT int_o 200
+Co int_o GND 10n
+.ends PHA13LN
+
+* ---------------------------------------------------------------------------
+* ADT1-1WT+ 1:1 transformer with secondary centre tap (Mini-Circuits
+*   REV. G, ECO-014934; 75 ohm, 0.4-800 MHz, IL 0.38 dB at 10-50 MHz,
+*   DC current 30 mA). Pins (page 2): 3 primary dot, 1 primary,
+*   6 secondary dot, 4 secondary, 2 secondary centre tap.
+*   Magnetising inductance 20 uH (3 dB at about 0.4 MHz in 37.5 ohm),
+*   k = 0.9995 (leakage about 10 nH: 0.64 dB at 400 MHz, 2.4 dB at
+*   800 MHz in the data sheet), 3.3 ohm loss resistance per winding
+*   (fit to 0.38 dB at 10-50 MHz in 75 ohm; it includes the core loss).
+*   Each secondary half has half the turns: L = Lp / 4.
+* Pins: PD P SD S CT
+.subckt ADT1_1WT PD P SD S CT
+Lp PD int_p 20u
+Ls1 SD int_s 5u
+Ls2 CT S 5u
+Rp int_p P 3.3
+Rs int_s CT 3.3
+K1 Lp Ls1 0.9995
+K2 Lp Ls2 0.9995
+K3 Ls1 Ls2 0.9995
+Rpd PD P 1e7
+Rgs CT P 1e9
+.ends ADT1_1WT
+
+* ---------------------------------------------------------------------------
+* ADT4-6T+ 1:4 (impedance) transformer with secondary centre tap
+*   (Mini-Circuits REV. F, M175723; 50 ohm, 0.06-300 MHz, IL 0.3 dB at
+*   1-10 MHz, 0.34 dB at 50 MHz, DC current 30 mA, RF power 0.25 W).
+*   Pins: 3 primary dot, 1 primary, 4 secondary dot, 6 secondary,
+*   5 secondary centre tap, 2 not used.
+*   Turns 1:2. Magnetising inductance 66 uH (3 dB at 0.06 MHz in 25 ohm),
+*   each secondary half has the primary turns: L = Lp. k = 0.99985
+*   (leakage about 10 nH: IL 0.57 dB at 212 MHz, 0.94 dB at 300 MHz in
+*   the data sheet), 1.75 ohm (primary) and 3.5 ohm (each half) loss
+*   resistance (fit to 0.30-0.34 dB at 1-50 MHz; includes the core loss).
+* Pins: PD P SD S CT
+.subckt ADT4_6T PD P SD S CT
+Lp PD int_p 66u
+Ls1 SD int_s 66u
+Ls2 int_s2 S 66u
+Rp int_p P 1.75
+Rs int_s CT 3.5
+Rs2 CT int_s2 3.5
+K1 Lp Ls1 0.99985
+K2 Lp Ls2 0.99985
+K3 Ls1 Ls2 0.99985
+Rpd PD P 1e7
+Rgs CT P 1e9
+.ends ADT4_6T
+
+* ---------------------------------------------------------------------------
+* Omron G6K-2F-Y DC5 signal relay, 2 form C, non-latching (Omron G6K
+*   data sheet: coil 237 ohm, 21.1 mA at 5 V, must operate 80 % max
+*   (4.0 V), must release 10 % min (0.5 V), max coil voltage 150 %;
+*   contact resistance 100 mohm max; isolation 46 dB at 100 MHz
+*   (high-frequency characteristics graph, page 5: about 0.16 pF across
+*   an open contact in a 50 ohm system).
+*   The model: contacts change at a coil voltage of 2.5 V (between the
+*   release and operate limits, no hysteresis). 0.05 ohm closed.
+*   0.16 pF across each contact and 0.16 pF between the two poles
+*   (estimate: no data sheet value for pole-to-pole coupling).
+*   Coil inductance 0.1 H (estimate; .ac uses the DC state only).
+* Pins: COIL+ COIL- COM1 NC1 NO1 COM2 NC2 NO2
+.subckt G6K COILP COILN COM1 NC1 NO1 COM2 NC2 NO2
+Rcoil COILP int_c 237
+Lcoil int_c COILN 0.1
+* contacts: conductance switched by the coil voltage (B elements keep the
+* state in .ac; an S switch with hysteresis does not)
+B1o COM1 NO1 I = V(COM1,NO1) * (V(COILP,COILN) > 2.5 ? 20 : 1e-12)
+B1c COM1 NC1 I = V(COM1,NC1) * (V(COILP,COILN) > 2.5 ? 1e-12 : 20)
+B2o COM2 NO2 I = V(COM2,NO2) * (V(COILP,COILN) > 2.5 ? 20 : 1e-12)
+B2c COM2 NC2 I = V(COM2,NC2) * (V(COILP,COILN) > 2.5 ? 1e-12 : 20)
+C1o COM1 NO1 0.16p
+C1c COM1 NC1 0.16p
+C2o COM2 NO2 0.16p
+C2c COM2 NC2 0.16p
+Cpp COM1 COM2 0.16p
+.ends G6K
+
+* ---------------------------------------------------------------------------
+* TPL7407LA 7-channel low-side driver (TI SLRS073A, May 2018).
+*   VIH 1.5 V min, VIL 0.9 V max (switch point 1.2 V in the model), input
+*   pull-down (1 Mohm); VOL 210 mV at 100 mA -> 2.1 ohm (VCOM >= 6.5 V; at
+*   5.6 V the gate drive is lower: model 3 ohm); clamp diodes OUTx -> COM;
+*   ICOM 30 uA max.
+* Pins: IN1 IN2 IN3 IN4 IN5 IN6 IN7 GND COM OUT7 OUT6 OUT5 OUT4 OUT3 OUT2 OUT1
+.subckt TPL7407LA IN1 IN2 IN3 IN4 IN5 IN6 IN7 GND COM OUT7 OUT6 OUT5 OUT4 OUT3 OUT2 OUT1
+B1 OUT1 GND I = V(OUT1,GND) * (V(IN1,GND) > 1.2 ? 0.333 : 1e-9)
+B2 OUT2 GND I = V(OUT2,GND) * (V(IN2,GND) > 1.2 ? 0.333 : 1e-9)
+B3 OUT3 GND I = V(OUT3,GND) * (V(IN3,GND) > 1.2 ? 0.333 : 1e-9)
+B4 OUT4 GND I = V(OUT4,GND) * (V(IN4,GND) > 1.2 ? 0.333 : 1e-9)
+B5 OUT5 GND I = V(OUT5,GND) * (V(IN5,GND) > 1.2 ? 0.333 : 1e-9)
+B6 OUT6 GND I = V(OUT6,GND) * (V(IN6,GND) > 1.2 ? 0.333 : 1e-9)
+B7 OUT7 GND I = V(OUT7,GND) * (V(IN7,GND) > 1.2 ? 0.333 : 1e-9)
+R1 IN1 GND 1e6
+R2 IN2 GND 1e6
+R3 IN3 GND 1e6
+R4 IN4 GND 1e6
+R5 IN5 GND 1e6
+R6 IN6 GND 1e6
+R7 IN7 GND 1e6
+D1 OUT1 COM dclamp
+D2 OUT2 COM dclamp
+D3 OUT3 COM dclamp
+D4 OUT4 COM dclamp
+D5 OUT5 COM dclamp
+D6 OUT6 COM dclamp
+D7 OUT7 COM dclamp
+Rcom COM GND 200k
+.model dclamp d is=1e-12 n=1.5 rs=1
+.ends TPL7407LA
+
+* ---------------------------------------------------------------------------
+* BAV99 series diode pair (Nexperia BAV99 series data sheet: VF max
+*   715 mV at 1 mA, 855 mV at 10 mA, 1 V at 50 mA, 1.25 V at 150 mA;
+*   Cd 1.5 pF max). Fit to the maximum VF values (worst case for a
+*   limiter): IS 5e-10, N 1.9, RS 3 ohm (1.06 V at 50 mA, 1.41 V at
+*   150 mA: slightly above the limit, conservative).
+* Schematic symbol Device:D_Dual_Series_AKC: 1 = anode D1, 2 = cathode D2,
+*   3 = cathode D1 and anode D2.
+* Pins: A K C
+.subckt BAV99_PAIR A K C
+D1 A C dbav99
+D2 C K dbav99
+.model dbav99 d is=5e-10 n=1.9 rs=3 cjo=1.5p tt=4n bv=100
+.ends BAV99_PAIR
+
+* ---------------------------------------------------------------------------
+* BAT54S series Schottky pair (Nexperia BAT54 series data sheet: VF max
+*   240 mV at 0.1 mA, 320 mV at 1 mA, 400 mV at 10 mA, 500 mV at 30 mA,
+*   800 mV at 100 mA; Cd 10 pF max at 1 V). Fit to the maximum values:
+*   IS 9.8e-8, N 1.34, RS 3.2 ohm (0.53 V at 30 mA, 0.80 V at 100 mA).
+* Pins: A K C (as BAV99_PAIR)
+.subckt BAT54S_PAIR A K C
+D1 A C dbat54
+D2 C K dbat54
+.model dbat54 d is=9.8e-8 n=1.34 rs=3.2 cjo=10p bv=30
+.ends BAT54S_PAIR
+
+* ---------------------------------------------------------------------------
+* BAT15-04W series low-barrier RF Schottky pair (Infineon data sheet v1.0,
+*   2018-06-30): VF max 0.32 V at 1 mA, 0.41 V at 10 mA (typ 0.25 /
+*   0.35 V); RF 5.8 ohm (10-50 mA); C 0.3 pF typ, 0.35 pF max at 0 V;
+*   IR 5 uA max at 1 V; VR 4 V; IF 110 mA. Pin 1 anode D1, pin 3 cathode
+*   D1 and anode D2, pin 2 cathode D2 (device information figure).
+*   Fit to the maximum VF (worst case for a clamp): IS 2.8e-7, N 1.51,
+*   RS 5.8 ohm.
+* Pins: A K C
+.subckt BAT15_PAIR A K C
+D1 A C dbat15
+D2 C K dbat15
+.model dbat15 d is=2.8e-7 n=1.51 rs=5.8 cjo=0.35p bv=4
+.ends BAT15_PAIR
+
+* ---------------------------------------------------------------------------
+* Gas discharge tube SMD4532-075NF (JLC C9234 data: 75 V DC spark-over,
+*   0.5 pF). Below spark-over it is a capacitor; the arc is not modelled.
+* Pins: 1 2
+.subckt GDT_75V 1 2
+C1 1 2 0.5p
+R1 1 2 1e10
+.ends GDT_75V

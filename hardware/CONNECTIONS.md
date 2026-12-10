@@ -12,8 +12,8 @@ Status: draft. Items marked OPEN wait for datasheet data from the symbol work.
 |---|---|
 | 01_power | USB-C VBUS, DC input, protection, TPS2121, TPS63070, bucks, LDOs, power-good chain |
 | 02_clock | SiT9365, LMK00105, TCXO and squarer, MAX-M10S GPS |
-| 03_hf_rx | Protection, 6-band BPF with relays, PE4312, PHA-13LN+, 54 MHz anti-alias LPF, ADC driver transformer |
-| 04_adc | AD9251, references, coupler-sample relay on channel B |
+| 03_hf_rx | Protection, 6-band BPF with relays, limiters, PE4312, PHA-13LN+ with relay bypass, 54 MHz anti-alias LPF |
+| 04_adc | AD9251, input transformers (ADT1-1WT+) and RC networks, references, coupler-sample relay on channel B |
 | 05_dac | AD9744, output transformer, reconstruction LPF, HF TX OUT, split to WB TX |
 | 06_wb_rx | Bias-tee, LNA1 with bypass, 7 sub-band filters, LNA2 with bypass, LTC5510 RX, IF BPF, IF amplifier |
 | 07_wb_tx | LTC5510 TX, 4 sub-band filters, PHA-1+ driver, WB TX OUT |
@@ -71,9 +71,12 @@ Rail loads:
   4.3 W (fits a USB 3 default port, 4.5 W, with little margin), with WB
   receive 6.3 W (needs a Type-C 1.5 A source). The HD3SS3220 reports the
   advertised current over I2C (USBC_SCL/SDA).
-- Relay coils (G6K-2F-Y, 5 V) operate from V5P6 through TPL7407L drivers.
-  5.6 V is 112 % of the nominal coil voltage; the Omron maximum voltage is
-  150 % (K106-E1-11 p.3, defined as a short-time value).
+- Relay coils (G6K-2F-Y, 5 V) operate from V5P6 through TPL7407LA drivers
+  (sheets 03, 04, 05; COM = V5P6). 5.6 V is 112 % of the nominal coil
+  voltage; the Omron maximum voltage is 150 % (K106-E1-11 p.3, defined as a
+  short-time value). Each coil has 22 Ω in series: 5.00–5.27 V at the coil
+  over the V5P6 range (100–105 %). TPL7407LA, not TPL7407L: full drive
+  from VCOM 6.5 V instead of 8.5 V.
 - Power-good and enables to the FPGA: `main/nets/01_power.json`
   (PWR_ST_DC, PG_V5P6, PG_3V3_A, EN_5V0_LNA/IF/HF/TX, PWR_SYNC_V5P6).
 - Sequencing (bench `sim/bench_power.py`): V5P6 and 5V0_USBC before 3V3_D
@@ -162,7 +165,7 @@ Rail loads:
 
 | LMK00105 output | Bank (VDDO) | Load |
 |---|---|---|
-| Q0 | A (1.8 V) | AD9251 CLK+ (CLK− to GND through 0.1 µF ∥ 39 kΩ). ADC divider /2. |
+| Q0 | A (1.8 V) | AD9251 CLK+ (CLK− to GND through 0.1 µF ∥ 33 kΩ; 33 kΩ is a basic part, 39 kΩ is not: CLK− 0.69 V instead of 0.72 V, sheet 04). ADC divider /2. |
 | Q1 | A (1.8 V) | FPGA bank 6 clock pin. ADC domain and DAC domain both use this 160 MHz clock. |
 | Q2 | B (3.3 V) | AD9744 CLOCK. |
 | Q3 | B (3.3 V) | MAX2871 #1 REF_IN (LO1, receive), AC coupled. |
@@ -191,10 +194,10 @@ with `CLK_`, control nets with the block name.
 
 | Path | Nets |
 |---|---|
-| HF receive | `RF_HF_RX_IN` → `RF_HF_PROT` → `RF_HF_BPF_IN` / `RF_HF_BPF_OUT` → `RF_HF_ATT_OUT` → `RF_HF_PRE_OUT` → `RF_HF_AAF_OUT` → `ADC_VINA_P`, `ADC_VINA_N` |
+| HF receive | `RF_HF_RX_IN` (GDT, ESD, DC block) → `RF_HF_BPF_IN` / `RF_HF_BPF_OUT` (limiter 1) → `RF_HF_ATT_OUT` → `RF_HF_PRE_OUT` (limiter 2 at the preamp input) → `RF_HF_AAF_OUT` (50 Ω, sheet 03 → 04) → `ADC_VINA_P`, `ADC_VINA_N` |
 | WB receive | `RF_WB_RX_IN` → `RF_WB_LNA1_OUT` → `RF_WB_SB_IN` / `RF_WB_SB_OUT` → `RF_WB_LNA2_OUT` → `RF_WB_MIX_RF` → `IF_RX` → `IF_RX_BPF` → `IF_RX_AMP` → `ADC_VINB_P`, `ADC_VINB_N` |
-| Coupler sample | `RF_CPL_IN` → relay → `ADC_VINB_*` (during HF TX) |
-| DAC | `DAC_IOUTA`, `DAC_IOUTB` → `RF_DAC_OUT` → `RF_DAC_LPF` → split: `RF_HF_TX_OUT`, `IF_TX` |
+| Coupler sample | `RF_CPL_IN` → relay K401 → `ADC_VINB_*` (during HF TX; released = `IF_RX_AMP`, `RF_CPL_IN` terminated in 49.9 Ω) |
+| DAC | `DAC_IOUTA`, `DAC_IOUTB` → ADT4-6T+ 1:4 → `RF_DAC_OUT` → relay K501 split before the filters: released `RF_DAC_HF` → dac_lpf_54m → `RF_HF_TX_OUT`; energised `DACS_IF_IN` → if_tx_bpf → `IF_TX` (a direct LPF → BPF cascade loses 10 dB of 90 MHz image rejection, sheet 05) |
 | WB transmit | `IF_TX` → `RF_WB_TX_MIX` → `RF_WB_TX_SB_IN` / `RF_WB_TX_SB_OUT` → `RF_WB_TX_OUT` |
 | LO | `RF_LO1` (to RX mixer), `RF_LO2` (to TX mixer) |
 | Clocks | `CLK_160_LVDS_P/N`, `CLK_ADC`, `CLK_FPGA`, `CLK_DAC`, `CLK_REF_LO1`, `CLK_REF_LO2`, `CLK_TCXO`, `CLK_TCXO_SQ`, `GPS_PPS` |
