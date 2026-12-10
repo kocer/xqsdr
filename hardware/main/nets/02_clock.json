@@ -1,0 +1,14 @@
+{"nets": [
+  {"net": "CLK_FPGA", "dir": "in", "bank_v": 1.8, "clock": true, "group": "sample_clock",
+   "note": "160 MHz from LMK00105 bank A (LVCMOS18). ADC and DAC domains use it. Same bank as the ADC data."},
+  {"net": "CLK_TCXO_SQ", "dir": "in", "bank_v": 3.3, "clock": true, "group": "ref_clock",
+   "note": "40 MHz TCXO after the squarer (LVCMOS33). Frequency counter reference."},
+  {"net": "GPS_TX", "dir": "in", "bank_v": 3.3, "clock": false, "group": "gps",
+   "note": "MAX-M10S TXD (module output) to FPGA UART RX."},
+  {"net": "GPS_RX", "dir": "out", "bank_v": 3.3, "clock": false, "group": "gps",
+   "note": "FPGA UART TX to MAX-M10S RXD."},
+  {"net": "GPS_PPS", "dir": "in", "bank_v": 3.3, "clock": false, "group": "gps",
+   "note": "MAX-M10S TIMEPULSE through 33 ohm. Do not pull it low at power-up."},
+  {"net": "GPS_RESET_N", "dir": "od", "bank_v": 3.3, "clock": false, "group": "gps",
+   "note": "MAX-M10S RESET_N, 10 kohm pull-up on the clock sheet. Drive open drain only."}
+]}

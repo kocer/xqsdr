@@ -29,7 +29,8 @@ b.ic("xqsdr:SiT9365AI-2E2-33E160", "SiT9365AI-2E2-33E160.000000",
      {"1": "CLK_OSC_OE", "2": "NC", "3": "GND", "4": "CLK_160_LVDS_P",
       "5": "CLK_160_LVDS_N", "6": "3V3_CLK", "7": "GND"},
      fp="xqsdr:Oscillator_SiTime_PQFV-6-1EP_7.0x5.0mm_P2.54mm",
-     fields={"LCSC": "C17365744", "MPN": "SiT9365AI-2E2-33E160.000000"})
+     fields={"LCSC": "C17365744", "MPN": "SiT9365AI-2E2-33E160.000000",
+             "Sim.Device": "SUBCKT", "Sim.Library": "../sim/models/clock.lib", "Sim.Name": "SIT9365_160", "Sim.Pins": "1=OE 4=OUTP 5=OUTN 6=VDD 3=GND"})
 b.two("R", "10k", "CLK_OSC_OE", "3V3_CLK")
 b.decouple("3V3_CLK", ["100n", "10u"])
 
@@ -44,7 +45,8 @@ b.ic("xqsdr:LMK00105", "LMK00105SQX/NOPB",
       "1": "GND", "4": "GND", "7": "GND", "11": "GND", "12": "GND",
       "16": "GND", "19": "GND", "25": "GND"},
      fp="Package_DFN_QFN:WQFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm_ThermalVias",
-     fields={"LCSC": "C962537", "MPN": "LMK00105SQX/NOPB"})
+     fields={"LCSC": "C962537", "MPN": "LMK00105SQX/NOPB",
+             "Sim.Device": "SUBCKT", "Sim.Library": "../sim/models/clock.lib", "Sim.Name": "LMK00105", "Sim.Pins": "21=CLKIN 20=CLKINB 22=SEL 24=OE 8=VDD 2=VDDOA 14=VDDOB 3=Q0 5=Q1 13=Q2 15=Q3 17=Q4 1=GND"})
 b.two("R", "100", "CLK_160_LVDS_P", "CLK_160_LVDS_N")       # LVDS termination
 b.two("R", "10k", "CLK_BUF_OE", "3V3_CLK")
 for rail in ("3V3_CLK", "3V3_CLK", "1V8_CLK", "1V8_CLK", "3V3_CLK", "3V3_CLK"):
@@ -66,7 +68,8 @@ for src, mid, dst in (("CLK_REF_LO1_SRC", "CLK_REF_LO1_S", "CLK_REF_LO1"),
 b.ic("Regulator_Linear:LP5907MFX-1.8", "LP5907MFX-1.8/NOPB",
      {"1": "3V3_CLK", "2": "GND", "3": "3V3_CLK", "4": "NC", "5": "1V8_CLK"},
      fp="Package_TO_SOT_SMD:SOT-23-5",
-     fields={"LCSC": "C80670", "MPN": "LP5907MFX-1.8/NOPB"})
+     fields={"LCSC": "C92498", "MPN": "LP5907MFX-1.8/NOPB",
+             "Sim.Device": "SUBCKT", "Sim.Library": "../sim/models/clock.lib", "Sim.Name": "LP5907", "Sim.Params": "VOUT=1.8", "Sim.Pins": "1=IN 2=GND 3=EN 5=OUT"})
 b.decouple("3V3_CLK", ["1u"])
 b.decouple("1V8_CLK", ["1u"])
 
@@ -74,7 +77,8 @@ b.decouple("1V8_CLK", ["1u"])
 b.ic("xqsdr:TG2520SMN-40M", "TG2520SMN 40.000000MHz",
      {"1": "GND", "2": "GND", "3": "CLK_TCXO_RAW", "4": "3V3_CLK"},
      fp="Oscillator:Oscillator_SMD_SeikoEpson_TG2520SMN-xxx-xxxxxx-4Pin_2.5x2.0mm",
-     fields={"LCSC": "C3007519", "MPN": "X1G0054210307"})
+     fields={"LCSC": "C3007519", "MPN": "X1G0054210307",
+             "Sim.Device": "SUBCKT", "Sim.Library": "../sim/models/clock.lib", "Sim.Name": "TG2520_40M", "Sim.Pins": "4=VCC 3=OUT 2=GND"})
 b.decouple("3V3_CLK", ["10n", "100n"])
 b.two("C", "10nF", "CLK_TCXO_RAW", "CLK_TCXO_AC")            # DC cut
 # Unbuffered inverter with a 1 Mohm feedback resistor: it biases itself at its
@@ -83,11 +87,15 @@ b.two("C", "10nF", "CLK_TCXO_RAW", "CLK_TCXO_AC")            # DC cut
 # is close to the signal amplitude.
 b.ic("74xGxx:74LVC1GU04", "74LVC1GU04",
      {"1": "NC", "2": "CLK_TCXO_AC", "3": "GND", "4": "CLK_TCXO_LIN", "5": "3V3_D"},
-     fp="Package_TO_SOT_SMD:SOT-23-5")
+     fp="Package_TO_SOT_SMD:SOT-23-5",
+     fields={"LCSC": "C81934", "MPN": "SN74LVC1GU04DBVR",
+             "Sim.Device": "SUBCKT", "Sim.Library": "../sim/models/clock.lib", "Sim.Name": "LVC1GU04", "Sim.Pins": "2=A 4=Y 5=VCC 3=GND"})
 b.two("R", "1M", "CLK_TCXO_AC", "CLK_TCXO_LIN")
 b.ic("74xGxx:74LVC1G04", "74LVC1G04",
      {"1": "NC", "2": "CLK_TCXO_LIN", "3": "GND", "4": "CLK_TCXO_SQ_S", "5": "3V3_D"},
-     fp="Package_TO_SOT_SMD:SOT-23-5")
+     fp="Package_TO_SOT_SMD:SOT-23-5",
+     fields={"LCSC": "C7827", "MPN": "SN74LVC1G04DBVR",
+             "Sim.Device": "SUBCKT", "Sim.Library": "../sim/models/clock.lib", "Sim.Name": "LVC1G04", "Sim.Pins": "2=A 4=Y 5=VCC 3=GND"})
 b.two("R", "33", "CLK_TCXO_SQ_S", "CLK_TCXO_SQ")              # source termination
 b.decouple("3V3_D", ["100n", "100n"])
 
@@ -99,8 +107,10 @@ b.ic("RF_GPS:MAX-M10S", "MAX-M10S-00B",
       "9": "GPS_RESET_N", "11": "RF_GPS_IN", "13": "NC", "14": "GPS_VCC_RF",
       "15": "NC", "16": "NC", "17": "NC", "18": "GPS_SAFEBOOT_N"},
      fp="RF_GPS:ublox_MAX",
-     fields={"LCSC": "C4153167", "MPN": "MAX-M10S-00B"})
-b.two("FB", "600R@100MHz", "3V3_D", "3V3_GPS")
+     fields={"LCSC": "C4153167", "MPN": "MAX-M10S-00B",
+             "Sim.Device": "SUBCKT", "Sim.Library": "../sim/models/clock.lib", "Sim.Name": "MAXM10S", "Sim.Pins": "8=VCC 7=VCC_IO 6=V_BCKP 14=VCC_RF 2=TXD 3=RXD 4=TIMEPULSE 9=RESET_N 11=RF_IN 1=GND"})
+b.two("FB", "600R@100MHz", "3V3_D", "3V3_GPS",
+      fields={"Sim.Device": "R", "Sim.Params": "r=0.15"})
 b.decouple("3V3_GPS", ["100n", "10u"])
 b.two("R", "33", "GPS_PPS_S", "GPS_PPS")
 b.two("R", "10k", "GPS_RESET_N", "3V3_D")
@@ -109,10 +119,10 @@ b.two("R", "10", "GPS_VCC_RF", "GPS_ANT_BIAS")
 b.two("L", "27nH", "GPS_ANT_BIAS", "RF_GPS_ANT")
 b.two("C", "47pF", "RF_GPS_ANT", "RF_GPS_IN")
 b.ic("Connector:Conn_Coaxial", "SMA", {"1": "RF_GPS_ANT", "2": "GND"},
-     prefix="J", fp="Connector_Coaxial:SMA_Amphenol_132289_EdgeMount")
+     prefix="J", fp="Connector_Coaxial:SMA_Amphenol_132289_EdgeMount", sim=False)
 # Test point for SAFEBOOT_N (firmware recovery), not connected otherwise.
 b.ic("Connector:TestPoint", "TP", {"1": "GPS_SAFEBOOT_N"}, prefix="TP",
-     fp="TestPoint:TestPoint_Pad_D1.0mm")
+     fp="TestPoint:TestPoint_Pad_D1.0mm", sim=False)
 
 write(s)
 print("02_clock:", len(b.parts), "parts")

@@ -1,0 +1,115 @@
+* SPDX-FileCopyrightText: 2026 kocer
+* SPDX-License-Identifier: GPL-3.0-only
+* Behavioural models for sheet 02 (clock). Each parameter states its source.
+* These models are for board-level checks: levels, loading, coupling, supply
+* current, enable logic. They do not model jitter or phase noise.
+
+* ---------------------------------------------------------------------------
+* SiT9365 160 MHz LVDS oscillator. SiTime SiT9365 datasheet Rev 1.11:
+*   VOD 300-450 mV, VOS 1.125-1.375 V (LVDS table), IDD 79 mA max (use 60 mA).
+* Each leg: Thevenin source with 50 ohm. Into 100 ohm differential:
+*   VOD = 0.70 V * 100 / 200 = 0.35 V.
+.subckt SIT9365_160 OE OUTP OUTN VDD GND
+Bp np GND V = (V(VDD,GND) > 3.0 ? 1 : 0) * (V(OE,GND) > 0.7*V(VDD,GND) ? 1 : 0) *
++ (1.25 + 0.35 * tanh(4 * sin(2*3.14159265*160e6*time)))
+Bn nn GND V = (V(VDD,GND) > 3.0 ? 1 : 0) * (V(OE,GND) > 0.7*V(VDD,GND) ? 1 : 0) *
++ (1.25 - 0.35 * tanh(4 * sin(2*3.14159265*160e6*time)))
+Rp np OUTP 50
+Rn nn OUTN 50
+Bi VDD GND I = 0.060 * (V(VDD,GND) > 1.0 ? 1 : 0)
+Rd VDD GND 100k
+.ends SIT9365_160
+
+* ---------------------------------------------------------------------------
+* LMK00105 fan-out buffer. TI SNAS579G:
+*   input: differential, VCM 0.5-2.2 V; OE internal pull-down (datasheet pin table);
+*   output impedance about 50 ohm (output section); LVCMOS swing 0 to VDDO.
+*   IDD core about 30 mA (use), IDDO about 10 mA per active output at 160 MHz
+*   into the board load (estimate from the IDD vs frequency figure).
+* Bank A outputs Q0, Q1 use VDDOA. Bank B outputs Q2, Q3, Q4 use VDDOB.
+.subckt LMK00105 CLKIN CLKINB SEL OE VDD VDDOA VDDOB Q0 Q1 Q2 Q3 Q4 GND
+Roe OE GND 200k
+Rin CLKIN GND 1e9
+Rinb CLKINB GND 1e9
+Bd d GND V = (V(OE,GND) > 0.7*V(VDD,GND) ? 1 : 0) * 0.5 * (1 + tanh(60 * (V(CLKIN) - V(CLKINB))))
+B0 q0i GND V = V(d) * V(VDDOA,GND)
+B1 q1i GND V = V(d) * V(VDDOA,GND)
+B2 q2i GND V = V(d) * V(VDDOB,GND)
+B3 q3i GND V = V(d) * V(VDDOB,GND)
+B4 q4i GND V = V(d) * V(VDDOB,GND)
+R0 q0i Q0 50
+R1 q1i Q1 50
+R2 q2i Q2 50
+R3 q3i Q3 50
+R4 q4i Q4 50
+Bic VDD GND I = 0.030 * (V(VDD,GND) > 1.0 ? 1 : 0)
+Bia VDDOA GND I = 0.020 * (V(VDDOA,GND) > 1.0 ? 1 : 0)
+Bib VDDOB GND I = 0.030 * (V(VDDOB,GND) > 1.0 ? 1 : 0)
+* VDDO > VDD + 0.3 V forward-biases the ESD diodes (sequencing rule).
+Dea VDDOA VDD DESD
+Deb VDDOB VDD DESD
+.model DESD D(IS=1e-12 N=1.5)
+.ends LMK00105
+
+* ---------------------------------------------------------------------------
+* TG2520SMN 40 MHz TCXO, clipped sine. Epson TG2016/2520SMN ver.2.0:
+*   output level 0.8 Vpp min (into 10 kohm // 10 pF), ICC 1.8 mA max.
+*   Output DC level about VCC/2 (estimate); output resistance 100 ohm (estimate).
+.subckt TG2520_40M VCC OUT GND
+Bo o GND V = (V(VCC,GND) > 2.6 ? 1 : 0) * (V(VCC,GND)/2 + 0.40 * tanh(2 * sin(2*3.14159265*40e6*time)))
+Ro o OUT 100
+Bi VCC GND I = 0.0018 * (V(VCC,GND) > 1.0 ? 1 : 0)
+.ends TG2520_40M
+
+* ---------------------------------------------------------------------------
+* 74LVC1GU04 unbuffered inverter. Nexperia 74LVC1GU04 datasheet: single stage,
+*   small-signal gain about 10-20 at 3.3 V (use 15), output resistance about
+*   30 ohm at 3.3 V (from the output characteristic), input capacitance 5 pF.
+.subckt LVC1GU04 A Y VCC GND
+Ci A GND 5p
+Bo yo GND V = max(0, min(V(VCC,GND), V(VCC,GND)/2 - 15 * (V(A,GND) - V(VCC,GND)/2)))
+Ro yo Y 30
+Bi VCC GND I = 0.002 * (V(VCC,GND) > 1.0 ? 1 : 0)
+.ends LVC1GU04
+
+* 74LVC1G04 buffered inverter: high gain, 0 to VCC, 25 ohm output.
+.subckt LVC1G04 A Y VCC GND
+Ci A GND 5p
+Bo yo GND V = V(VCC,GND) * 0.5 * (1 - tanh(40 * (V(A,GND) - V(VCC,GND)/2)))
+Ro yo Y 25
+Bi VCC GND I = 1e-5 * (V(VCC,GND) > 1.0 ? 1 : 0)
+.ends LVC1G04
+
+* ---------------------------------------------------------------------------
+* MAX-M10S GNSS module. u-blox UBX-20035208 R08 (data sheet):
+*   VCC 2.7-3.6 V, acquisition current about 9 mA (use 12 mA worst),
+*   V_IO current small, VCC_RF = VCC through an internal switch (about 10 ohm).
+*   UART outputs: 3.3 V CMOS through 100 ohm (estimate). TIMEPULSE low in sim.
+.subckt MAXM10S VCC VCC_IO V_BCKP VCC_RF TXD RXD TIMEPULSE RESET_N RF_IN GND
+Bi VCC GND I = 0.012 * (V(VCC,GND) > 2.0 ? 1 : 0)
+Bio VCC_IO GND I = 0.0005 * (V(VCC_IO,GND) > 1.0 ? 1 : 0)
+Bbk V_BCKP GND I = 0.00005
+Rrf VCC VCC_RF 10
+Bt t GND V = V(VCC_IO,GND)
+Rt t TXD 100
+Rrx RXD GND 1e6
+Btp tp GND V = 0
+Rtp tp TIMEPULSE 100
+Rrst RESET_N VCC_IO 50k
+Rin RF_IN GND 50
+.ends MAXM10S
+
+* ---------------------------------------------------------------------------
+* LP5907 LDO. TI SNVS798Q: 250 mA, dropout 120 mV at 250 mA (max 200 mV),
+*   current limit 500 mA typ, IQ 12 uA, EN high > 1.2 V, soft start about 100 us.
+.subckt LP5907 IN GND EN OUT PARAMS: VOUT=1.8
+Ben int_en GND V = (V(EN,GND) > 1.2 ? 1 : 0) * (V(IN,GND) > 1.6 ? 1 : 0)
+Rs int_en int_ens 1k
+Cs int_ens GND 100n
+Bo int_o GND V = min(VOUT * V(int_ens), max(V(IN,GND) - 0.12, 0))
+* the output current passes Vsense; F draws the same current from IN
+Vsense int_o int_o2 0
+Ro int_o2 OUT 0.05
+Bq IN GND I = 12e-6
+Fin IN GND Vsense 1
+.ends LP5907

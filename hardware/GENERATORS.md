@@ -84,3 +84,12 @@ check reports it.
   serialises builds.
 - The root sheet and the sheet UUIDs are deterministic (`mkproject.py`).
 - Do not commit. Leave the files in the work tree.
+
+## Model writing traps
+
+- ngspice node names are not case sensitive. An internal node `en` is the
+  same node as a pin `EN`. Start every internal node name with `int_`.
+- The output pin of a regulator subcircuit is called `OUT`. The harness
+  uses this name to find rails that a regulator drives.
+- `GND` is a ground alias in ngspice. A subcircuit pin called `GND` is
+  connected to global ground.

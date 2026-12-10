@@ -69,9 +69,48 @@ def fix(text, board=""):
     return "\n".join(out) + "\n", sorted(unmodelled)
 
 
-def run(cir, bench, name, timeout=600):
-    """Run ngspice on the netlist plus bench lines. Return {meas: value}."""
+def driven_nets(text):
+    """Nets driven by a regulator model: the node on the pin named OUT.
+
+    Rule for model authors: the output pin of a regulator subcircuit is
+    called OUT (see GENERATORS.md)."""
+    import glob
+    pins = {}
+    for lib in glob.glob(os.path.join(HERE, "models", "*.lib")):
+        for m in re.finditer(r"^\.subckt\s+(\S+)\s+([^\n]*)", open(lib).read(), re.M | re.I):
+            names = [t for t in m.group(2).split() if "=" not in t and t.upper() != "PARAMS:"]
+            pins[m.group(1).upper()] = [n.upper() for n in names]
+    out = set()
+    for line in text.splitlines():
+        if not line.startswith("X"):
+            continue
+        toks = [t for t in line.split() if "=" not in t]
+        model = toks[-1].upper()
+        nodes = toks[1:-1]
+        for pn, node in zip(pins.get(model, []), nodes):
+            if pn == "OUT":
+                out.add(node.upper())
+    return out
+
+
+def stub_rails(text, rails):
+    """Ideal sources for rails that no regulator model drives yet."""
+    drv = driven_nets(text)
+    lines = []
+    for net, v in rails.items():
+        if net.upper() not in drv:
+            lines.append(f"Vstub_{net} {net} 0 dc {v}")
+    return "\n".join(lines)
+
+
+def run(cir, bench, name, timeout=600, rails=None):
+    """Run ngspice on the netlist plus bench lines. Return {meas: value}.
+
+    rails: {net: volts}. Each rail without a regulator model gets an ideal
+    source (block benches before the power sheet exists)."""
     text, _ = cir if isinstance(cir, tuple) else (cir, [])
+    if rails:
+        bench = stub_rails(text, rails) + "\n" + bench
     os.makedirs(OUT, exist_ok=True)
     deck = os.path.join(OUT, f"{name}.cir")
     with open(deck, "w") as f:
