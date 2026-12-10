@@ -1,0 +1,53 @@
+{
+ "nets": [
+  {
+   "net": "PA_RS485_TX",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "pa_if",
+   "note": "THVD1450 D (U1101), RS-485 to the PA MCU"
+  },
+  {
+   "net": "PA_RS485_RX",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "pa_if",
+   "pull": "up",
+   "note": "THVD1450 R (U1101), idle high"
+  },
+  {
+   "net": "PA_RS485_DE",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "pa_if",
+   "note": "THVD1450 DE and RE (U1101): high = transmit, 10 kohm pull-down"
+  },
+  {
+   "net": "PA_PTT_N",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "pa_if",
+   "note": "PTT driver D (U1102), active low, 2.2 kohm pull-up"
+  },
+  {
+   "net": "PA_INTLK_DRV",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "pa_if",
+   "note": "interlock loop source, 470 ohm to RJ45 pin 7"
+  },
+  {
+   "net": "PA_INTLK_IN",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "pa_if",
+   "note": "interlock loop return (RJ45 pin 8), high = closed; also PTT driver DE"
+  }
+ ]
+}

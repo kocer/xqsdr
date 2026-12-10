@@ -23,6 +23,16 @@ Open item: the symbol Footprint field is
 `BGA256C80P16X16_1400X1400X170` without a library name. KiCad cannot
 find it. Set the footprint in the schematic.
 
+## ecp5u25_cabga256.json
+
+Ball table of the LFE5U-25F in the caBGA256 package: ball, PIO name, bank,
+dual function, differential pair, high-speed flag, DQS group. It is derived
+from the Lattice pinout file "ECP5U-25 Pinout" (FPGA-SC-02033 v2.0,
+2021-09-17) by `hardware/main/fpga_pinmap.py --import-csv`. The file
+contains only these facts, not the Lattice file. The 197 IO balls agree
+with the Project Trellis database (LFE5U-25F, CABGA256: name and bank).
+`fpga_pinmap.py` compares the table with the KiCad symbol on each run.
+
 ## Other symbols
 
 From the KiCad 10 standard library:

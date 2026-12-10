@@ -196,8 +196,24 @@ with `CLK_`, control nets with the block name.
 - PTT is a hardware signal. The PA bias turns on only if PTT is active AND the
   interlock is closed AND the PA MCU enables it. A logic gate on the PA board
   combines the three signals. Software cannot override it.
-- OPEN: RJ45 pin numbers, PTT line driver (RS-485 driver as a dedicated
-  transmitter is a candidate).
+RJ45 pinout (straight cable, T568A or T568B, CAT5e or better):
+
+| RJ45 pin | Net | Pair | Signal |
+|---|---|---|---|
+| 1 | PA_RS485_A | 1-2 | RS-485 half duplex, A |
+| 2 | PA_RS485_B | 1-2 | RS-485 half duplex, B |
+| 3 | PA_PTT_A | 3-6 | PTT, main to PA, differential |
+| 6 | PA_PTT_B | 3-6 | PTT, B |
+| 4, 5 | GND | 4-5 | Ground |
+| 7 | PA_INTLK_SRC | 7-8 | Interlock loop source (main board, 470 Ω from the FPGA) |
+| 8 | PA_INTLK_RET | 7-8 | Interlock loop return (main board, 10 kΩ to GND) |
+| shield | GND | - | Through 0 Ω on the main board |
+
+- PTT is active when A < B. The PA receiver output is low for PTT active.
+  An open, shorted or idle bus gives high (THVD1450 fail-safe), which is no PTT.
+- The main board PTT driver is enabled only while loop 7-8 is closed.
+- The PA closes 7-8 with a contact. It does not connect 7 or 8 to its ground.
+- Termination: 120 Ω on 1-2 at both ends, 120 Ω on 3-6 at the PA end only.
 
 ## 7. PA board sheets (draft)
 

@@ -129,7 +129,12 @@ def main(out_dir, project, sheets, title=None, lib_name=LIB_NAME):
               indent=1)
     for i, (name, stitle, desc) in enumerate(sheets):
         fn = os.path.join(out_dir, f"{name}.kicad_sch")
-        if os.path.exists(fn) and "schlib" in open(fn, encoding="utf-8").read()[:200]:
+        # Replace only a missing sheet or a blank one. Do not test for the
+        # "schlib" generator tag: build.sh runs "kicad-cli sch upgrade", which
+        # changes the tag of a filled sheet to "eeschema". The next build then
+        # replaced the filled sheet with a blank one (found 2026-12-10).
+        if os.path.exists(fn) and 'generator "mkproject"' not in \
+                open(fn, encoding="utf-8").read()[:300]:
             continue     # do not replace a filled sheet
         open(fn, "w").write(blank(project, name, stitle, desc, i + 2))
 

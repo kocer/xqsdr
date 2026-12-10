@@ -1,0 +1,87 @@
+* SPDX-FileCopyrightText: 2026 kocer
+* SPDX-License-Identifier: GPL-3.0-only
+* Behavioural models for sheet 09 (FPGA) and sheet 11 (PA interface).
+* Each parameter states its source. Internal nodes start with int_ (ngspice
+* node names are not case sensitive). These models are for board-level
+* checks: supply load, levels, enable logic. No timing, no logic function.
+
+* ---------------------------------------------------------------------------
+* ECP5 LFE5U-25F supply load. Lattice FPGA-DS-02012 v3.4:
+*   Table 3.8 (static, typical, TJ 85 C, all outputs tri-state):
+*     ICC 77 mA (LFE5U-25F), ICCAUX 16 mA, ICCIO 0.5 mA per bank.
+*   Power-on reset (FPGA-TN-02038 v2.1 section 2): VCC >= 0.9 V,
+*     VCCAUX >= 2.0 V, VCCIO8 >= 0.95 V. The dynamic current flows only
+*     after all three are valid (device configured, user mode).
+* Dynamic current: the data sheet has no figure; the Lattice Power
+* Calculator (Diamond) gives it for a given design. The defaults below are
+* ESTIMATES for this board until a Power Calculator run replaces them:
+*   ICC_DYN 0.25 A: about 0.28 W core at 160 MHz (DDC/DUC, 28 DSP).
+*   ICCAUX_DYN 10 mA: one PLL and the LVCMOS33 input buffers (VCCAUX-powered).
+*   IIOx: C x V x f x activity of the outputs of each bank, C = 15 pF
+*     (pin 5-8 pF, Table 3.7, + trace + load):
+*     bank 2: 15 outputs (AD9744 data) x 15 pF x 3.3 V x 160 MHz x 0.25 = 30 mA
+*     bank 7: 16 GPIF lines x 15 pF x 1.8 V x 100 MHz x 0.25 = 11 mA (12 mA)
+*     bank 6: SKY13418 controls and ADC SPI, static: 2 mA
+*     banks 0, 1, 3, 8: slow control outputs and LEDs: 2-5 mA.
+* Pins: one pin per rail. The other balls of the rail are in parallel on
+* the board and carry no extra model.
+.subckt ECP5_25F VCC VCCAUX VCCIO0 VCCIO1 VCCIO2 VCCIO3 VCCIO6 VCCIO7 VCCIO8 GND
++ params: ICC_ST=0.077 ICC_DYN=0.25 IAUX_ST=0.016 IAUX_DYN=0.010
++ IIO_ST=0.0005 IIO0=0.005 IIO1=0.002 IIO2=0.030 IIO3=0.003 IIO6=0.002
++ IIO7=0.012 IIO8=0.001
+* Smooth steps: 0 below the threshold, 1 above it.
+Bpor int_por 0 V = 0.125*(1+tanh((V(VCC)-0.9)/0.01))*(1+tanh((V(VCCAUX)-2.0)/0.02))
++ *(1+tanh((V(VCCIO8)-0.95)/0.02))
+Rpor int_por 0 1meg
+Bcc VCC GND I = 0.5*(1+tanh((V(VCC)-0.5)/0.05))*(ICC_ST*V(VCC)/1.1 + ICC_DYN*V(int_por))
+Baux VCCAUX GND I = 0.5*(1+tanh((V(VCCAUX)-1.0)/0.05))*(IAUX_ST*V(VCCAUX)/2.5 + IAUX_DYN*V(int_por))
+Bio0 VCCIO0 GND I = 0.5*(1+tanh((V(VCCIO0)-0.6)/0.05))*(IIO_ST + IIO0*V(int_por))
+Bio1 VCCIO1 GND I = 0.5*(1+tanh((V(VCCIO1)-0.6)/0.05))*(IIO_ST + IIO1*V(int_por))
+Bio2 VCCIO2 GND I = 0.5*(1+tanh((V(VCCIO2)-0.6)/0.05))*(IIO_ST + IIO2*V(int_por))
+Bio3 VCCIO3 GND I = 0.5*(1+tanh((V(VCCIO3)-0.6)/0.05))*(IIO_ST + IIO3*V(int_por))
+Bio6 VCCIO6 GND I = 0.5*(1+tanh((V(VCCIO6)-0.6)/0.05))*(IIO_ST + IIO6*V(int_por))
+Bio7 VCCIO7 GND I = 0.5*(1+tanh((V(VCCIO7)-0.6)/0.05))*(IIO_ST + IIO7*V(int_por))
+Bio8 VCCIO8 GND I = 0.5*(1+tanh((V(VCCIO8)-0.6)/0.05))*(IIO_ST + IIO8*V(int_por))
+Rl0 VCC GND 1meg
+Rl1 VCCAUX GND 1meg
+Rl2 VCCIO8 GND 1meg
+.ends ECP5_25F
+
+* ---------------------------------------------------------------------------
+* THVD1450 RS-485 transceiver. TI SLLSEY3E (May 2019):
+*   7.4: VIH 2 V, VIL 0.8 V (D, DE, RE). Threshold modelled at 1.4 V.
+*   7.7: |VOD| >= 1.5 V into 54 ohm; driver: Thevenin VCC/2 +- 1.45 V with
+*        12 ohm per output -> 2.07 V into 60 ohm (two 120 ohm terminations).
+*        ICC 2.4 mA (driver and receiver on), 2 mA (driver only),
+*        0.7 mA (receiver only), 0.1 uA (both off). Bus input current
+*        125 uA max at 12 V -> 120 kohm to an internal bias of 1 V (estimate).
+*        Receiver thresholds VTH+ -20...-100 mV, VTH- -130...-200 mV;
+*        modelled as one threshold at -65 mV (fail-safe: open, short and idle
+*        bus give R = high, Table 2).
+*   Pin functions: DE 2 Mohm internal pull-down, RE 2 Mohm internal pull-up,
+*        D internal pull-up (section 9.4.1).
+.subckt THVD1450 R RE_N DE D A B VCC GND
+Rde DE GND 2meg
+Rre RE_N VCC 2meg
+Rd D VCC 2meg
+Bon int_on 0 V = 0.5*(1+tanh((V(VCC)-2.8)/0.05))
+Bden int_den 0 V = V(int_on)*0.5*(1+tanh((V(DE)-1.4)/0.05))
+Bren int_ren 0 V = V(int_on)*0.5*(1+tanh((1.4-V(RE_N))/0.05))
+Bdat int_dat 0 V = 0.5*(1+tanh((V(D)-1.4)/0.05))
+Bva int_va 0 V = V(VCC)/2 + 1.45*(2*V(int_dat)-1)
+Bvb int_vb 0 V = V(VCC)/2 - 1.45*(2*V(int_dat)-1)
+* Outputs: 12 ohm to the Thevenin source, scaled by the enable (smooth, no
+* switch element: better convergence). Disabled: 1 nS leakage only.
+Ba GND A I = (V(int_den)/12 + 1e-9)*(V(int_va)-V(A))
+Bb GND B I = (V(int_den)/12 + 1e-9)*(V(int_vb)-V(B))
+Ca A GND 5p
+Cb B GND 5p
+Vbias int_bias 0 1.0
+Rina A int_bias 120k
+Rinb B int_bias 120k
+Brx int_rx 0 V = V(VCC)*0.5*(1+tanh((V(A)-V(B)+0.065)/0.01))
+Br GND R I = (V(int_ren)/30 + 1e-9)*(V(int_rx)-V(R))
+Cr R GND 2p
+Bicc VCC GND I = 0.0007*V(int_ren) + 0.002*V(int_den)
++ + V(int_den)*(abs(V(int_va)-V(A)) + abs(V(int_vb)-V(B)))/24
+.ends THVD1450

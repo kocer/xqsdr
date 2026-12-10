@@ -1,0 +1,133 @@
+{
+ "nets": [
+  {
+   "net": "FPGA_LED0",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "led",
+   "note": "status LED, active high, 1 kohm series"
+  },
+  {
+   "net": "FPGA_LED1",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "led",
+   "note": "status LED, active high, 1 kohm series"
+  },
+  {
+   "net": "FPGA_LED2",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "led",
+   "note": "status LED, active high, 1 kohm series"
+  },
+  {
+   "net": "SPARE_IO0",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "spare",
+   "note": "spare IO header J903"
+  },
+  {
+   "net": "SPARE_IO1",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "spare",
+   "note": "spare IO header J903"
+  },
+  {
+   "net": "SPARE_IO2",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "spare",
+   "note": "spare IO header J903"
+  },
+  {
+   "net": "SPARE_IO3",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "spare",
+   "note": "spare IO header J903"
+  },
+  {
+   "net": "SPARE_IO4",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "spare",
+   "note": "spare IO header J903"
+  },
+  {
+   "net": "SPARE_IO5",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "spare",
+   "note": "spare IO header J903"
+  },
+  {
+   "net": "SPARE_IO6",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "spare",
+   "note": "spare IO header J903"
+  },
+  {
+   "net": "SPARE_IO7",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "spare",
+   "note": "spare IO header J903"
+  },
+  {
+   "net": "DBG_UART_TX",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dbg_uart",
+   "note": "debug UART, FPGA transmit, header J902"
+  },
+  {
+   "net": "DBG_UART_RX",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dbg_uart",
+   "pull": "up",
+   "note": "debug UART, FPGA receive (idle high)"
+  },
+  {
+   "net": "TEMP_SCL",
+   "dir": "od",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "temp",
+   "note": "TMP102 I2C clock, 4.7 kohm pull-up"
+  },
+  {
+   "net": "TEMP_SDA",
+   "dir": "od",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "temp",
+   "note": "TMP102 I2C data, 4.7 kohm pull-up"
+  },
+  {
+   "net": "TEMP_ALERT_N",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "temp",
+   "note": "TMP102 ALERT (open drain), 10 kohm pull-up"
+  }
+ ]
+}
