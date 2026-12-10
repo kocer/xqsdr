@@ -166,6 +166,32 @@ MRF101AN (JLC stock 0), 80 MHz VCXO/VCTCXO (JLC stock 0), AD9649-80 (stock 0).
 
 ## 6. PA board (separate)
 
+Decision of 2026-12-10, replaces the push-pull plan below where they differ:
+the PA is single-ended, 2x PD55015-E in parallel, class A, with no wound
+magnetic parts. Reason: JLCPCB stocks SMD RF transformers only up to about
+1 W, so a push-pull output transformer, a bifilar drain choke and a toroid
+coupler would be hand-wound parts.
+- Load at the drains: about 4.5 Ω (11.6 V peak at 15 W from 13.6 V).
+- The 7 LPFs are impedance-transforming elliptic filters, 4.5 Ω to 50 Ω.
+  They also do the output matching. Even harmonics are not cancelled, so the
+  2nd-harmonic target is at least 40 dB (45 dB on 6 m).
+- Drain feed: SMD power inductor (shielded, rated well above 3.3 A DC),
+  DC block capacitor between the drain node and the LPF bank.
+- Coupler without toroids: current sample from a low-value series shunt,
+  voltage sample from a capacitive divider, forward and reflected values from
+  a wideband amplifier sum and difference, detectors to the MCU and to the
+  hardware foldback comparator. The forward sample also goes to the main
+  board for DPD.
+- The T/R relay sits on the antenna side of the LPF bank. The receive path
+  does not pass through the PA filters.
+- Driver: PHA-13HLN+ (C2839091), 1 MHz–1 GHz MMIC, about +17 dBm output with
+  back-off.
+
+The text below is the earlier push-pull analysis. The PD55015-E data in 6.1
+stays valid. The topology items (push-pull, 1:4 transformer, bifilar choke)
+are replaced by the decision above.
+
+
 - 15 W, class A, 2x PD55015-E push-pull, 13.6 V. During transmit about 30–45 W
   becomes heat. The bias is on only during transmit. A stepped bias servo sets
   the bias.
