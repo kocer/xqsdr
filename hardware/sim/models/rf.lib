@@ -1,0 +1,299 @@
+* SPDX-FileCopyrightText: 2026 kocer
+* SPDX-License-Identifier: GPL-3.0-only
+* Behavioural models for the wideband converter sheets 06_wb_rx, 07_wb_tx and
+* 08_lo. Each parameter states its source. Internal node names start with
+* int_ (ngspice node names are not case sensitive).
+*
+* These models are for board-level checks: DC bias and supply current,
+* enable logic, small-signal gain and match of the linear stages, noise of
+* the LNAs (input-referred, from the data sheet noise figure), switch
+* states, current limit. They do not model frequency conversion (a mixer
+* in .ac is a load only), intermodulation or phase noise.
+*
+* Noiseless resistances are G elements (a VCCS with its own voltage as the
+* control voltage). Ordinary R elements generate thermal noise in .noise:
+* inside the amplifier models only the noise resistor Rn is an R element, so
+* the model noise figure is the data sheet value.
+
+* ---------------------------------------------------------------------------
+* PGA-103+ (Mini-Circuits data sheet REV. A, M151107, Vd = 5 V, page 3):
+*   gain 26.5 / 22.1 / 16.2 / 11.0 / 8.1 dB at 0.05 / 0.4 / 1 / 2 / 3 GHz.
+*   One pole: A0 = 21.1 (26.5 dB), fp = 330 MHz gives 26.5, 22.7, 16.5,
+*   10.8, 7.7 dB (error <= 0.6 dB).
+*   Noise figure 0.5 dB (0.05-0.4 GHz), 0.6 dB at 1 GHz, 0.9 dB at 2 GHz:
+*   the model uses 0.6 dB at all frequencies: 1 ohm series resistor at
+*   2200 K (F = 1 + (1/50)(T/300 K); ngspice instance temp is in deg C).
+*   Input and output 50 ohm (return loss 11-23 dB: not modelled).
+*   Id = 97 mA typ at Vd = 5 V, 0.014 mA/mV (page 3). Vd = V(pin 3).
+*   Pin 1 has a DC bias of about 0.6 V (estimate; data sheet: DC block needed).
+* Pins: 1 RF_IN, 3 RF_OUT_DC_IN, 2 GND.
+.subckt PGA103 RFIN RFOUT GND
+* input: noiseless 50 ohm to the internal bias, plus a series noise resistor
+Vb int_vb GND 0.6
+Rn RFIN int_in 1.0 temp=1927
+Gin int_in int_vb int_in int_vb 0.02
+* one pole at 330 MHz on the controlled voltage
+Bp int_p GND V = V(int_in, int_vb)
+Gp int_p int_f int_p int_f 1m
+Cp int_f GND 0.4823p
+* output: DC current (bias) + RF current. gm = A0 / 25 for a 50 ohm load
+* (S21 = 25 * gm with 50 ohm source and load).
+* DC bias from the low-pass filtered pin voltage (160 Hz): the 14 mA/V
+* slope is a DC property only and must not load the RF output.
+Bdc int_dcs GND V = V(RFOUT,GND)
+Gdc int_dcs int_dc int_dcs int_dc 1m
+Cdc int_dc GND 1u
+Bo RFOUT GND I = (V(int_dc) > 2.5 ? 0.097 + 0.014*(V(int_dc)-5) : V(int_dc)*0.097/2.5)
++ + 0.844 * V(int_f)
+Go RFOUT int_o RFOUT int_o 0.02
+Co int_o GND 10n
+.ends PGA103
+
+* ---------------------------------------------------------------------------
+* PHA-1+ (Mini-Circuits data sheet REV. F, ECO-010314, page 3, Vd = 5 V):
+*   gain 17.2 / 15.7 / 13.5 / 11.8 dB at 0.05 / 0.8 / 2 / 3 GHz.
+*   One pole: A0 = 7.24 (17.2 dB), fp = 1.73 GHz gives 17.2, 16.4, 13.5,
+*   11.9 dB. Id = 146 mA typ, 180 mA max. NF 1.7-2.3 dB (model 2.0 dB).
+* Pins: 1 RF_IN, 3 RF_OUT_DC_IN, 2 GND.
+.subckt PHA1 RFIN RFOUT GND
+Vb int_vb GND 0.6
+Rn RFIN int_in 1.0 temp=8502
+Gin int_in int_vb int_in int_vb 0.02
+Bp int_p GND V = V(int_in, int_vb)
+Gp int_p int_f int_p int_f 1m
+Cp int_f GND 0.092p
+Bdc int_dcs GND V = V(RFOUT,GND)
+Gdc int_dcs int_dc int_dcs int_dc 1m
+Cdc int_dc GND 1u
+Bo RFOUT GND I = (V(int_dc) > 2.5 ? 0.146 : V(int_dc)*0.146/2.5)
++ + 0.290 * V(int_f)
+Go RFOUT int_o RFOUT int_o 0.02
+Co int_o GND 10n
+.ends PHA1
+
+* ---------------------------------------------------------------------------
+* LTC5510 active mixer (Linear Technology LTC5510 data sheet rev A, 5510fa):
+*   p.2: VCC 4.5-5.3 V (5 V mode), 3.1-3.5 V (3.3 V mode); EN high > 1.8 V,
+*   low < 0.5 V; abs max EN -0.3 V to VCC + 0.3 V.
+*   p.14 pin functions: VCC1/VCC2 41 mA total, OUT+ and OUT- 32 mA each,
+*   LGND returns 64 mA; IN+/IN- internal bias 1.6 V; LO+/LO- bias 1.7 V,
+*   50 ohm each, matched in both EN states; IADJ about 1.8 V.
+*   Output 201 ohm || 0.6 pF differential at 1.5 GHz (p.2).
+*   Input: 50 ohm differential (matched with a 1:1 balun, p.17 Table 1).
+* This is a linear load model: .ac sees the port impedances, not the
+* frequency conversion. EN before VCC: the ESD diode EN -> VCC1 conducts.
+* Pins: IN+ IN- LO+ LO- EN VCC1 VCC2 OUT+ OUT- IADJ TEMP LGND TP GND
+.subckt LTC5510 INP INN LOP LON EN VCC1 VCC2 OUTP OUTN IADJ TEMP LGND TP GND
+Bon int_on GND V = (V(EN,GND) > 1.8 ? 1 : 0) * (V(VCC1,GND) > 2.9 ? 1 : 0)
+* supply currents (5 V mode)
+Bv1 VCC1 GND I = 0.0205 * V(int_on) + 1e-6*V(VCC1,GND)
+Bv2 VCC2 GND I = 0.0205 * V(int_on) + 1e-6*V(VCC2,GND)
+Bdp int_dps GND V = V(OUTP,GND)
+Gdp int_dps int_dp int_dps int_dp 1m
+Cdp int_dp GND 1u
+Bdn int_dns GND V = V(OUTN,GND)
+Gdn int_dns int_dn int_dns int_dn 1m
+Cdn int_dn GND 1u
+Bop OUTP GND I = 0.032 * V(int_on) * (V(int_dp) > 1.5 ? 1 : V(int_dp)/1.5)
+Bon2 OUTN GND I = 0.032 * V(int_on) * (V(int_dn) > 1.5 ? 1 : V(int_dn)/1.5)
+* the input stage current comes out of LGND (64 mA)
+Blg int_lgs LGND I = 0.064 * V(int_on)
+Vlgs int_lgs GND 0
+Rlgd LGND GND 1e6
+* input port: 25 ohm per pin to 1.6 V (noiseless), output 100 ohm per pin
+Vbi int_bi GND 1.6
+Gip INP int_bi INP int_bi 0.04
+Gin INN int_bi INN int_bi 0.04
+Gop OUTP int_ac OUTP int_ac 0.00995
+Gon OUTN int_ac OUTN int_ac 0.00995
+Cac int_ac GND 100n
+Rac int_ac GND 1e6
+Cop OUTP OUTN 0.6p
+* LO port: 50 ohm per pin to 1.7 V
+Vbl int_bl GND 1.7
+Glp LOP int_bl LOP int_bl 0.02
+Gln LON int_bl LON int_bl 0.02
+* EN input and the ESD diode to VCC1
+Ren EN GND 200k
+Den EN VCC1 DESD5510
+Riadj IADJ GND 1e9
+Rtemp TEMP GND 1e9
+Rtp TP GND 1e9
+.model DESD5510 D(IS=1e-14 N=1.2)
+.ends LTC5510
+
+* ---------------------------------------------------------------------------
+* SKY13418-485LF SP8T (Skyworks 201712F, Aug 2019): VDD 2.5-4.8 V, 40 uA;
+*   V1 V2 V3: VCTL_H 1.35-2.7 V, VCTL_L 0-0.3 V; truth table (V1 V2 V3)
+*   000 RF1 ... 111 RF8 (Table 4). Insertion loss 0.4-0.7 dB (model: 2 ohm
+*   series). Off ports: reflective (open). Without VDD all ports are off.
+*   Control pin input current: 1 Mohm (estimate).
+* Pins: ANT V1 V2 V3 RF1 RF2 RF3 RF4 RF5 RF6 RF7 RF8 VDD GND
+.subckt SKY13418 ANT V1 V2 V3 RF1 RF2 RF3 RF4 RF5 RF6 RF7 RF8 VDD GND
+Bs int_s GND V = (V(VDD,GND) > 2.3 ? 1 : 0) * (4*(V(V1,GND) > 0.8 ? 1 : 0)
++ + 2*(V(V2,GND) > 0.8 ? 1 : 0) + (V(V3,GND) > 0.8 ? 1 : 0) + 1)
+B1 ANT RF1 I = V(ANT,RF1) * 0.5 * (abs(V(int_s)-1) < 0.5 ? 1 : 1e-6)
+B2 ANT RF2 I = V(ANT,RF2) * 0.5 * (abs(V(int_s)-2) < 0.5 ? 1 : 1e-6)
+B3 ANT RF3 I = V(ANT,RF3) * 0.5 * (abs(V(int_s)-3) < 0.5 ? 1 : 1e-6)
+B4 ANT RF4 I = V(ANT,RF4) * 0.5 * (abs(V(int_s)-4) < 0.5 ? 1 : 1e-6)
+B5 ANT RF5 I = V(ANT,RF5) * 0.5 * (abs(V(int_s)-5) < 0.5 ? 1 : 1e-6)
+B6 ANT RF6 I = V(ANT,RF6) * 0.5 * (abs(V(int_s)-6) < 0.5 ? 1 : 1e-6)
+B7 ANT RF7 I = V(ANT,RF7) * 0.5 * (abs(V(int_s)-7) < 0.5 ? 1 : 1e-6)
+B8 ANT RF8 I = V(ANT,RF8) * 0.5 * (abs(V(int_s)-8) < 0.5 ? 1 : 1e-6)
+Cant ANT GND 0.3p
+Bdd VDD GND I = 40e-6 * (V(VDD,GND) > 1 ? 1 : 0)
+R1c V1 GND 1e6
+R2c V2 GND 1e6
+R3c V3 GND 1e6
+.ends SKY13418
+
+* ---------------------------------------------------------------------------
+* PE42420 SPDT absorptive (pSemi DOC-89737-6.02): VDD 2.7-5.5 V, 120 uA;
+*   CTRL1 = H, CTRL2 = L: RFC-RF1; CTRL1 = L, CTRL2 = H: RFC-RF2; both low:
+*   all off (Table 6). VIH 1.17 V. Insertion loss 0.4-1.0 dB (model 2 ohm).
+*   Off RF port: terminated in 50 ohm (absorptive).
+* Pins: RFC RF1 RF2 CTRL1 CTRL2 VDD GND
+.subckt PE42420 RFC RF1 RF2 CTRL1 CTRL2 VDD GND
+Bok int_ok GND V = V(VDD,GND) > 2.5 ? 1 : 0
+Ba int_a GND V = V(int_ok) * (V(CTRL1,GND) > 1.0 ? 1 : 0) * (V(CTRL2,GND) < 0.6 ? 1 : 0)
+Bb int_b GND V = V(int_ok) * (V(CTRL2,GND) > 1.0 ? 1 : 0) * (V(CTRL1,GND) < 0.6 ? 1 : 0)
+B1 RFC RF1 I = V(RFC,RF1) * (V(int_a) > 0.5 ? 0.5 : 1e-6)
+B2 RFC RF2 I = V(RFC,RF2) * (V(int_b) > 0.5 ? 0.5 : 1e-6)
+* absorptive terminations of the off ports (noiseless)
+Bt1 RF1 GND I = V(RF1,GND) * (V(int_a) > 0.5 ? 0 : 0.02)
+Bt2 RF2 GND I = V(RF2,GND) * (V(int_b) > 0.5 ? 0 : 0.02)
+Bdd VDD GND I = 120e-6 * (V(VDD,GND) > 1 ? 1 : 0)
+Rc1 CTRL1 GND 1e7
+Rc2 CTRL2 GND 1e7
+.ends PE42420
+
+* ---------------------------------------------------------------------------
+* TPS2553 current-limited switch (TI SLVS841, Chinese edition rev of 2023):
+*   EN active high; UVLO 2.35 V (rising, typ); rDS(on) 85 mohm typ;
+*   IOS = 306 mA nominal at RILIM = 86.6 kohm (CONNECTIONS.md section 2:
+*   271 / 306 / 347 mA min / nom / max); the threshold is proportional to the
+*   current out of ILIM: model IOS = 26.5 kA * I(ILIM) with ILIM at 1.0 V
+*   (gives 306 mA at 86.6 kohm); FAULT open drain, asserted after a
+*   3-11 ms deglitch in current limit (model 7 ms, RC); IIN 120 uA.
+* Pins: IN EN GND FAULT ILIM OUT (symbol pins 1 3 2 4 5 6)
+.subckt TPS2553 IN EN GND FAULT ILIM OUT
+Vil ILIM int_ilim 0
+Vir int_ilim GND 1.0
+Bon int_on GND V = (V(EN,GND) > 1.1 ? 1 : 0) * (V(IN,GND) > 2.35 ? 1 : 0)
+* current limit: the smaller of ohmic current and IOS
+Bsw IN OUT I = V(int_on) * min(max(V(IN,OUT),0)/0.085, 26500*abs(I(Vil)))
+* limiting flag: ohmic current would exceed IOS
+Blm int_lm GND V = V(int_on) * (max(V(IN,OUT),0)/0.085 > 26500*abs(I(Vil)) ? 1 : 0)
+Rdg int_lm int_dg 7k
+Cdg int_dg GND 1u
+Bft FAULT GND I = (V(int_dg) > 0.63 ? 1 : 0) * V(FAULT,GND) / 50
+Ren EN GND 1e7
+Biq IN GND I = 120e-6 * (V(IN,GND) > 1 ? 1 : 0)
+.ends TPS2553
+
+* ---------------------------------------------------------------------------
+* MAX2871 synthesizer (Maxim MAX2871 data sheet rev 4, 6/20):
+*   VCC 3.0-3.6 V. Supply current 165 mA typ, 200 mA max with both outputs
+*   on (p.2-3): model VCC_RF + VCC_VCO 110 mA, VCC_PLL + VCC_CP 25 mA,
+*   VCC_DIG + VCC_SD 30 mA. RFOUT pins: open collector, 25 mA per active
+*   output pair at maximum power (p.2), modelled as a current sink on each
+*   pin of pair A when RFOUT_EN is high, with a 50 ohm (noiseless) AC load.
+*   REF_IN: 2 pF, bias VCC_DIG/2 through 30 kohm (input current +-60 uA).
+*   CP_OUT: charge pump is not modelled in .ac (see calc/lo_loop.py); a
+*   1 Mohm DC path to VCC/2 keeps the loop filter defined. MUX and LD:
+*   outputs driven to VCC_DIG - 0.4 V (high) through 100 ohm; LD is high
+*   when CE is high (lock assumed). Logic inputs: 1 Mohm.
+* Pins: REF_IN CLK DATA LE CE RFOUT_EN MUX LD RFOUTA_P RFOUTA_N RFOUTB_P
+*       RFOUTB_N CP_OUT SW TUNE RSET REG BIAS_FILT NOISE_FILT VCC_CP VCC_PLL
+*       VCC_RF VCC_VCO VCC_DIG VCC_SD GND
+.subckt MAX2871 REF_IN CLK DATA LE CE RFOUT_EN MUX LD RFOUTA_P RFOUTA_N
++ RFOUTB_P RFOUTB_N CP_OUT SW TUNE RSET REG BIAS_FILT NOISE_FILT VCC_CP
++ VCC_PLL VCC_RF VCC_VCO VCC_DIG VCC_SD GND
+Bce int_ce GND V = (V(CE,GND) > 1.5 ? 1 : 0) * (V(VCC_DIG,GND) > 2.8 ? 1 : 0)
+Brf int_rf GND V = V(int_ce) * (V(RFOUT_EN,GND) > 1.5 ? 1 : 0)
+Brfi VCC_RF GND I = 0.020 * V(int_ce) + 1e-6*0.5*(1+tanh((V(VCC_RF,GND)-1.0)/0.05))
+Bvco VCC_VCO GND I = 0.065 * V(int_ce) + 1e-6*0.5*(1+tanh((V(VCC_VCO,GND)-1.0)/0.05))
+Bpll VCC_PLL GND I = 0.015 * V(int_ce) + 1e-6*0.5*(1+tanh((V(VCC_PLL,GND)-1.0)/0.05))
+Bcp VCC_CP GND I = 0.010 * V(int_ce) + 1e-6*0.5*(1+tanh((V(VCC_CP,GND)-1.0)/0.05))
+Bdig VCC_DIG GND I = 0.020 * V(int_ce) + 0.002*0.5*(1+tanh((V(VCC_DIG,GND)-1.0)/0.05))
+Bsd VCC_SD GND I = 0.010 * V(int_ce) + 1e-6*0.5*(1+tanh((V(VCC_SD,GND)-1.0)/0.05))
+Bap RFOUTA_P GND I = 0.0125 * V(int_rf) * (V(RFOUTA_P,GND) > 1 ? 1 : V(RFOUTA_P,GND))
+Ban RFOUTA_N GND I = 0.0125 * V(int_rf) * (V(RFOUTA_N,GND) > 1 ? 1 : V(RFOUTA_N,GND))
+Gap RFOUTA_P int_ac RFOUTA_P int_ac 0.002
+Gan RFOUTA_N int_ac RFOUTA_N int_ac 0.002
+Cac int_ac GND 10n
+Rac int_ac GND 1e6
+Rbp RFOUTB_P GND 1e6
+Rbn RFOUTB_N GND 1e6
+* reference input
+Brb int_rb GND V = V(VCC_DIG,GND) / 2
+Rref REF_IN int_rb 30k
+Cref REF_IN GND 2p
+* charge pump and tune (DC only)
+Bcpo int_cpb GND V = V(VCC_CP,GND) / 2
+Rcpo CP_OUT int_cpb 1e6
+Rsw SW GND 1e6
+Rtune TUNE GND 1e8
+Brs int_rs GND V = 1.63 * V(int_ce)
+Rrs int_rs RSET 1
+Rrsx RSET GND 1e7
+Breg int_reg GND V = 2.8 * V(int_ce)
+Rreg int_reg REG 10
+Bbf int_bf GND V = 1.8 * V(int_ce)
+Rbf int_bf BIAS_FILT 1k
+Bnf int_nf GND V = 1.8 * V(int_ce)
+Rnf int_nf NOISE_FILT 1k
+* logic
+Rclk CLK GND 1e6
+Rdat DATA GND 1e6
+Rle LE GND 1e6
+Rce CE GND 1e6
+Ren RFOUT_EN GND 1e6
+Bld int_ld GND V = V(int_ce) * (V(VCC_DIG,GND) - 0.4)
+Rld int_ld LD 100
+Bmx int_mx GND V = V(int_ce) * (V(VCC_DIG,GND) - 0.4)
+Rmx int_mx MUX 100
+.ends MAX2871
+
+* ---------------------------------------------------------------------------
+* TCM1-83X+ 1:1 balun (Mini-Circuits, 10-8000 MHz): coupled inductors.
+*   Magnetising inductance 2 uH (estimate for a 10 MHz low edge), k = 0.99995
+*   (leakage 0.1 nH: the data sheet loss is 1-3 dB up to 8 GHz; a lower k
+*   gives a series reactance that the real part does not have).
+* Pins: PRI_DOT PRI SEC_DOT SEC (NC pins not used)
+.subckt TCM1_83X PD P SD S
+Lp PD P 2u
+Ls SD S 2u
+K1 Lp Ls 0.99995
+Rpd PD P 1e7
+Rsd SD S 1e7
+Rgs S P 1e9
+.ends TCM1_83X
+
+* ---------------------------------------------------------------------------
+* SAW filter, 5 pads: for .ac it is a two-port with the data sheet maximum
+*   pass-band loss (resistive pi pad, il in dB) and the port capacitance that
+*   the data sheet matching inductor resonates (cp, per port):
+*   RSFP2312E 4.3 nH at 2.35 GHz -> 1.07 pF; KH-SAWF244A 18 nH at 2.44 GHz
+*   -> 0.24 pF; TA1661A 50 ohm ports -> 0. Out-of-band rejection is in
+*   calc/wb_filters.py (data sheet guarantees), not in SPICE.
+* Pins: IN OUT GND
+.subckt SAW_PASS IN OUT GND params: il=3 cp=0
+.param k = {pow(10, il/20)}
+R1 IN GND {50*(k+1)/(k-1)}
+R2 IN OUT {50*(k*k-1)/(2*k)}
+R3 OUT GND {50*(k+1)/(k-1)}
+C1 IN GND {max(cp, 1e-18)}
+C2 OUT GND {max(cp, 1e-18)}
+.ends SAW_PASS
+
+* ---------------------------------------------------------------------------
+* Ferrite bead BLM15PX601SN1D (Murata, 600 ohm at 100 MHz, DCR 0.23 ohm):
+*   series R 0.23 + (L 0.9 uH || R 900) || Cp 0.3 pF (fit of the impedance
+*   curve shape: 600 ohm at 100 MHz, resistive above).
+.subckt FB600 1 2
+Rdc 1 int_a 0.23
+Lb int_a 2 0.9u
+Rb int_a 2 900
+Cb 1 2 0.3p
+.ends FB600

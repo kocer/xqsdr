@@ -1,0 +1,28 @@
+{
+ "nets": [
+  {
+   "net": "WBTX_SB_V1",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "wb_sw",
+   "note": "SKY13418 V1 (TX pair), MSB; 1 kohm at each switch, 100 kohm pull-down"
+  },
+  {
+   "net": "WBTX_SB_V2",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "wb_sw",
+   "note": "SKY13418 V2 (TX pair)"
+  },
+  {
+   "net": "WBTX_SB_V3",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "wb_sw",
+   "note": "SKY13418 V3 (TX pair), LSB. 000 = RF1 (2300-2400.5 MHz)"
+  }
+ ]
+}

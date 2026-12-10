@@ -1,0 +1,100 @@
+{
+ "nets": [
+  {
+   "net": "LO_SPI_CLK",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 CLK, shared by LO1 and LO2 (1 kohm at each pin)"
+  },
+  {
+   "net": "LO_SPI_DATA",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 DATA, shared"
+  },
+  {
+   "net": "LO1_LE",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #1 (RX mixer) LE"
+  },
+  {
+   "net": "LO1_CE",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #1 CE, 10 kohm pull-down"
+  },
+  {
+   "net": "LO1_RFEN",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #1 RFOUT_EN, 10 kohm pull-down (muted)"
+  },
+  {
+   "net": "LO1_MUX",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #1 MUX (register read-back), VOH = VCC - 0.4 V"
+  },
+  {
+   "net": "LO1_LD",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #1 lock detect (digital mode)"
+  },
+  {
+   "net": "LO2_LE",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #2 (TX mixer) LE"
+  },
+  {
+   "net": "LO2_CE",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #2 CE, 10 kohm pull-down"
+  },
+  {
+   "net": "LO2_RFEN",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #2 RFOUT_EN, 10 kohm pull-down (muted)"
+  },
+  {
+   "net": "LO2_MUX",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #2 MUX (register read-back), VOH = VCC - 0.4 V"
+  },
+  {
+   "net": "LO2_LD",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "lo",
+   "note": "MAX2871 #2 lock detect (digital mode)"
+  }
+ ]
+}

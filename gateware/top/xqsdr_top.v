@@ -40,6 +40,7 @@ module xqsdr_top (
     input  wire PWR_ST_DC,
     input  wire TEMP_ALERT_N,
     input  wire USBC_INT_N,
+    input  wire WBRX_BT_FAULT_N,
     output wire ADCB_SEL,
     output wire ADC_CSB,
     output wire ADC_SCLK,
@@ -99,6 +100,15 @@ module xqsdr_top (
     output wire PA_RS485_DE,
     output wire PA_RS485_TX,
     output wire PWR_SYNC_V5P6,
+    output wire WBRX_BT_EN,
+    output wire WBRX_L1_SEL,
+    output wire WBRX_L2_SEL,
+    output wire WBRX_SB_V1,
+    output wire WBRX_SB_V2,
+    output wire WBRX_SB_V3,
+    output wire WBTX_SB_V1,
+    output wire WBTX_SB_V2,
+    output wire WBTX_SB_V3,
     inout  wire ADC_SDIO,
     inout  wire GPIF_DQ0,
     inout  wire GPIF_DQ1,
@@ -145,8 +155,8 @@ module xqsdr_top (
     always @(posedge ADC_DCO) cnt0 <= cnt0 + 8'd1;
     reg [7:0] cnt1 = 8'd0;
     always @(posedge CLK_TCXO_SQ) cnt1 <= cnt1 + 8'd1;
-    reg [64:0] acc = 0;
-    always @(posedge clk_main) acc <= {acc[63:0], acc[64]} ^ {ADC_D0, ADC_D1, ADC_D10, ADC_D11, ADC_D12, ADC_D13, ADC_D2, ADC_D3, ADC_D4, ADC_D5, ADC_D6, ADC_D7, ADC_D8, ADC_D9, ADC_OR, DBG_UART_RX, FX3_FPGA_MODE, FX3_FPGA_RESET_N, GPIF_FLAGA, GPIF_FLAGB, GPIF_FLAGC, GPIF_FLAGD, GPS_PPS, GPS_TX, LO1_LD, LO1_MUX, LO2_LD, LO2_MUX, PA_INTLK_IN, PA_RS485_RX, PG_3V3_A, PG_V5P6, PWR_ST_DC, TEMP_ALERT_N, USBC_INT_N, ADC_SDIO, GPIF_DQ0, GPIF_DQ1, GPIF_DQ10, GPIF_DQ11, GPIF_DQ12, GPIF_DQ13, GPIF_DQ14, GPIF_DQ15, GPIF_DQ2, GPIF_DQ3, GPIF_DQ4, GPIF_DQ5, GPIF_DQ6, GPIF_DQ7, GPIF_DQ8, GPIF_DQ9, GPS_RESET_N, SPARE_IO0, SPARE_IO1, SPARE_IO2, SPARE_IO3, SPARE_IO4, SPARE_IO5, SPARE_IO6, SPARE_IO7, TEMP_SCL, TEMP_SDA, USBC_SCL, USBC_SDA};
+    reg [65:0] acc = 0;
+    always @(posedge clk_main) acc <= {acc[64:0], acc[65]} ^ {ADC_D0, ADC_D1, ADC_D10, ADC_D11, ADC_D12, ADC_D13, ADC_D2, ADC_D3, ADC_D4, ADC_D5, ADC_D6, ADC_D7, ADC_D8, ADC_D9, ADC_OR, DBG_UART_RX, FX3_FPGA_MODE, FX3_FPGA_RESET_N, GPIF_FLAGA, GPIF_FLAGB, GPIF_FLAGC, GPIF_FLAGD, GPS_PPS, GPS_TX, LO1_LD, LO1_MUX, LO2_LD, LO2_MUX, PA_INTLK_IN, PA_RS485_RX, PG_3V3_A, PG_V5P6, PWR_ST_DC, TEMP_ALERT_N, USBC_INT_N, WBRX_BT_FAULT_N, ADC_SDIO, GPIF_DQ0, GPIF_DQ1, GPIF_DQ10, GPIF_DQ11, GPIF_DQ12, GPIF_DQ13, GPIF_DQ14, GPIF_DQ15, GPIF_DQ2, GPIF_DQ3, GPIF_DQ4, GPIF_DQ5, GPIF_DQ6, GPIF_DQ7, GPIF_DQ8, GPIF_DQ9, GPS_RESET_N, SPARE_IO0, SPARE_IO1, SPARE_IO2, SPARE_IO3, SPARE_IO4, SPARE_IO5, SPARE_IO6, SPARE_IO7, TEMP_SCL, TEMP_SDA, USBC_SCL, USBC_SDA};
     reg s0a = 1'b0, s0b = 1'b0;
     always @(posedge clk_main) begin s0a <= cnt0[7]; s0b <= s0a; end
     reg s1a = 1'b0, s1b = 1'b0;
@@ -328,6 +338,33 @@ module xqsdr_top (
     reg r_PWR_SYNC_V5P6 = 1'b0;
     always @(posedge clk_main) r_PWR_SYNC_V5P6 <= lfsr[26] ^ acc[58] ^ s0b;
     assign PWR_SYNC_V5P6 = r_PWR_SYNC_V5P6;
+    reg r_WBRX_BT_EN = 1'b0;
+    always @(posedge clk_main) r_WBRX_BT_EN <= lfsr[27] ^ acc[59] ^ s1b;
+    assign WBRX_BT_EN = r_WBRX_BT_EN;
+    reg r_WBRX_L1_SEL = 1'b0;
+    always @(posedge clk_main) r_WBRX_L1_SEL <= lfsr[28] ^ acc[60] ^ s0b;
+    assign WBRX_L1_SEL = r_WBRX_L1_SEL;
+    reg r_WBRX_L2_SEL = 1'b0;
+    always @(posedge clk_main) r_WBRX_L2_SEL <= lfsr[29] ^ acc[61] ^ s1b;
+    assign WBRX_L2_SEL = r_WBRX_L2_SEL;
+    reg r_WBRX_SB_V1 = 1'b0;
+    always @(posedge clk_main) r_WBRX_SB_V1 <= lfsr[30] ^ acc[62] ^ s0b;
+    assign WBRX_SB_V1 = r_WBRX_SB_V1;
+    reg r_WBRX_SB_V2 = 1'b0;
+    always @(posedge clk_main) r_WBRX_SB_V2 <= lfsr[31] ^ acc[63] ^ s1b;
+    assign WBRX_SB_V2 = r_WBRX_SB_V2;
+    reg r_WBRX_SB_V3 = 1'b0;
+    always @(posedge clk_main) r_WBRX_SB_V3 <= lfsr[0] ^ acc[64] ^ s0b;
+    assign WBRX_SB_V3 = r_WBRX_SB_V3;
+    reg r_WBTX_SB_V1 = 1'b0;
+    always @(posedge clk_main) r_WBTX_SB_V1 <= lfsr[1] ^ acc[65] ^ s1b;
+    assign WBTX_SB_V1 = r_WBTX_SB_V1;
+    reg r_WBTX_SB_V2 = 1'b0;
+    always @(posedge clk_main) r_WBTX_SB_V2 <= lfsr[2] ^ acc[0] ^ s0b;
+    assign WBTX_SB_V2 = r_WBTX_SB_V2;
+    reg r_WBTX_SB_V3 = 1'b0;
+    always @(posedge clk_main) r_WBTX_SB_V3 <= lfsr[3] ^ acc[1] ^ s1b;
+    assign WBTX_SB_V3 = r_WBTX_SB_V3;
     reg t_ADC_SDIO = 1'b0, d_ADC_SDIO = 1'b0;
     always @(posedge clk_main) begin t_ADC_SDIO <= lfsr[7]; d_ADC_SDIO <= acc[3]; end
     assign ADC_SDIO = t_ADC_SDIO ? d_ADC_SDIO : 1'bz;

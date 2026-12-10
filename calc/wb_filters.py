@@ -1,0 +1,1176 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 kocer
+# SPDX-License-Identifier: GPL-3.0-only
+"""Wideband sub-band filters (sheets 06_wb_rx and 07_wb_tx): design, part
+choice, Monte Carlo and the cascaded image rejection of the complete bank.
+
+Usage:
+    python3 wb_filters.py            design + bank analysis, writes wb_filters.json
+    python3 wb_filters.py --quick    fewer Monte Carlo runs
+
+The schematic generators read wb_filters.json. Do not copy values by hand.
+
+Method
+------
+1. Each sub-band arm is a SAW pair or a lumped LC ladder. The choice per band
+   is in ARMS_RX / ARMS_TX with the reason.
+2. LC ladders: coupled-resonator start values (Chebyshev, top-C coupling,
+   optional series-LC traps at the two image bands), differential evolution
+   with real part models, inductors snapped to stocked values, capacitors
+   optimised again and snapped (CANDIDATES: several variants per band, the
+   best part-tolerance Monte Carlo result is used). Part models:
+     - Murata LQW15AN_80 (0402) and LQW18AN_80 (0603) wire-wound inductors:
+       reference specifications (JLC file API, rev. on 2026-12-10):
+       L, Q min at 250 MHz, DCR max, SRF min. The ac resistance rises with
+       f^0.6 from the Q-min point (Q rises with f^0.4). Coilcraft 0402CS
+       catalogue points (11 nH: Q 52 at 0.9 GHz, 78 at 1.7 GHz) are about
+       10 % above this model, so the model is conservative. Cp from SRF min.
+     - Murata LQW2UAS (1008): parts.py model (repository).
+     - Murata GJM1555C1H (0402 C0G, high Q): ESR 0.15 ohm, ESL 0.35 nH,
+       tolerance W = +-0.05 pF below 10 pF, F/G (1-2 %) above.
+     - PCB: 0.06 pF pad capacitance on each node, 0.2 nH via inductance in
+       each shunt branch (two 0.3 mm vias to the L2 ground plane).
+   Monte Carlo: L +-2 % (G grade), C tolerance, inductor Q x0.8..1.2,
+   pad 0.03..0.12 pF, via 0.1..0.35 nH, ESL x0.8..1.2.
+3. SAW arms: the model is the data sheet guarantee (minimum attenuation per
+   segment, maximum insertion loss), not the typical curve. Two SAW parts in
+   series give the sum in dB (the shunt matching inductors make each port
+   near 50 ohm; a 1 dB mismatch allowance per junction is added to the loss).
+4. Bank: SKY13418 measured 9-port S-parameters (Skyworks SKY13418_SParam_25C,
+   median, Vdd 3.0 V, Vctl 1.8 V, downloaded into CACHE on first use). The
+   wanted path is ANT->RFk (on) for both switches. Each other arm j adds a
+   leak path ANT->RFj (off) * arm_j * RFj->ANT (off). The leak paths add in
+   magnitude (worst case, phase not known).
+5. Image: low-side LO (image = f - 2 IF) or high-side LO (image = f + 2 IF).
+   For each frequency the software selects the side with more rejection. The
+   rejection includes the gain slope of the LNAs (PGA-103+ data sheet table).
+
+Why not printed filters: on the JLCPCB FR-4 stack-up (Df about 0.02, 0.1-0.2
+mm prepreg to the reference plane) a microstrip resonator has Q of about
+25-50 at 1.3-1.7 GHz, below the 0603 wire-wound inductors (Q about 65-90).
+No high-Q substrate is available in the one fabrication run.
+
+Result (see wb_filters.json): SAW arms meet the image target (B40 pair 49 dB,
+WLAN pair 68 dB, GNSS pair 65 dB worst case at IF 60 MHz); VHF/UHF LC arms
+meet it (145 MHz > 90 dB, 435 MHz 61 dB with the best LO side). The lumped
+LC arms at 1240-1300, 1525-1635 and 1670-1710 MHz do NOT meet it: 13-34 dB
+nominal at IF 60 MHz, and they are sensitive to part tolerance and to layout
+parasitics. Their final values must be recomputed after an EM extraction of
+the layout (pad capacitance, via inductance) before the order.
+"""
+import json, math, os, sys, urllib.request, zipfile, io, hashlib
+import numpy as np
+from scipy.optimize import minimize
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+CACHE = os.environ.get("XQSDR_CACHE", "/var/tmp/xqsdr-build/vendor")
+M = 1e6
+QUICK = "--quick" in sys.argv
+
+# ======================================================================
+# Part data
+# ======================================================================
+# Murata LQW15AN_80 (0402), reference specification: L nH, Q min @250 MHz,
+# DCR max ohm, SRF min GHz, LCSC code. G grade (+-2 %) values with JLC
+# stock >= 200 on 2026-12-10 (jlcparts catalogue).
+LQW15AN80 = [
+    (2.4, 30, 0.022, 15.5, "C412266"),
+    (2.5, 30, 0.03, 15.5, "C412267"),
+    (2.6, 30, 0.035, 14.5, "C412268"),
+    (2.7, 28, 0.047, 14, "C412269"),
+    (2.8, 27, 0.047, 13.5, "C412270"),
+    (2.9, 25, 0.047, 12.5, "C412271"),
+    (3.3, 30, 0.03, 14, "C412273"),
+    (3.5, 30, 0.03, 10, "C412275"),
+    (3.6, 30, 0.03, 10, "C412276"),
+    (3.7, 35, 0.03, 10, "C412277"),
+    (3.8, 35, 0.03, 10, "C412278"),
+    (3.9, 35, 0.03, 10, "C412279"),
+    (4, 30, 0.03, 10, "C412280"),
+    (4.1, 30, 0.044, 9.6, "C412281"),
+    (4.2, 30, 0.044, 9.6, "C412282"),
+    (4.3, 32, 0.044, 9.6, "C412333"),
+    (4.6, 32, 0.06, 9.6, "C412336"),
+    (4.7, 31, 0.071, 8, "C412337"),
+    (4.8, 30, 0.071, 8, "C412338"),
+    (5.6, 35, 0.04, 8, "C3223887"),
+    (6.7, 30, 0.078, 7, "C6652895"),
+    (6.8, 30, 0.068, 7, "C882467"),
+    (7.1, 32, 0.069, 7, "C2043904"),
+    (7.2, 32, 0.05, 7, "C2044544"),
+    (7.3, 32, 0.05, 7, "C2042200"),
+    (7.6, 30, 0.05, 7, "C2048575"),
+    (7.9, 30, 0.05, 7, "C2046240"),
+    (8.2, 32, 0.069, 6.5, "C307610"),
+    (8.6, 31, 0.07, 6.5, "C7295868"),
+    (8.9, 31, 0.07, 6.5, "C3224011"),
+    (9, 30, 0.07, 6.5, "C6652901"),
+    (9.1, 32, 0.08, 6.5, "C7216818"),
+    (9.8, 34, 0.081, 6, "C6584832"),
+    (9.9, 32, 0.081, 6, "C2044471"),
+    (10, 31, 0.081, 6, "C3224837"),
+    (11, 32, 0.083, 6.2, "C3222850"),
+    (12, 30, 0.093, 5.2, "C3223181"),
+    (13, 30, 0.093, 5.2, "C1332872"),
+    (15, 31, 0.114, 5.5, "C668460"),
+    (18, 30, 0.13, 5.2, "C908004"),
+    (20, 30, 0.186, 4.5, "C2043868"),
+    (22, 30, 0.202, 4.5, "C524641"),
+    (23, 29, 0.201, 4.5, "C2044466"),
+    (24, 31, 0.212, 4, "C668462"),
+    (27, 30, 0.288, 4, "C882469"),
+    (30, 30, 0.309, 3.8, "C882468"),
+    (33, 30, 0.336, 3.6, "C2043859"),
+    (39, 28, 0.456, 3.4, "C269823"),
+    (43, 30, 0.516, 3.4, "C2048659"),
+    (47, 25, 0.648, 3.2, "C237556"),
+]
+# Murata LQW18AN_80 (0603): L nH, Q min (250 MHz), DCR, SRF min GHz, LCSC
+# code; G grade, JLC stock >= 200 on 2026-12-10.
+LQW18AN80 = [
+    (4.3, 35, 0.036, 11.6, "C7216857"),
+    (4.7, 25, 0.054, 10.4, "C162647"),
+    (5.6, 38, 0.04, 6.65, "C909847"),
+    (8.4, 38, 0.052, 4.75, "C6890567"),
+    (9.1, 38, 0.052, 4.75, "C2049208"),
+    (10, 38, 0.052, 4.75, "C668467"),
+    (11, 40, 0.052, 4.75, "C2048900"),
+    (12, 37, 0.064, 5, "C341691"),
+    (15, 38, 0.075, 4.6, "C668468"),
+    (17, 40, 0.075, 4.6, "C2048899"),
+    (18, 40, 0.075, 4.6, "C1330613"),
+    (22, 40, 0.086, 3.45, "C2041527"),
+    (23, 40, 0.086, 3.45, "C2049050"),
+    (24, 40, 0.086, 3.45, "C2044044"),
+    (28, 40, 0.098, 3.6, "C2048875"),
+    (33, 40, 0.11, 3.15, "C2050440"),
+    (34, 40, 0.15, 3, "C2050436"),
+    (36, 37, 0.2, 3, "C6652916"),
+    (37, 37, 0.2, 3, "C2050434"),
+    (39, 40, 0.16, 3.28, "C2042966"),
+    (43, 40, 0.21, 2.78, "C7216842"),
+    (44, 40, 0.21, 2.78, "C6890559"),
+    (47, 32, 0.23, 2.7, "C524644"),
+    (56, 38, 0.26, 2.6, "C3223399"),
+    (58, 35, 0.3, 2.4, "C2050377"),
+    (68, 37, 0.38, 2.38, "C3224367"),
+    (82, 34, 0.5, 2.23, "C2043775"),
+    (120, 32, 0.72, 1.65, "C307612"),
+    (150, 28, 0.87, 1.58, "C307614"),
+    (200, 25, 1.74, 1.35, "C6584846"),
+    (210, 27, 1.98, 1.33, "C2048880"),
+    (270, 24, 2.42, 1.25, "C668477"),
+    (330, 25, 3.84, 1.1, "C440245"),
+    (360, 25, 3.98, 1.05, "C2044012"),
+    (390, 25, 4.23, 1.1, "C2048862"),
+]
+
+
+class Ind:
+    """Wire-wound chip inductor: (R(f) + jwL) parallel Cp."""
+
+    def __init__(self, table, name):
+        self.t = sorted(table)
+        self.name = name
+        self.values = [r[0] * 1e-9 for r in self.t]
+
+    def row(self, L):
+        Ln = L * 1e9
+        best = min(self.t, key=lambda r: abs(math.log(r[0] / Ln)))
+        return best
+
+    def lcsc(self, L):
+        return self.row(L)[4]
+
+    def mpn(self, L):
+        Ln = self.row(L)[0]
+        if Ln < 10:
+            code = f"{int(Ln)}N{int(round(10 * (Ln - int(Ln))))}"
+        elif Ln < 100:
+            code = f"{int(round(Ln))}N"
+        else:
+            code = f"R{int(round(Ln)) // 10:02d}"
+        fam = "LQW15AN" if self.name == "LQW15AN80" else "LQW18AN"
+        return f"{fam}{code}G80D"
+
+    def size(self):
+        return "0402" if self.name == "LQW15AN80" else "0603"
+
+    def z(self, L, w, qs=1.0):
+        Ln, qmin, dcr, srf = self.row(L)[:4]
+        f = w / (2 * math.pi)
+        r250 = 2 * math.pi * 250e6 * L / qmin
+        R = dcr + max(r250 - dcr, 0.0) * (np.maximum(f, 1e6) / 250e6) ** 0.6
+        R = R / qs
+        cp = 1 / ((2 * math.pi * srf * 1e9) ** 2 * L)
+        zl = R + 1j * w * L
+        zc = 1 / (1j * w * cp)
+        return zl * zc / (zl + zc)
+
+    def q(self, L, f):
+        w = 2 * math.pi * np.asarray(f, float)
+        z = self.z(L, w)
+        return z.imag / z.real
+
+
+class Ind1008:
+    """Murata LQW2UAS (1008) from parts.py (repository model)."""
+
+    def __init__(self):
+        from parts import FAMILIES, stock_values
+        self.F = FAMILIES["LQW2UAS"]
+        self.values = stock_values("LQW2UAS")
+        self.name = "LQW2UAS"
+
+    def z(self, L, w, qs=1.0):
+        return self.F.z(L, w, 1.0 / qs)
+
+    def _key(self, L):
+        from parts import JLC_L
+        k = min((k for k in JLC_L if k[0] == "LQW2UAS"),
+                key=lambda k: abs(math.log(k[1] * 1e-9 / L)))
+        return JLC_L[k]
+
+    def lcsc(self, L):
+        return self._key(L)[1]
+
+    def mpn(self, L):
+        return self._key(L)[0]
+
+    def size(self):
+        return "1008"
+
+
+IND = {"LQW15AN80": Ind(LQW15AN80, "LQW15AN80"),
+       "LQW18AN80": Ind(LQW18AN80, "LQW18AN80")}
+try:
+    IND["LQW2UAS"] = Ind1008()
+except Exception as e:  # parts.py is shared; report and continue
+    print("note: LQW2UAS model not available:", e)
+
+CAP_ESR, CAP_ESL = 0.15, 0.35e-9
+PAD_C, VIA_L = 0.06e-12, 0.2e-9
+
+# GJM1555C1H (0402 C0G high-Q) values with JLC stock >= 1000 on 2026-12-10,
+# W (+-0.05 pF) or B (+-0.1 pF) below 10 pF, F/G above. From the jlcparts
+# catalogue: value pF -> (MPN, LCSC, tolerance F).
+GJM = {
+    0.1: ("GJM1555C1HR10WB01D", "C161338", 0.05e-12),
+    0.2: ("GJM1555C1HR20WB01D", "C76908", 0.05e-12),
+    0.3: ("GJM1555C1HR30WB01D", "C76909", 0.05e-12),
+    0.4: ("GJM1555C1HR40WB01D", "C88900", 0.05e-12),
+    0.5: ("GJM1555C1HR50WB01D", "C76912", 0.05e-12),
+    0.6: ("GJM1555C1HR60WB01D", "C88901", 0.05e-12),
+    0.7: ("GJM1555C1HR70WB01D", "C397301", 0.05e-12),
+    0.8: ("GJM1555C1HR80WB01D", "C88902", 0.05e-12),
+    0.9: ("GJM1555C1HR90WB01D", "C161350", 0.05e-12),
+    1.0: ("GJM1555C1H1R0WB01D", "C72134", 0.05e-12),
+    1.1: ("GJM1555C1H1R1WB01D", "C88879", 0.05e-12),
+    1.2: ("GJM1555C1H1R2WB01D", "C76899", 0.05e-12),
+    1.3: ("GJM1555C1H1R3BB01D", "C161309", 0.1e-12),
+    1.4: ("GJM1555C1H1R4WB01D", "C2181496", 0.05e-12),
+    1.5: ("GJM1555C1H1R5WB01D", "C76901", 0.05e-12),
+    1.6: ("GJM1555C1H1R6WB01D", "C88881", 0.05e-12),
+    1.7: ("GJM1555C1H1R7WB01D", "C471379", 0.05e-12),
+    1.8: ("GJM1555C1H1R8BB01D", "C76902", 0.1e-12),
+    1.9: ("GJM1555C1H1R9WB01D", "C524559", 0.05e-12),
+    2.0: ("GJM1555C1H2R0WB01D", "C88885", 0.05e-12),
+    2.1: ("GJM1555C1H2R1WB01D", "C2220990", 0.05e-12),
+    2.2: ("GJM1555C1H2R2BB01D", "C88886", 0.1e-12),
+    2.3: ("GJM1555C1H2R3WB01D", "C2220993", 0.05e-12),
+    2.4: ("GJM1555C1H2R4WB01D", "C88889", 0.05e-12),
+    2.5: ("GJM1555C1H2R5WB01D", "C2169634", 0.05e-12),
+    2.6: ("GJM1555C1H2R6CB01D", "C907950", 0.25e-12),
+    2.7: ("GJM1555C1H2R7WB01D", "C88890", 0.05e-12),
+    2.8: ("GJM1555C1H2R8WB01D", "C527604", 0.05e-12),
+    2.9: ("GJM1555C1H2R9WB01D", "C2220838", 0.05e-12),
+    3.0: ("GJM1555C1H3R0BB01D", "C88891", 0.1e-12),
+    3.1: ("GJM1555C1H3R1WB01D", "C2220915", 0.05e-12),
+    3.3: ("GJM1555C1H3R3WB01D", "C88892", 0.05e-12),
+    3.4: ("GJM1555C1H3R4WB01D", "C2220890", 0.05e-12),
+    3.5: ("GJM1555C1H3R5WB01D", "C2220904", 0.05e-12),
+    3.6: ("GJM1555C1H3R6WB01D", "C161321", 0.05e-12),
+    3.7: ("GJM1555C1H3R7WB01D", "C2220873", 0.05e-12),
+    3.8: ("GJM1555C1H3R8WB01D", "C2220864", 0.05e-12),
+    3.9: ("GJM1555C1H3R9BB01D", "C76907", 0.1e-12),
+    4.0: ("GJM1555C1H4R0WB01D", "C883563", 0.05e-12),
+    4.1: ("GJM1555C1H4R1WB01D", "C2220852", 0.05e-12),
+    4.3: ("GJM1555C1H4R3BB01D", "C426034", 0.1e-12),
+    4.7: ("GJM1555C1H4R7WB01D", "C88894", 0.05e-12),
+    5.1: ("GJM1555C1H5R1WB01D", "C437506", 0.05e-12),
+    5.5: ("GJM1555C1H5R5WB01D", "C2220925", 0.05e-12),
+    5.6: ("GJM1555C1H5R6BB01D", "C161329", 0.1e-12),
+    6.0: ("GJM1555C1H6R0WB01D", "C882557", 0.05e-12),
+    6.2: ("GJM1555C1H6R2BB01D", "C161331", 0.1e-12),
+    6.8: ("GJM1555C1H6R8BB01D", "C88896", 0.1e-12),
+    7.5: ("GJM1555C1H7R5BB01D", "C497526", 0.1e-12),
+    8.2: ("GJM1555C1H8R2BB01D", "C161336", 0.1e-12),
+    9.1: ("GJM1555C1H9R1BB01D", "C497527", 0.1e-12),
+    10.0: ("GJM1555C1H100GB01D", "C85873", 0.02),
+    11.0: ("GJM1555C1H110GB01D", "C2169708", 0.02),
+    12.0: ("GJM1555C1H120FB01D", "C161304", 0.01),
+    13.0: ("GJM1555C1H130FB01D", "C161306", 0.01),
+    15.0: ("GJM1555C1H150FB01D", "C441742", 0.01),
+    16.0: ("GJM1555C1H160GB01D", "C161307", 0.02),
+    18.0: ("GJM1555C1H180FB01D", "C237497", 0.01),
+    20.0: ("GJM1555C1H200FB01D", "C913479", 0.01),
+    22.0: ("GJM1555C1H220FB01D", "C882567", 0.01),
+    24.0: ("GJM1555C1H240FB01D", "C415394", 0.01),
+    27.0: ("GJM1555C1H270FB01D", "C88883", 0.01),
+    30.0: ("GJM1555C1H300FB01D", "C882565", 0.01),
+    33.0: ("GJM1555C1H330FB01D", "C464434", 0.01),
+    36.0: ("GJM1555C1H360FB01D", "C415391", 0.01),
+    39.0: ("GJM1555C1H390FB01D", "C882564", 0.01),
+    47.0: ("GJM1555C1H470FB01D", "C882562", 0.01),
+}
+CVALS = sorted(v * 1e-12 for v in GJM)
+# Values above 47 pF come from the GRM/CL C0G 0402 range (1 % or 5 %).
+CVALS_EXTRA = [56e-12, 68e-12, 82e-12, 100e-12]
+CEXTRA = {56: ("CC0402FRNPO9BN560", "C526981", 0.01), 68: ("CC0402JRNPO9BN680", "C107009", 0.05),
+          82: ("CC0402JRNPO9BN820", "C107011", 0.05), 100: ("0402CG101J500NT", "C1546", 0.05)}
+
+
+def c_tol(C):
+    pf = round(C * 1e12, 1)
+    if pf in GJM:
+        return GJM[pf][2]          # absolute (F) below 10 pF, fraction above
+    if round(C * 1e12) in CEXTRA:
+        return CEXTRA[round(C * 1e12)][2]
+    return 0.25e-12 if C < 10e-12 else 0.05
+
+
+def c_abs_tol(C):
+    t = c_tol(C)
+    return t if t < 1e-9 else t * C
+
+
+# ======================================================================
+# Ladder engine (self-contained)
+# ======================================================================
+# Arm kinds: ("sL",L) ("sC",C) ("pL",L) ("pC",C) ("pLpC",L,C) parallel
+# resonator to ground, ("pLsC",L,C) series resonator to ground (trap),
+# ("sLpC",L,C) parallel tank in the series branch (zero).
+NV = {"sL": 1, "sC": 1, "pL": 1, "pC": 1, "pLpC": 2, "pLsC": 2, "sLpC": 2}
+KINDS = {"sL": "L", "sC": "C", "pL": "L", "pC": "C",
+         "pLpC": "LC", "pLsC": "LC", "sLpC": "LC"}
+
+
+def kinds(lad):
+    out = []
+    for a in lad:
+        out += list(KINDS[a[0]])
+    return out
+
+
+def values(lad):
+    out = []
+    for a in lad:
+        out += list(a[1:])
+    return out
+
+
+def rebuild(lad, v):
+    out, i = [], 0
+    for a in lad:
+        n = NV[a[0]]
+        out.append((a[0],) + tuple(v[i:i + n]))
+        i += n
+    return out
+
+
+class Env:
+    """Part models and parasitics for one evaluation (nominal or MC run)."""
+
+    def __init__(self, ind, qs=None, dl=None, dc=None, pad=None, via=None, esl=None):
+        self.ind = ind
+        self.qs, self.dl, self.dc = qs, dl, dc
+        self.pad = pad if pad is not None else PAD_C
+        self.via = via if via is not None else VIA_L
+        self.esl = esl if esl is not None else CAP_ESL
+
+    def zL(self, L, w, i):
+        qs = 1.0 if self.qs is None else self.qs[i]
+        dl = 1.0 if self.dl is None else self.dl[i]
+        return self.ind.z(L * dl, w, qs)
+
+    def zC(self, C, w, i):
+        d = 0.0 if self.dc is None else self.dc[i]
+        Ce = max(C + d, 0.05e-12)
+        return CAP_ESR + 1j * w * self.esl + 1 / (1j * w * Ce)
+
+
+def abcd(lad, f, env):
+    w = 2 * math.pi * np.atleast_1d(np.asarray(f, float))
+    A = np.ones_like(w, complex); B = np.zeros_like(w, complex)
+    C = np.zeros_like(w, complex); D = np.ones_like(w, complex)
+    li = ci = 0
+    zpad = 1 / (1j * w * env.pad)
+    zvia = 1j * w * env.via
+
+    def mul(a, b, c, d):
+        nonlocal A, B, C, D
+        A, B, C, D = A * a + B * c, A * b + B * d, C * a + D * c, C * b + D * d
+
+    for arm in lad:
+        k = arm[0]
+        if k in ("sL", "sC", "sLpC"):
+            if k == "sL":
+                z = env.zL(arm[1], w, li); li += 1
+            elif k == "sC":
+                z = env.zC(arm[1], w, ci); ci += 1
+            else:
+                a = env.zL(arm[1], w, li); li += 1
+                b = env.zC(arm[2], w, ci); ci += 1
+                z = a * b / (a + b)
+            mul(1, z, 0, 1)
+            mul(1, 0, 1 / zpad, 1)          # pad of the next node
+        else:
+            if k == "pL":
+                z = env.zL(arm[1], w, li) + zvia; li += 1
+                y = 1 / z
+            elif k == "pC":
+                z = env.zC(arm[1], w, ci) + zvia; ci += 1
+                y = 1 / z
+            elif k == "pLpC":
+                zl = env.zL(arm[1], w, li) + zvia; li += 1
+                zc = env.zC(arm[2], w, ci) + zvia; ci += 1
+                y = 1 / zl + 1 / zc
+            elif k == "pLsC":
+                z = env.zL(arm[1], w, li) + env.zC(arm[2], w, ci) + zvia
+                li += 1; ci += 1
+                y = 1 / z
+            mul(1, 0, y, 1)
+    return A, B, C, D
+
+
+def sparams(lad, f, env, z0=50.0):
+    A, B, C, D = abcd(lad, f, env)
+    den = A + B / z0 + C * z0 + D
+    s21 = 2 / den
+    s11 = (A + B / z0 - C * z0 - D) / den
+    return s21, s11
+
+
+def db(x):
+    return 20 * np.log10(np.abs(x) + 1e-300)
+
+
+def counts(lad):
+    k = kinds(lad)
+    return k.count("L"), k.count("C")
+
+
+# ======================================================================
+# Synthesis and optimisation of LC arms
+# ======================================================================
+def cheb_g(n, ripple_db):
+    b = math.log(1 / math.tanh(ripple_db / 17.37))
+    gam = math.sinh(b / (2 * n))
+    a = [math.sin((2 * k - 1) * math.pi / (2 * n)) for k in range(1, n + 1)]
+    bb = [gam ** 2 + math.sin(k * math.pi / n) ** 2 for k in range(1, n + 1)]
+    g = [1.0, 2 * a[0] / gam]
+    for k in range(2, n + 1):
+        g.append(4 * a[k - 2] * a[k - 1] / (bb[k - 2] * g[k - 1]))
+    return g
+
+
+def topc_start(f0, bw, n, L, ripple=0.05, R=50.0):
+    """Top-C coupled shunt resonators with series input/output capacitors."""
+    g = cheb_g(n, ripple)
+    fbw = bw / f0
+    w = 2 * math.pi * f0
+    Cr = 1 / (w * w * L)
+    Qe = g[1] / fbw
+    Ca = math.sqrt(Cr / (w * Qe * R))
+    Cc = [fbw / math.sqrt(g[k] * g[k + 1]) * Cr for k in range(1, n)]
+    Cae = Ca / (1 + (w * Ca * R) ** 2)
+    # The via adds to L; the via and the ESL raise the effective C; the
+    # pad capacitance of each node adds to the resonator C.
+    Cr = 1 / (w * w * (L + VIA_L))
+    Cc = [fbw / math.sqrt(g[k] * g[k + 1]) * Cr for k in range(1, n)]
+    Ca = math.sqrt(Cr / (w * Qe * R))
+    Cae = Ca / (1 + (w * Ca * R) ** 2)
+    lad = [("sC", Ca)]
+    for k in range(n):
+        cs = Cr - (Cc[k - 1] if k > 0 else Cae) - (Cc[k] if k < n - 1 else Cae) - PAD_C
+        cs = cs / (1 + w * w * (CAP_ESL + VIA_L) * cs)
+        lad.append(("pLpC", L, max(cs, 0.3e-12)))
+        lad.append(("sC", Cc[k] if k < n - 1 else Ca))
+    return lad
+
+
+def mask_grids(mask):
+    gp = np.linspace(mask["pass"][0], mask["pass"][1], 31)
+    gs = [(np.linspace(a, b, 15), att) for a, b, att in mask["stop"]]
+    return gp, gs
+
+
+def cost(lad, mask, env, grids):
+    gp, gs = grids
+    s21, s11 = sparams(lad, gp, env)
+    a = db(s21)
+    r = db(s11)
+    ref = a.max()
+    c = mask.get("w_il", 3.0) * max(-a.min() - mask.get("il_goal", 0.0), 0)
+    c += 0.5 * np.mean(np.maximum(r + mask["rl"], 0) ** 2)
+    c += 0.3 * (a.max() - a.min())
+    for f, att in gs:
+        s, _ = sparams(lad, f, env)
+        c += 0.05 * np.mean(np.maximum(db(s) - ref + att, 0) ** 2)
+    return c
+
+
+def residuals(lad, mask, env, grids):
+    gp, gs = grids
+    s21, s11 = sparams(lad, gp, env)
+    a = db(s21); r = db(s11)
+    ref = a.max()
+    res = [mask.get("w_il", 1.0) * (-a), 0.7 * np.maximum(r + mask["rl"], 0)]
+    for f, att in gs:
+        s, _ = sparams(lad, f, env)
+        res.append(0.3 * np.maximum(db(s) - ref + att, 0))
+    return np.concatenate(res)
+
+
+def optimise_ls(lad0, mask, env, nfev=3000):
+    from scipy.optimize import least_squares
+    ks = kinds(lad0)
+    grids = mask_grids(mask)
+    lmin, lmax = mask.get("lmin", 2.2e-9), mask.get("lmax", 39e-9)
+    lo = [math.log(lmin) if k == "L" else math.log(0.1e-12) for k in ks]
+    hi = [math.log(lmax) if k == "L" else math.log(200e-12) for k in ks]
+    x0 = np.clip(np.log(values(lad0)), np.array(lo) + 1e-9, np.array(hi) - 1e-9)
+    r = least_squares(lambda x: residuals(rebuild(lad0, list(np.exp(x))), mask, env, grids),
+                      x0, bounds=(lo, hi), max_nfev=nfev, x_scale=0.3)
+    return rebuild(lad0, list(np.exp(r.x)))
+
+
+def _cidx(lad):
+    return [i for i, k in enumerate(kinds(lad)) if k == "C"]
+
+
+def de_objective(lad0, mask, env, ilmax, robust=None):
+    """Objective: maximise the worst stop-band rejection (relative to the
+    pass-band maximum) with the insertion loss limited to ilmax and the
+    return loss >= mask['rl']. Only the capacitors are variables; the
+    inductors stay at their stocked values. robust: extra environments
+    (part tolerance samples); the objective is the worst case."""
+    gp = np.linspace(mask["pass"][0], mask["pass"][1], 25)
+    gs = [(np.linspace(a, b, 9), att) for a, b, att in mask["stop"]]
+    ci = _cidx(lad0)
+    v0 = values(lad0)
+    envs = [env] + list(robust or [])
+
+    def one(lad, e):
+        s21, s11 = sparams(lad, gp, e)
+        a = db(s21); r = db(s11)
+        ref = a.max()
+        short = 0.0
+        for f, att in gs:
+            rej = ref - db(sparams(lad, f, e)[0]).max()
+            short = max(short, att - rej)
+        return short + 10 * max(-a.min() - ilmax, 0) + 3 * max(r.max() + mask["rl"], 0) \
+            + 0.5 * (a.max() - a.min())
+
+    def obj(x):
+        v = list(v0)
+        for i, xx in zip(ci, x):
+            v[i] = math.exp(xx)
+        lad = rebuild(lad0, v)
+        return max(one(lad, e) for e in envs)
+    return obj
+
+
+def robust_envs(lad, ind, n=4, seed=5):
+    return mc_envs(lad, ind, n, seed=seed)[1:]
+
+
+def optimise_de(lad0, mask, env, ilmax, maxiter=700, span=0.7, seed=1, robust=None):
+    from scipy.optimize import differential_evolution
+    obj = de_objective(lad0, mask, env, ilmax, robust)
+    ci = _cidx(lad0)
+    x0 = np.log([values(lad0)[i] for i in ci])
+    bounds = [(x - span, x + span) for x in x0]
+    r = differential_evolution(obj, bounds, x0=x0, popsize=12, maxiter=maxiter,
+                               tol=1e-7, seed=seed, polish=True)
+    v = list(values(lad0))
+    for i, xx in zip(ci, r.x):
+        v[i] = math.exp(xx)
+    return rebuild(lad0, v)
+
+
+def realise_de(lad, mask, env, ind, ilmax, robust=None):
+    """Snap the capacitors to stocked values, then a coordinate search over
+    the neighbour values."""
+    lad = snap_vals(lad, ind)
+    ks = kinds(lad)
+    ci = _cidx(lad)
+    obj = de_objective(lad, mask, env, ilmax, robust)
+    vals = values(lad)
+    c0 = obj(np.log([vals[i] for i in ci]))
+    for _ in range(6):
+        improved = False
+        for i in ci:
+            for v in neighbours(vals[i], ks[i], ind):
+                t = list(vals); t[i] = v
+                ct = obj(np.log([t[j] for j in ci]))
+                if ct < c0 - 1e-9:
+                    vals, c0, improved = t, ct, True
+        if not improved:
+            break
+    return rebuild(lad, vals)
+
+
+def add_traps(lad, f_lo, f_hi, Lt=10e-9):
+    ca = 1 / ((2 * math.pi * f_lo) ** 2 * (Lt + VIA_L))
+    cb = 1 / ((2 * math.pi * f_hi) ** 2 * (Lt + VIA_L))
+    return [lad[0], ("pLsC", Lt, ca)] + lad[1:-1] + [("pLsC", Lt, cb), lad[-1]]
+
+
+def optimise(lad0, mask, env, iters=4000):
+    ks = kinds(lad0)
+    grids = mask_grids(mask)
+    lmin, lmax = mask.get("lmin", 2.2e-9), mask.get("lmax", 39e-9)
+
+    def clamp(v):
+        out = []
+        for x, k in zip(v, ks):
+            if k == "L":
+                out.append(min(max(x, lmin), lmax))
+            else:
+                out.append(min(max(x, 0.1e-12), 200e-12))
+        return out
+
+    def f(x):
+        return cost(rebuild(lad0, clamp(np.exp(x))), mask, env, grids)
+
+    x = np.log(values(lad0))
+    best = None
+    for _ in range(3):
+        r = minimize(f, x, method="Nelder-Mead",
+                     options={"maxiter": iters, "adaptive": True,
+                              "xatol": 1e-6, "fatol": 1e-9})
+        x = r.x
+        if best is None or r.fun < best.fun:
+            best = r
+    return rebuild(lad0, clamp(np.exp(best.x)))
+
+
+def snap_vals(lad, ind):
+    out = []
+    for v, k in zip(values(lad), kinds(lad)):
+        if k == "L":
+            out.append(min(ind.values, key=lambda x: abs(math.log(x / v))))
+        else:
+            allc = CVALS + CVALS_EXTRA
+            out.append(min(allc, key=lambda x: abs(math.log(x / v))))
+    return rebuild(lad, out)
+
+
+def neighbours(v, k, ind, n=2):
+    allv = ind.values if k == "L" else sorted(CVALS + CVALS_EXTRA)
+    i = min(range(len(allv)), key=lambda j: abs(math.log(allv[j] / v)))
+    return allv[max(0, i - n): i + n + 1]
+
+
+def realise(lad, mask, env, ind):
+    lad = snap_vals(lad, ind)
+    grids = mask_grids(mask)
+    ks = kinds(lad)
+    vals = values(lad)
+    c0 = cost(lad, mask, env, grids)
+    for _ in range(5):
+        improved = False
+        for i, k in enumerate(ks):
+            for v in neighbours(vals[i], k, ind):
+                t = list(vals); t[i] = v
+                ct = cost(rebuild(lad, t), mask, env, grids)
+                if ct < c0 - 1e-9:
+                    vals, c0, improved = t, ct, True
+        if not improved:
+            break
+    return rebuild(lad, vals)
+
+
+def mc_envs(lad, ind, n, seed=11, parasitics=False):
+    """Monte Carlo environments. parasitics=False: part tolerances only
+    (board-to-board spread). parasitics=True: pad capacitance and via
+    inductance as well. Pad and via values are the same on every board
+    (layout), so they are a systematic error: the values must be checked
+    by an EM extraction of the layout before the order (DECISIONS.md 10)."""
+    rng = np.random.default_rng(seed)
+    nl, nc = counts(lad)
+    cs = [v for v, k in zip(values(lad), kinds(lad)) if k == "C"]
+    envs = [Env(ind)]
+    for _ in range(n):
+        envs.append(Env(ind,
+                        qs=rng.uniform(0.8, 1.2, nl),
+                        dl=1 + rng.uniform(-0.02, 0.02, nl),
+                        dc=np.array([rng.uniform(-1, 1) * c_abs_tol(c) for c in cs]),
+                        pad=rng.uniform(0.03e-12, 0.12e-12) if parasitics else None,
+                        via=rng.uniform(0.1e-9, 0.35e-9) if parasitics else None,
+                        esl=CAP_ESL * (rng.uniform(0.8, 1.2) if parasitics else 1.0)))
+    return envs
+
+
+# ======================================================================
+# SAW models from the data sheet guarantees
+# ======================================================================
+SAW = {
+    # ROFS RSFP2312E, LTE B40, 1109-5. Data sheet p.2 (T = -30..+85 C).
+    # Matching: shunt 4.3 nH at input and output (p.6 test circuit).
+    "RSFP2312E": dict(
+        lcsc="C336170", fp="Filter:Filter_1109-5_1.1x0.9mm", match_nH=4.3,
+        pin_in="1", pin_out="4", gnd=["2", "3", "5"],
+        passband=(2300e6, 2400e6), il_max=3.2,
+        stop=[(10e6, 750e6, 25.0),      # not specified below 750: assume 25
+              (750e6, 1577e6, 25.0), (1577e6, 1680e6, 25.0), (1680e6, 1845e6, 24.0),
+              (1845e6, 1880e6, 24.0), (1880e6, 2110e6, 24.0), (2110e6, 2170e6, 25.0),
+              (2170e6, 2260e6, 25.0),   # typ curve 30-45 dB; 2110-2170 spec used
+              (2420e6, 2427e6, 15.0), (2427e6, 2460e6, 45.0), (2460e6, 2500e6, 35.0),
+              (2500e6, 2700e6, 30.0),   # typ 31-40 dB (p.4 curve); not specified
+              (4600e6, 4800e6, 35.0)],
+        skirt=[(2260e6, 25.0), (2300e6, 0.0), (2400e6, 0.0), (2420e6, 15.0)]),
+    # Kinghelm KH-SAWF244A, 2.4 GHz WLAN with B7/B40 coexistence, 1411-5.
+    # Data sheet SP02 p.3. Matching: shunt 18 nH at input and output.
+    "KH-SAWF244A": dict(
+        lcsc="C7542075", fp="Filter:Filter_1411-5_1.4x1.1mm", match_nH=18,
+        pin_in="1", pin_out="4", gnd=["2", "3", "5"],
+        passband=(2401e6, 2483e6), il_max=2.3,
+        stop=[(10e6, 800e6, 25.0), (800e6, 2300e6, 25.0), (2300e6, 2320e6, 35.0),
+              (2320e6, 2370e6, 40.0), (2370e6, 2380e6, 28.0), (2380e6, 2390e6, 6.0),
+              (2500e6, 2510e6, 20.0), (2510e6, 2570e6, 37.0), (2570e6, 2605e6, 32.0),
+              (2605e6, 2655e6, 30.0), (2655e6, 2690e6, 20.0), (2690e6, 5000e6, 20.0)],
+        skirt=[(2390e6, 6.0), (2401e6, 0.0), (2483e6, 0.0), (2500e6, 20.0)]),
+    # TST TA1661A, GNSS 1559-1606 MHz, 1411-5 (rev 6.0 p.2-3): pin 1 IN,
+    # pin 4 OUT, 2/3/5 GND; 50 ohm terminations, no matching parts.
+    "TA1661A": dict(
+        lcsc="C2961690", fp="Filter:Filter_1411-5_1.4x1.1mm", match_nH=None,
+        pin_in="1", pin_out="4", gnd=["2", "3", "5"],
+        passband=(1559.1e6, 1605.9e6), il_max=2.1,
+        stop=[(100e6, 824e6, 40.0), (824e6, 925e6, 40.0), (925e6, 1427e6, 30.0),
+              (1427e6, 1463e6, 40.0), (1710e6, 1785e6, 36.0), (1785e6, 1850e6, 30.0),
+              (1850e6, 1980e6, 36.0), (1980e6, 2400e6, 30.0), (2400e6, 2570e6, 36.0),
+              (2570e6, 3000e6, 33.0)],
+        skirt=[(1463e6, 40.0), (1520e6, 20.0), (1559.1e6, 0.0), (1605.9e6, 0.0),
+               (1650e6, 20.0), (1710e6, 36.0)]),
+}
+
+
+def saw_att(name, f):
+    """Guaranteed attenuation (dB, positive) and IL in the pass band."""
+    d = SAW[name]
+    f = np.atleast_1d(np.asarray(f, float))
+    out = np.full(f.shape, np.nan)
+    p0, p1 = d["passband"]
+    for i, x in enumerate(f):
+        if p0 <= x <= p1:
+            out[i] = d["il_max"]
+            continue
+        segs = [a for a0, a1, a in d["stop"] if a0 <= x <= a1]
+        if segs:
+            out[i] = d["il_max"] + min(segs)
+            continue
+        sk = d["skirt"]
+        xs = [s[0] for s in sk]
+        if xs[0] <= x <= xs[-1]:
+            out[i] = d["il_max"] + float(np.interp(x, xs, [s[1] for s in sk]))
+        else:
+            out[i] = d["il_max"] + 20.0       # outside every table: 20 dB
+    return out
+
+
+# ======================================================================
+# Arm definitions
+# ======================================================================
+IF0 = 60e6
+IF_MIN, IF_MAX = 45e6, 75e6
+
+
+def lc_mask(lo, hi, images, extra=(), rl=14.0, il_goal=0.0, lmin=2.2e-9, lmax=39e-9):
+    stop = [(a, b, att) for a, b, att in images] + list(extra)
+    return {"pass": (lo, hi), "stop": stop, "rl": rl, "il_goal": il_goal,
+            "lmin": lmin, "lmax": lmax}
+
+
+# The image bands in the masks are the best-side images for IF = 60 MHz:
+# low side for the lower half of the band, high side for the upper half.
+def best_side_images(lo, hi, f_if=IF0):
+    mid = 0.5 * (lo + hi)
+    return [(lo - 2 * f_if, mid - 2 * f_if), (mid + 2 * f_if, hi + 2 * f_if)]
+
+
+LC_DESIGNS = {
+    # 135-148 MHz: 1008 ceramic-core inductors (Q about 50 at 145 MHz), three
+    # resonators. Low-side LO (image 15-28 MHz) is far below the top-C
+    # skirt; the high-side image (255-268 MHz) gets only about 35 dB. Extra
+    # stops: IF feed-through (40-80 MHz) and the TX LO (84-86 MHz low side,
+    # 204-206 MHz high side) when the same design is in the TX bank.
+    "lc_145": dict(ind="LQW2UAS", f0=141.5e6, bw=30e6, n=3, L=100e-9, traps=0, ilmax=2.5,
+                   mask=lc_mask(135e6, 148e6,
+                                [(15e6, 28e6, 60), (255e6, 268e6, 45)],
+                                [(40e6, 80e6, 60), (84e6, 86e6, 35), (204e6, 206e6, 30)],
+                                lmin=33e-9, lmax=560e-9)),
+    # 430-440 MHz: 0603 LQW18AN_80, three resonators.
+    "lc_435": dict(ind="LQW18AN80", f0=435e6, bw=40e6, n=3, L=22e-9, traps=0, ilmax=3.0,
+                   mask=lc_mask(430e6, 440e6,
+                                [(310e6, 320e6, 55), (550e6, 560e6, 45)],
+                                [(40e6, 80e6, 70), (370e6, 380e6, 25), (490e6, 500e6, 25)],
+                                lmin=4.3e-9, lmax=150e-9)),
+    # GHz arms: 0603 LQW18AN_80 (Q min 38-40 at 250 MHz, 20 % above the 0402
+    # LQW15AN_80), three or four resonators, optional traps (series LC to GND
+    # at the input and output nodes, zeros in the two image bands); the
+    # variant comes from CANDIDATES. Loss after LNA1 (13-16 dB gain) costs
+    # little noise figure; the second LNA restores the gain.
+    "lc_1270": dict(ind="LQW18AN80", f0=1270e6, bw=69e6, n=4, L=5.6e-9, traps=1, ilmax=7.0,
+                    mask=lc_mask(1240e6, 1300e6,
+                                 [(a, b, 60) for a, b in best_side_images(1240e6, 1300e6)],
+                                 [(40e6, 80e6, 70)], lmin=4.3e-9, lmax=39e-9)),
+    "lc_1580": dict(ind="LQW18AN80", f0=1580e6, bw=126e6, n=4, L=5.6e-9, traps=0, ilmax=7.0,
+                    mask=lc_mask(1525e6, 1635e6,
+                                 [(a, b, 60) for a, b in best_side_images(1525e6, 1635e6)],
+                                 [(40e6, 80e6, 70)], lmin=4.3e-9, lmax=39e-9)),
+    "lc_1690": dict(ind="LQW18AN80", f0=1690e6, bw=46e6, n=4, L=5.6e-9, traps=0, ilmax=7.0,
+                    mask=lc_mask(1670e6, 1710e6,
+                                 [(a, b, 60) for a, b in best_side_images(1670e6, 1710e6)],
+                                 [(40e6, 80e6, 70)], lmin=4.3e-9, lmax=39e-9)),
+}
+
+# RX bank: SKY13418 port -> arm. Port choice: the two pairs of neighbour
+# bands whose images fall into each other (2300/2400 and 1580/1690) sit on
+# the port pairs with the best mutual isolation in the S9P data (RF1/RF2:
+# 37-40 dB at 2.4 GHz; RF3/RF4: 33-39 dB). RF7 and RF8 have the worst
+# isolation from ANT (22-24 dB at 2.4 GHz) and carry the VHF/UHF arms, which
+# do not pass GHz signals. RF6 (the eighth port) carries a GNSS SAW pair.
+ARMS_RX = {
+    "RF1": dict(band=(2300e6, 2400e6), kind="saw2", part="RSFP2312E",
+                why="B40 SAW pair (2300-2400 MHz; 2401-2410 MHz is in RF2)"),
+    "RF2": dict(band=(2400e6, 2483.5e6), kind="saw2", part="KH-SAWF244A",
+                why="WLAN SAW pair with B7/B40 coexistence skirts"),
+    "RF3": dict(band=(1525e6, 1635e6), kind="lc", design="lc_1580",
+                why="no stocked SAW covers 1525-1635 MHz"),
+    "RF4": dict(band=(1670e6, 1710e6), kind="lc", design="lc_1690",
+                why="SF33M6-1700 has no response data and covers only 1685-1715"),
+    "RF5": dict(band=(1240e6, 1300e6), kind="lc", design="lc_1270",
+                why="stocked SAWs (TA0862A 1258-1279) do not cover 1240-1300 MHz"),
+    "RF6": dict(band=(1559.1e6, 1605.9e6), kind="saw2", part="TA1661A",
+                why="GNSS SAW pair: the RF3 LC arm cannot reach the image target, "
+                    "this arm gives the GNSS sub-band a high-rejection path"),
+    "RF7": dict(band=(430e6, 440e6), kind="lc", design="lc_435",
+                why="LC reaches the image rejection with less loss than TA1808A"),
+    "RF8": dict(band=(135e6, 148e6), kind="lc", design="lc_145",
+                why="image 120 MHz away is far outside the band"),
+}
+# TX bank. 2300-2450 MHz is split in two SAW arms (single SAW each): B40 for
+# 2300-2400 (QO-100 uplink 2400.0-2400.5 MHz is at its upper edge, use the
+# high-side LO there) and WLAN for 2401-2483.
+ARMS_TX = {
+    "RF1": dict(band=(2300e6, 2400.5e6), kind="saw1", part="RSFP2312E",
+                why="B40 SAW, one part (TX image and LO only)"),
+    "RF2": dict(band=(2401e6, 2450e6), kind="saw1", part="KH-SAWF244A",
+                why="WLAN SAW, one part"),
+    "RF3": dict(band=None, kind="spare", why="spare"),
+    "RF4": dict(band=None, kind="spare", why="spare"),
+    "RF5": dict(band=(1240e6, 1300e6), kind="lc", design="lc_1270", why="same design as RX"),
+    "RF6": dict(band=None, kind="spare", why="spare"),
+    "RF7": dict(band=(430e6, 440e6), kind="lc", design="lc_435", why="same design as RX"),
+    "RF8": dict(band=(144e6, 146e6), kind="lc", design="lc_145", why="same design as RX"),
+}
+
+# PGA-103+ gain (data sheet rev A, Vd 5 V): f GHz -> dB
+PGA_G = [(0.05, 26.5), (0.4, 22.1), (1.0, 16.2), (2.0, 11.0), (3.0, 8.1), (4.0, 6.2)]
+PGA_NF = [(0.05, 0.5), (0.4, 0.5), (1.0, 0.6), (2.0, 0.9), (3.0, 1.2), (4.0, 1.5)]
+
+
+def pga(f, tab=PGA_G):
+    x = [math.log(a * 1e9) for a, _ in tab]
+    return np.interp(np.log(np.maximum(np.asarray(f, float), 50e6)), x, [b for _, b in tab])
+
+
+# ======================================================================
+# Switch data
+# ======================================================================
+SKY_URL = ("https://www.skyworksinc.com/-/media/SkyWorks/Documents/Products/"
+           "Designer-Info/SKY13418_SParam_25C.zip")
+
+
+def sky_files():
+    d = os.path.join(CACHE, "sky13418")
+    want = [os.path.join(d, f"D_SKY13418_Vdd_3000mV_Vctrl_1800mV_Ant_RF{k}_25C_median.s9p")
+            for k in range(1, 9)]
+    if not all(os.path.exists(p) for p in want):
+        os.makedirs(d, exist_ok=True)
+        req = urllib.request.Request(SKY_URL, headers={"User-Agent": "Mozilla/5.0"})
+        data = urllib.request.urlopen(req, timeout=60).read()
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            for n in z.namelist():
+                if n.endswith(".s9p"):
+                    with open(os.path.join(d, os.path.basename(n)), "wb") as fo:
+                        fo.write(z.read(n))
+    return want
+
+
+class Switch:
+    """|S| of SKY13418: on path and ANT->RFj isolation for each state."""
+
+    def __init__(self):
+        import skrf
+        self.n = [skrf.Network(p) for p in sky_files()]
+        self.f = self.n[0].f
+
+    def s(self, state, port, f):
+        """|S(RFport <- ANT)| in state 'RF<state>'. S9P port 0 is ANT,
+        port k (1..8) is RFk (file header: THRU ports 1 2 = ANT, RF1)."""
+        mag = np.abs(self.n[state - 1].s[:, port, 0])
+        return np.interp(f, self.f, mag)
+
+
+# ======================================================================
+# Arm responses (|S21| linear) over a frequency grid
+# ======================================================================
+def arm_s21(arm, f, designs):
+    k = arm["kind"]
+    if k == "spare":
+        return np.zeros_like(f)
+    if k.startswith("saw"):
+        n = 2 if k == "saw2" else 1
+        att = n * saw_att(arm["part"], f) + (1.0 if n == 2 else 0.0)
+        return 10 ** (-att / 20)
+    d = designs[arm["design"]]
+    s21, _ = sparams(d["lad"], f, Env(IND[d["ind"]]))
+    return np.abs(s21)
+
+
+def bank_path(arms, sw, port, f, designs):
+    """|S21| through SW1, arm, SW2 and the summed leak paths."""
+    p = int(port[2:])
+    main = sw.s(p, p, f) * arm_s21(arms[port], f, designs) * sw.s(p, p, f)
+    leak = np.zeros_like(f)
+    for q, a in arms.items():
+        j = int(q[2:])
+        if j == p or a["kind"] == "spare":
+            continue
+        iso = sw.s(p, j, f)
+        leak += iso * arm_s21(a, f, designs) * iso
+    return main, leak
+
+
+def image_table(arms, sw, port, designs, n_lna=1, ifs=(45e6, 60e6, 75e6), npts=41):
+    """Best-side image rejection over the band for each IF. n_lna: number
+    of PGA-103+ stages whose gain slope adds to the image level (RX: 1 or
+    2; TX: 0). Also the rejection of the LO (at f -+ IF) on that side, which
+    matters for the TX (LTC5510 LO-OUT leakage <= -31 dBm, 5510fa p.4)."""
+    lo, hi = arms[port]["band"]
+    fs = np.linspace(lo, hi, npts)
+    rows = []
+    for f_if in ifs:
+        worst = (1e9, None, None)
+        worst_lo = 1e9
+        sides = []
+        for f in fs:
+            m_s, l_s = bank_path(arms, sw, port, np.array([f]), designs)
+            ref = float(db(m_s + l_s)[0])
+            best = None
+            for side, sg in (("low", -1), ("high", 1)):
+                fi = f + sg * 2 * f_if
+                flo = f + sg * f_if
+                m_i, l_i = bank_path(arms, sw, port, np.array([fi]), designs)
+                m_l, l_l = bank_path(arms, sw, port, np.array([flo]), designs)
+                g = (pga([f])[0] - pga([fi])[0]) * n_lna
+                rej = ref - float(db(m_i + l_i)[0]) + g
+                lrej = ref - float(db(m_l + l_l)[0])
+                if best is None or rej > best[1]:
+                    best = (side, rej, lrej)
+            sides.append((float(f), best[0], round(best[1], 1), round(best[2], 1)))
+            if best[1] < worst[0]:
+                worst = (best[1], f, best[0])
+            worst_lo = min(worst_lo, best[2])
+        rows.append({"if_MHz": f_if / M, "worst_dB": round(worst[0], 1),
+                     "worst_at_MHz": round(worst[1] / M, 1), "side": worst[2],
+                     "lo_rej_worst_dB": round(worst_lo, 1),
+                     "per_freq": [(round(a / M, 2), b, c, d) for a, b, c, d in sides[::5]]})
+    return rows
+
+
+# ======================================================================
+# Main
+# ======================================================================
+# Candidate variants per design: (n resonators, resonator L, traps, design
+# bandwidth factor). Each variant: (1) differential evolution over all
+# values, (2) inductors snapped to stocked values, (3) capacitors optimised
+# again around the result, (4) capacitors snapped to stocked values. Then a
+# part-tolerance Monte Carlo judges the variants (soft score: worst-case
+# image rejection minus penalties for worst-case loss above ilmax + 3 dB and
+# 5 % return loss below 8 dB). All variants go to wb_filters_candidates.json.
+CANDIDATES = {
+    "lc_145": [(3, 68e-9, 0, 1.0), (3, 100e-9, 0, 1.0)],
+    "lc_435": [(4, 15e-9, 0, 1.0), (4, 22e-9, 0, 1.0)],
+    "lc_1270": [(4, 4.3e-9, 0, 1.2), (4, 4.3e-9, 1, 1.2), (3, 4.3e-9, 1, 1.2)],
+    "lc_1580": [(4, 4.3e-9, 0, 1.1), (4, 4.3e-9, 1, 1.1), (3, 4.3e-9, 1, 1.1)],
+    "lc_1690": [(4, 4.3e-9, 0, 1.4), (4, 4.3e-9, 1, 1.4), (3, 4.3e-9, 1, 1.4)],
+}
+WORKERS = 6        # machine limit (noise): at most 6 worker processes
+
+
+def optimise_de_all(lad0, mask, env, ilmax, maxiter, span=0.6):
+    """DE over all values (inductors continuous)."""
+    from scipy.optimize import differential_evolution
+    gp = np.linspace(mask["pass"][0], mask["pass"][1], 25)
+    gs = [(np.linspace(a, b, 9), att) for a, b, att in mask["stop"]]
+
+    def obj(x):
+        lad = rebuild(lad0, list(np.exp(x)))
+        s21, s11 = sparams(lad, gp, env)
+        a = db(s21); r = db(s11)
+        ref = a.max()
+        short = max(att - (ref - db(sparams(lad, f, env)[0]).max()) for f, att in gs)
+        return max(short, 0) + 10 * max(-a.min() - ilmax, 0) \
+            + 3 * max(r.max() + mask["rl"], 0) + 0.5 * (a.max() - a.min())
+    x0 = np.log(values(lad0))
+    r = differential_evolution(obj, [(x - span, x + span) for x in x0], x0=x0, popsize=12,
+                               maxiter=maxiter, tol=1e-7, seed=1, polish=True)
+    return rebuild(lad0, list(np.exp(r.x)))
+
+
+def snap_l(lad, ind):
+    v = [min(ind.values, key=lambda y: abs(math.log(y / x))) if k == "L" else x
+         for x, k in zip(values(lad), kinds(lad))]
+    return rebuild(lad, v)
+
+
+def design_one(args):
+    name, cand, nmc = args
+    d = LC_DESIGNS[name]
+    n, L, traps, bwf = cand
+    ind = IND[d["ind"]]
+    env = Env(ind)
+    L = min(ind.values, key=lambda x: abs(math.log(x / L)))
+    lad0 = topc_start(d["f0"], d["bw"] * bwf, n, L)
+    if traps:
+        (a1, b1, _), (a2, b2, _) = d["mask"]["stop"][:2]
+        Lt = min(ind.values, key=lambda x: abs(math.log(x / 10e-9)))
+        lad0 = add_traps(lad0, 0.5 * (a1 + b1), 0.5 * (a2 + b2), Lt)
+    it = 60 if QUICK else 200
+    lad = optimise_de_all(lad0, d["mask"], env, d["ilmax"], it)
+    lad = snap_l(lad, ind)
+    lad = optimise_de(lad, d["mask"], env, d["ilmax"], maxiter=it // 2, span=0.3)
+    lad = realise_de(lad, d["mask"], env, ind, d["ilmax"] + 0.3)
+    rep = report(lad, d["mask"], ind, nmc)
+    return name, cand, dict(ind=d["ind"], lad=lad, report=rep)
+
+
+def score(rep, ilmax):
+    img = min(s["att_mc"] for s in rep["stop"][:2])
+    return img - 3 * max(rep["il_mc"] - (ilmax + 3), 0) - 2 * max(8 - rep["rl_mc"], 0)
+
+
+def design_all(nmc):
+    from concurrent.futures import ProcessPoolExecutor, as_completed
+    jobs = [(n, c, 80) for n in LC_DESIGNS for c in CANDIDATES[n]]
+    best, allc = {}, []
+    with ProcessPoolExecutor(max_workers=WORKERS) as ex:
+        futs = [ex.submit(design_one, j) for j in jobs]
+        for fu in as_completed(futs):
+            name, cand, dd = fu.result()
+            sc = score(dd["report"], LC_DESIGNS[name]["ilmax"])
+            r = dd["report"]
+            allc.append({"name": name, "cand": cand, "score": sc, "ladder": dd["lad"],
+                         "report": r})
+            json.dump(allc, open(os.path.join(HERE, "wb_filters_candidates.json"), "w"),
+                      indent=1, default=float)
+            print(f"  cand {name} n{cand[0]} L{cand[1]*1e9:.1f} trap{cand[2]} bw{cand[3]}: "
+                  f"score {sc:.1f} IL {r['il_nom']:.1f}/{r['il_mc']:.1f} RL {r['rl_nom']:.1f}/"
+                  f"{r['rl_mc']:.1f} img {[round(x['att_nom'], 1) for x in r['stop'][:2]]}/"
+                  f"{[round(x['att_mc'], 1) for x in r['stop'][:2]]}", flush=True)
+            if name not in best or sc > best[name][0]:
+                best[name] = (sc, cand, dd)
+    out = {}
+    for name in LC_DESIGNS:
+        sc, cand, dd = best[name]
+        ind = IND[dd["ind"]]
+        dd["report"] = report(dd["lad"], LC_DESIGNS[name]["mask"], ind, nmc)
+        dd["candidate"] = {"n": cand[0], "L_nH": round(cand[1] * 1e9, 2), "traps": cand[2],
+                           "bw_factor": cand[3], "score": sc}
+        out[name] = dd
+        rep = dd["report"]
+        print(f"{name}: n{cand[0]} L{cand[1]*1e9:.1f} trap{cand[2]}: IL nom {rep['il_nom']:.2f} "
+              f"/ MC {rep['il_mc']:.2f} / sens {rep['il_sens']:.2f} dB, RL nom {rep['rl_nom']:.1f}"
+              f" / MC(5%) {rep['rl_mc']:.1f} / sens {rep['rl_sens']:.1f} dB; stops "
+              + ", ".join(f"{s['band_MHz'][0]:.0f}-{s['band_MHz'][1]:.0f}: "
+                          f"{s['att_nom']:.1f}/{s['att_mc']:.1f}/{s['att_sens']:.1f}"
+                          for s in rep["stop"]), flush=True)
+    return out
+
+
+def report(lad, mask, ind, nmc):
+    rep = {"mc_runs": nmc}
+    for tag, par in (("mc", False), ("sens", True)):
+        envs = mc_envs(lad, ind, nmc if tag == "mc" else max(nmc // 3, 20), parasitics=par)
+        gp = np.linspace(*mask["pass"], 41)
+        res = []
+        for e in envs:
+            s21, s11 = sparams(lad, gp, e)
+            res.append((db(s21), db(s11)))
+        if tag == "mc":
+            rep.update({"il_nom": float(-res[0][0].min()), "rl_nom": float(-res[0][1].max()),
+                        "ripple_nom": float(res[0][0].max() - res[0][0].min()), "stop": []})
+        rep[f"il_{tag}"] = float(max(-r[0].min() for r in res))
+        rep[f"rl_{tag}"] = float(np.percentile([-r[1].max() for r in res], 5))
+        for i, (a, b, att) in enumerate(mask["stop"]):
+            f = np.linspace(a, b, 21)
+            vals = []
+            for e, r in zip(envs, res):
+                s, _ = sparams(lad, f, e)
+                vals.append(float(r[0].max() - db(s).max()))
+            if tag == "mc":
+                rep["stop"].append({"band_MHz": (a / M, b / M), "goal": att,
+                                    "att_nom": vals[0], "att_mc": float(min(vals))})
+            else:
+                rep["stop"][i]["att_sens"] = float(min(vals))
+    return rep
+
+
+def main():
+    nmc = 60 if QUICK else 200
+    if "--bank-only" in sys.argv:       # keep the LC designs of wb_filters.json
+        old = json.load(open(os.path.join(HERE, "wb_filters.json")))["lc"]
+        designs = {n: dict(ind=d["inductor_family"], lad=[tuple(a) for a in d["ladder"]],
+                           report=d["report"], candidate=d.get("candidate"))
+                   for n, d in old.items()}
+    else:
+        designs = design_all(nmc)
+    sw = Switch()
+    result = {"generated_by": "calc/wb_filters.py", "if_MHz": IF0 / M,
+              "lc": {}, "saw": {}, "rx_bank": {}, "tx_bank": {}}
+    for name, d in designs.items():
+        result["lc"][name] = {"inductor_family": d["ind"], "candidate": d.get("candidate"),
+                              "ladder": [list(a) for a in d["lad"]],
+                              "report": d["report"]}
+    for name, d in SAW.items():
+        result["saw"][name] = {k: v for k, v in d.items() if k not in ("stop", "skirt")}
+    for bank, arms, lna2_ghz in (("rx_bank", ARMS_RX, True), ("tx_bank", ARMS_TX, False)):
+        for port, a in arms.items():
+            ent = {k: v for k, v in a.items() if k != "band"}
+            if a["band"]:
+                lo, hi = a["band"]
+                ent["band_MHz"] = (lo / M, hi / M)
+                fs = np.linspace(lo, hi, 21)
+                m, l = bank_path(arms, sw, port, fs, designs)
+                ent["bank_il_dB"] = (round(float(-db(m + l).max()), 2),
+                                     round(float(-db(m + l).min()), 2))
+                n_lna = (2 if lo > 1e9 else 1) if lna2_ghz else 0
+                ent["image"] = image_table(arms, sw, port, designs, n_lna=n_lna)
+                print(f"{bank} {port} {lo/M:.0f}-{hi/M:.0f}: bank IL {ent['bank_il_dB']} dB, "
+                      "image worst " + ", ".join(
+                          f"IF{r['if_MHz']:.0f}: {r['worst_dB']} dB @{r['worst_at_MHz']}"
+                          f" (LO {r['lo_rej_worst_dB']})"
+                          for r in ent["image"]))
+            result[bank][port] = ent
+    json.dump(result, open(os.path.join(HERE, "wb_filters.json"), "w"), indent=1,
+              default=float)
+    print("wrote wb_filters.json")
+
+
+if __name__ == "__main__":
+    main()

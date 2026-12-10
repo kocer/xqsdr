@@ -1,0 +1,478 @@
+{
+ "generated_by": "calc/lo_loop.py",
+ "f_pfd_MHz": 80.0,
+ "rset_ohm": 5100.0,
+ "cp": 15,
+ "icp_mA": 5.113725490196078,
+ "kvco_MHz_V": 100.0,
+ "f_c_kHz": 150.0,
+ "pm_design_deg": 55.0,
+ "n_design": 60,
+ "ideal": {
+  "C1": 1.284784370294512e-09,
+  "C2": 2.9137596378972536e-08,
+  "R2": 115.49225125170692,
+  "R3": 281.402736690424,
+  "C3": 5.050278179439907e-10
+ },
+ "values": {
+  "C1": 1.2e-09,
+  "C2": 2.7000000000000004e-08,
+  "R2": 120.0,
+  "R3": 270.0,
+  "C3": 4.7e-10
+ },
+ "checks": [
+  {
+   "N": 37.5,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 150.8,
+   "pm_deg": 55.2,
+   "G_at_fpfd_dB": -127.5
+  },
+  {
+   "N": 37.5,
+   "kvco_MHz_V": 60.0,
+   "cp": 9,
+   "icp_mA": 3.2,
+   "fc_kHz": 101.0,
+   "pm_deg": 52.7,
+   "G_at_fpfd_dB": -131.6
+  },
+  {
+   "N": 37.5,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 234.7,
+   "pm_deg": 52.5,
+   "G_at_fpfd_dB": -123.0
+  },
+  {
+   "N": 37.5,
+   "kvco_MHz_V": 100.0,
+   "cp": 9,
+   "icp_mA": 3.2,
+   "fc_kHz": 156.1,
+   "pm_deg": 55.2,
+   "G_at_fpfd_dB": -127.1
+  },
+  {
+   "N": 37.5,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 311.6,
+   "pm_deg": 47.7,
+   "G_at_fpfd_dB": -120.1
+  },
+  {
+   "N": 37.5,
+   "kvco_MHz_V": 140.0,
+   "cp": 9,
+   "icp_mA": 3.2,
+   "fc_kHz": 209.2,
+   "pm_deg": 53.8,
+   "G_at_fpfd_dB": -124.2
+  },
+  {
+   "N": 50,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 117.6,
+   "pm_deg": 54.2,
+   "G_at_fpfd_dB": -130.0
+  },
+  {
+   "N": 50,
+   "kvco_MHz_V": 60.0,
+   "cp": 12,
+   "icp_mA": 4.15,
+   "fc_kHz": 99.0,
+   "pm_deg": 52.5,
+   "G_at_fpfd_dB": -131.8
+  },
+  {
+   "N": 50,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 183.0,
+   "pm_deg": 54.7,
+   "G_at_fpfd_dB": -125.5
+  },
+  {
+   "N": 50,
+   "kvco_MHz_V": 100.0,
+   "cp": 12,
+   "icp_mA": 4.15,
+   "fc_kHz": 152.6,
+   "pm_deg": 55.2,
+   "G_at_fpfd_dB": -127.3
+  },
+  {
+   "N": 50,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 245.2,
+   "pm_deg": 51.9,
+   "G_at_fpfd_dB": -122.6
+  },
+  {
+   "N": 50,
+   "kvco_MHz_V": 140.0,
+   "cp": 12,
+   "icp_mA": 4.15,
+   "fc_kHz": 204.9,
+   "pm_deg": 54.0,
+   "G_at_fpfd_dB": -124.4
+  },
+  {
+   "N": 60,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 101.0,
+   "pm_deg": 52.7,
+   "G_at_fpfd_dB": -131.6
+  },
+  {
+   "N": 60,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 101.0,
+   "pm_deg": 52.7,
+   "G_at_fpfd_dB": -131.6
+  },
+  {
+   "N": 60,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 156.1,
+   "pm_deg": 55.2,
+   "G_at_fpfd_dB": -127.1
+  },
+  {
+   "N": 60,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 156.1,
+   "pm_deg": 55.2,
+   "G_at_fpfd_dB": -127.1
+  },
+  {
+   "N": 60,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 209.2,
+   "pm_deg": 53.8,
+   "G_at_fpfd_dB": -124.2
+  },
+  {
+   "N": 60,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 209.2,
+   "pm_deg": 53.8,
+   "G_at_fpfd_dB": -124.2
+  },
+  {
+   "N": 75,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 84.4,
+   "pm_deg": 50.3,
+   "G_at_fpfd_dB": -133.5
+  },
+  {
+   "N": 75,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 84.4,
+   "pm_deg": 50.3,
+   "G_at_fpfd_dB": -133.5
+  },
+  {
+   "N": 75,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 128.7,
+   "pm_deg": 54.7,
+   "G_at_fpfd_dB": -129.1
+  },
+  {
+   "N": 75,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 128.7,
+   "pm_deg": 54.7,
+   "G_at_fpfd_dB": -129.1
+  },
+  {
+   "N": 75,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 172.4,
+   "pm_deg": 55.0,
+   "G_at_fpfd_dB": -126.1
+  },
+  {
+   "N": 75,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 172.4,
+   "pm_deg": 55.0,
+   "G_at_fpfd_dB": -126.1
+  },
+  {
+   "N": 112.5,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 62.3,
+   "pm_deg": 44.7,
+   "G_at_fpfd_dB": -137.0
+  },
+  {
+   "N": 112.5,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 62.3,
+   "pm_deg": 44.7,
+   "G_at_fpfd_dB": -137.0
+  },
+  {
+   "N": 112.5,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 91.9,
+   "pm_deg": 51.6,
+   "G_at_fpfd_dB": -132.6
+  },
+  {
+   "N": 112.5,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 91.9,
+   "pm_deg": 51.6,
+   "G_at_fpfd_dB": -132.6
+  },
+  {
+   "N": 112.5,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 121.5,
+   "pm_deg": 54.4,
+   "G_at_fpfd_dB": -129.7
+  },
+  {
+   "N": 112.5,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 121.5,
+   "pm_deg": 54.4,
+   "G_at_fpfd_dB": -129.7
+  },
+  {
+   "N": 150,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 51.0,
+   "pm_deg": 40.3,
+   "G_at_fpfd_dB": -139.5
+  },
+  {
+   "N": 150,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 51.0,
+   "pm_deg": 40.3,
+   "G_at_fpfd_dB": -139.5
+  },
+  {
+   "N": 150,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 73.4,
+   "pm_deg": 47.9,
+   "G_at_fpfd_dB": -135.1
+  },
+  {
+   "N": 150,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 73.4,
+   "pm_deg": 47.9,
+   "G_at_fpfd_dB": -135.1
+  },
+  {
+   "N": 150,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 95.6,
+   "pm_deg": 52.1,
+   "G_at_fpfd_dB": -132.2
+  },
+  {
+   "N": 150,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 95.6,
+   "pm_deg": 52.1,
+   "G_at_fpfd_dB": -132.2
+  },
+  {
+   "N": 187.5,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 44.1,
+   "pm_deg": 36.9,
+   "G_at_fpfd_dB": -141.5
+  },
+  {
+   "N": 187.5,
+   "kvco_MHz_V": 60.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 44.1,
+   "pm_deg": 36.9,
+   "G_at_fpfd_dB": -141.5
+  },
+  {
+   "N": 187.5,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 62.3,
+   "pm_deg": 44.7,
+   "G_at_fpfd_dB": -137.0
+  },
+  {
+   "N": 187.5,
+   "kvco_MHz_V": 100.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 62.3,
+   "pm_deg": 44.7,
+   "G_at_fpfd_dB": -137.0
+  },
+  {
+   "N": 187.5,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 80.1,
+   "pm_deg": 49.5,
+   "G_at_fpfd_dB": -134.1
+  },
+  {
+   "N": 187.5,
+   "kvco_MHz_V": 140.0,
+   "cp": 15,
+   "icp_mA": 5.11,
+   "fc_kHz": 80.1,
+   "pm_deg": 49.5,
+   "G_at_fpfd_dB": -134.1
+  }
+ ],
+ "worst_pm_deg": 36.94461983410093,
+ "freq_plan": {
+  "rx_145": {
+   "R2_only_pct": 100.0,
+   "R_set_pct": 100.0,
+   "R_set": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "rx_435": {
+   "R2_only_pct": 100.0,
+   "R_set_pct": 100.0,
+   "R_set": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "rx_1270": {
+   "R2_only_pct": 100.0,
+   "R_set_pct": 100.0,
+   "R_set": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "rx_1580": {
+   "R2_only_pct": 68.2,
+   "R_set_pct": 100.0,
+   "R_set": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "rx_1690": {
+   "R2_only_pct": 50.1,
+   "R_set_pct": 100.0,
+   "R_set": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "rx_2355": {
+   "R2_only_pct": 45.5,
+   "R_set_pct": 100.0,
+   "R_set": [
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "rx_2441": {
+   "R2_only_pct": 47.9,
+   "R_set_pct": 100.0,
+   "R_set": [
+    2,
+    3,
+    4,
+    5
+   ]
+  }
+ }
+}
