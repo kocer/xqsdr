@@ -1,0 +1,68 @@
+{
+ "nets": [
+  {
+   "net": "PWR_ST_DC",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "pwr_src",
+   "note": "TPS2121 ST, open drain, 10 kohm to 3V3_D: high = DC input, low = USB"
+  },
+  {
+   "net": "PG_V5P6",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "power",
+   "note": "TPS63070 PG, open drain, 100 kohm to 3V3_D: high = V5P6 good"
+  },
+  {
+   "net": "PG_3V3_A",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "power",
+   "note": "TPS3808G33 RESET, open drain, 100 kohm to 3V3_D: high = 3V3_A above 3.07 V"
+  },
+  {
+   "net": "PWR_SYNC_V5P6",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "power",
+   "note": "TPS63070 PS/SYNC: low = forced PWM (100 kohm pull-down); clock 2.1-2.8 MHz = synchronised switching"
+  },
+  {
+   "net": "EN_5V0_LNA",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "power",
+   "note": "TPS7A2050 EN for 5V0_LNA, 100 kohm pull-down, high = on (VEN(HI) 0.9 V)"
+  },
+  {
+   "net": "EN_5V0_IF",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "power",
+   "note": "TPS7A2050 EN for 5V0_IF, 100 kohm pull-down, high = on (VEN(HI) 0.9 V) ; also turns the LTC5510 on (mixer EN = rail)"
+  },
+  {
+   "net": "EN_5V0_HF",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "power",
+   "note": "TPS7A2050 EN for 5V0_HF, 100 kohm pull-down, high = on (VEN(HI) 0.9 V)"
+  },
+  {
+   "net": "EN_5V0_TX",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "power",
+   "note": "TPS7A2050 EN for 5V0_TX, 100 kohm pull-down, high = on (VEN(HI) 0.9 V) ; also turns the LTC5510 on (mixer EN = rail)"
+  }
+ ]
+}

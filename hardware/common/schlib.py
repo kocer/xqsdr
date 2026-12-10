@@ -197,13 +197,22 @@ def unit_pins(lib_id, unit):
     example one FPGA bank) on one sheet."""
     blk = sym_def(lib_id)
     name = lib_id.split(":", 1)[1]
-    m = re.search(re.escape(f'(symbol "{name}_{unit}_1"'), blk)
-    if not m:
+
+    def sub_block(tag):
+        m = re.search(re.escape(f'(symbol "{name}_{tag}"'), blk)
+        if not m:
+            return None
+        nxt = re.search(re.escape(f'(symbol "{name}_'), blk[m.end():])
+        return blk[m.start(): m.end() + nxt.start()] if nxt else blk[m.start():]
+
+    sub = sub_block(f"{unit}_1")
+    if sub is None:
         raise KeyError(f"{lib_id} has no unit {unit}")
-    nxt = re.search(re.escape(f'(symbol "{name}_') , blk[m.end():])
-    sub = blk[m.start(): m.end() + nxt.start()] if nxt else blk[m.start():]
+    # Unit 0 ("<name>_0_1") holds the pins that are common to all units
+    # (for example TPS7A20xxxDQN: pins 1-4 in unit 0, pad 5 in unit 1).
+    common = sub_block("0_1") or ""
     return {num: nm for nm, num in re.findall(
-        r'\(name "([^"]*)".*?\(number "([^"]*)"', sub, re.S)}
+        r'\(name "([^"]*)".*?\(number "([^"]*)"', common + sub, re.S)}
 
 
 def pin_xy(lib_id, num, x, y, rot=0):

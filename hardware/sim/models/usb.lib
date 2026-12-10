@@ -1,0 +1,65 @@
+* SPDX-FileCopyrightText: 2026 kocer
+* SPDX-License-Identifier: GPL-3.0-only
+* Behavioural models for sheet 10 (USB 3). Supply load only: these models
+* check the supply rails, not the USB, GPIF or SPI signals.
+* Internal nodes start with int_. Smooth steps: 0.5*(1+tanh(x/w)).
+
+* ---------------------------------------------------------------------------
+* CYUSB3014 (FX3) supply current per domain. Infineon 001-52136 Rev *Z:
+*   Table 8 p.34: ICC core max 200 mA (VDD + AVDD), ICC USB max 60 mA
+*     (VBUS/VBATT, USB 2 PHY supply).
+*   The data sheet gives no separate figure for U3TXVDDQ, U3RXVDDQ and the
+*   VIO domains (p.23 refers to KBA85505). ESTIMATES used here:
+*     VDD 180 mA, AVDD 20 mA (core total 200 mA = Table 8 max),
+*     U3TXVDDQ 40 mA, U3RXVDDQ 40 mA (SuperSpeed active),
+*     VIO1 25 mA (16 DQ + PCLK + CTL at 100 MHz, 1.8 V, 15 pF, 25 % activity),
+*     VIO2 1 mA, VIO3 2 mA, VIO4 5 mA (SPI), VIO5 1 mA, CVDDQ 2 mA.
+*   AN70707 4.2: the U3 rails draw up to 800 mA for about 10 us when the
+*   PHY starts. Not modelled (the 22 uF capacitors after the beads supply it).
+* A domain draws current only above about 60 % of its nominal voltage.
+.subckt FX3_SUPPLY VDD AVDD U3TX U3RX CVDDQ VIO1 VIO2 VIO3 VIO4 VIO5 VBUS GND
++ PARAMS: IVDD=0.18 IAVDD=0.02 IU3TX=0.04 IU3RX=0.04 ICVDDQ=0.002 IVIO1=0.025
++ IVIO2=0.001 IVIO3=0.002 IVIO4=0.005 IVIO5=0.001 IVBUS=0.06
+Bvdd VDD GND I = IVDD*0.5*(1+tanh((V(VDD,GND)-0.8)/0.03))*V(VDD,GND)/1.2
+Bavdd AVDD GND I = IAVDD*0.5*(1+tanh((V(AVDD,GND)-0.8)/0.03))*V(AVDD,GND)/1.2
+Btx U3TX GND I = IU3TX*0.5*(1+tanh((V(U3TX,GND)-0.8)/0.03))*V(U3TX,GND)/1.2
+Brx U3RX GND I = IU3RX*0.5*(1+tanh((V(U3RX,GND)-0.8)/0.03))*V(U3RX,GND)/1.2
+Bcq CVDDQ GND I = ICVDDQ*0.5*(1+tanh((V(CVDDQ,GND)-1.5)/0.05))
+Bio1 VIO1 GND I = IVIO1*0.5*(1+tanh((V(VIO1,GND)-1.1)/0.05))
+Bio2 VIO2 GND I = IVIO2*0.5*(1+tanh((V(VIO2,GND)-1.1)/0.05))
+Bio3 VIO3 GND I = IVIO3*0.5*(1+tanh((V(VIO3,GND)-1.1)/0.05))
+Bio4 VIO4 GND I = IVIO4*0.5*(1+tanh((V(VIO4,GND)-1.1)/0.05))
+Bio5 VIO5 GND I = IVIO5*0.5*(1+tanh((V(VIO5,GND)-1.1)/0.05))
+* VBUS: used above 4.1 V (AN70707 section 4: below 4.1 V VBUS is ignored)
+Bvb VBUS GND I = IVBUS*0.5*(1+tanh((V(VBUS,GND)-4.1)/0.05))
+Rl1 VDD GND 1meg
+Rl2 VBUS GND 1meg
+.ends FX3_SUPPLY
+
+* ---------------------------------------------------------------------------
+* HD3SS3220 supply. TI SLLSES1E 5.5: I(ACTIVE) 0.7 typ / 0.9 max mA
+* (ENn_CC and ENn_MUX low, both supplies together). Split used: VDD5 0.7 mA,
+* VCC33 0.2 mA (ESTIMATE of the split; the data sheet gives the sum).
+.subckt HD3SS3220 VDD5 VCC33 GND
+B5 VDD5 GND I = 0.7m*0.5*(1+tanh((V(VDD5,GND)-3.0)/0.05))
+B3 VCC33 GND I = 0.2m*0.5*(1+tanh((V(VCC33,GND)-2.0)/0.05))
+.ends HD3SS3220
+
+* ---------------------------------------------------------------------------
+* W25Q128JV supply. Winbond W25Q128JV Rev J 9.4: read current 15 mA max at
+* 50 MHz (8 mA typ), standby 10 uA typ. Model: 15 mA (read, worst case).
+.subckt W25Q128 VCC GND
+Bi VCC GND I = 15m*0.5*(1+tanh((V(VCC,GND)-2.3)/0.05))
+.ends W25Q128
+
+* ---------------------------------------------------------------------------
+* TPD4E05U06 ESD array. TI SLVSBO7O: IO leakage 10 nA max at 5.5 V
+* (Table 6.5): 10 Mohm per line used. Breakdown and clamping are not
+* modelled (no ESD event in the benches). The resistors also give the
+* AC-coupled SuperSpeed connector nodes a DC path for the solver.
+.subckt TPD4E05U06 D1P D1N D2P D2N GND
+R1 D1P GND 10meg
+R2 D1N GND 10meg
+R3 D2P GND 10meg
+R4 D2N GND 10meg
+.ends TPD4E05U06

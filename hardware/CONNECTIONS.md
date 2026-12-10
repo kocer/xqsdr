@@ -24,54 +24,68 @@ Status: draft. Items marked OPEN wait for datasheet data from the symbol work.
 
 ## 2. Power tree (main board)
 
+Generator: `main/gen_01_power.py` (its docstring has the current budget, the
+dropout and thermal checks and the TPS2121 calculation).
+
 ```
-VBUS (USB-C, 5 V) --------------------+
-DC_IN (XT30, 9-16 V) - fuse - reverse-polarity FET - TVS -+-> TPS2121 (IN1 = DC, priority; IN2 = VBUS)
-                                                          |
-                                                        VSYS (4.5-16 V)
-                                                          |
-                                                 TPS63070 buck-boost -> V5P6 (5.6 V, 2 A)
-                                                          |
-     +---------------+---------------+--------------------+----------------+------------------+
-     |               |               |                    |                |                  |
- LDO 5V0_RX      LDO 5V0_TX      buck 3V3_D          buck 1V1_CORE     LDO 3V3_A          TPS2553
- (LNA1, LNA2,    (PHA-1+,        (FPGA VCCIO 3.3,     (ECP5 VCC)       (MAX2871 x2,       (bias-tee,
-  IF amp,         LTC5510 TX)     FX3 VIO 3.3, GPS,                     LMK00105,          5.6 V on coax)
-  LTC5510 RX,                     relays logic)                         SiT9365, TCXO,
-  HF preamp)                          |                                 AD9744 analog,
-                                      +-> LDO 2V5_AUX (ECP5 VCCAUX)     PE4312, PE42420)
-                                      +-> LDO 1V2_FX3 (FX3 core and PHY)
-                                      +-> LDO 1V8_D (FPGA VCCIO 1.8, FX3 VIO1, AD9251 DRVDD, LMK bank A)
-                                   3V3_A -> LDO 1V8_A (AD9251 AVDD)
+VBUS (USB-C, 5 V) -------------------------------------------+
+DC_IN (XT30, 9-16 V) - fuse 3 A - P-FET (AO3407A) - TVS1800 -+-> TPS2121 (IN1 = DC, priority; IN2 = VBUS)
+                                                                 |
+                                                               VSYS (4.3-16 V)
+                              +----------------------------------+----------------------+
+                     TPS63070 buck-boost                                   TPS62933F buck, 500 kHz
+                     V5P6 (5.61 V)                                         V3P8 (3.79 V)
+                              |                                                      |
+  TPS7A2050 (EN from FPGA): 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_TX    TPS62A02A: 3V3_D --> LP5907-2.5: 2V5_AUX (ECP5 VCCAUX)
+  TPS7A2050 (always on):    5V0_USBC (HD3SS3220 VDD5)                           --> TPS7A2018: 1V8_D
+  V5P6 direct: TPS2553 bias-tee, relay coils                   TPS62A02A: 1V1_CORE (ECP5 VCC)
+                                                               TPS62A02A: 1V2_FX3 (FX3 VDD, AVDD, U3 PHY)
+                                                               TPS7A2033: 3V3_LO1, 3V3_LO2 (MAX2871 #1, #2)
+                                                               LP5907-3.3: 3V3_CLK (sheet 02)
+                                                               LP5907-3.3: 3V3_A --> TPS7A2018: 1V8_A (AD9251 AVDD)
 ```
 
-- The DC input range is 9–16 V. The TPS63070 input limit is 16 V. The TPS62130
-  of the previous design was rated to 17 V, so an 18 V upper limit was never valid.
-- In USB-only mode the FPGA keeps the WB TX chain and 5V0_TX off. The TPS2121
-  status pin tells the FPGA which source is active.
+Rail loads:
+
+| Rail | Loads |
+|---|---|
+| 5V0_LNA | PGA-103+ x2 (LNA1, LNA2) |
+| 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ), IF amplifier |
+| 5V0_HF | PHA-13LN+ HF preamp |
+| 5V0_TX | PHA-1+ driver, LTC5510 TX (EN = rail through 10 kΩ) |
+| V5P6 | TPS2553 bias-tee, relay coils through TPL7407L |
+| 3V3_LO1, 3V3_LO2 | MAX2871 #1, #2 |
+| 3V3_CLK | SiT9365, LMK00105, TCXO, 1V8_CLK LDO (sheet 02) |
+| 3V3_A | AD9744 analog, PE4312, PE42420, SKY13418 VDD (switch VDD rail), 1V8_A |
+| 1V8_A | AD9251 AVDD |
+| 3V3_D | FPGA VCCIO 0/1/2/3/8, FX3 VIO2-5 and CVDDQ, GPS, boot flash, RS-485, logic |
+| 1V8_D | FPGA VCCIO 6/7, FX3 VIO1, AD9251 DRVDD |
+
+- The DC input range is 9-16 V. The TPS2121 OV1 turns the DC input off above
+  16.6/17.4/18.0 V (min/typ/max).
+- CHANGE 2026-12-10: TPS62A02 (VIN max 5.5 V) and LP5907 (VIN max 5.5 V)
+  cannot run from V5P6 (5.46-5.76 V). They run from the new V3P8 rail.
+  5V0_RX is split into 5V0_LNA, 5V0_IF and 5V0_HF; 3V3_A is split into
+  3V3_LO1, 3V3_LO2, 3V3_CLK and 3V3_A.
+- USB-only mode (bench_power.py): digital base 3.4 W, with HF receive
+  4.3 W (fits a USB 3 default port, 4.5 W, with little margin), with WB
+  receive 6.3 W (needs a Type-C 1.5 A source). The HD3SS3220 reports the
+  advertised current over I2C (USBC_SCL/SDA).
 - Relay coils (G6K-2F-Y, 5 V) operate from V5P6 through TPL7407L drivers.
-  5.6 V is 112 % of the nominal coil voltage. OPEN: check the coil maximum.
-- Power-good: each regulator PG or a voltage supervisor goes to the FPGA.
-  The switch VDD rails come up before the FPGA drives the switch control pins.
-- TPS2121 (TI SLVSEA3F): absolute maximum 24 V on IN and OUT. A TVS on IN1
-  is mandatory (hot-plug spikes above 30 V are possible). The TPS2121 has no
-  reverse-polarity protection, so the FET in front of IN1 is mandatory.
-  Configuration from the TI 12 V + 5 V example: PR1 = 18.2 kΩ / 5 kΩ,
-  CP2 = 10.2 kΩ / 5 kΩ, OV2 = 23.7 kΩ / 5 kΩ, ILIM = 44.2 kΩ, SS = 1 µF,
-  ST pull-up 10 kΩ. OPEN: recalculate PR1 and OV1 for the 9–16 V input.
+  5.6 V is 112 % of the nominal coil voltage; the Omron maximum voltage is
+  150 % (K106-E1-11 p.3, defined as a short-time value).
+- Power-good and enables to the FPGA: `main/nets/01_power.json`
+  (PWR_ST_DC, PG_V5P6, PG_3V3_A, EN_5V0_LNA/IF/HF/TX, PWR_SYNC_V5P6).
+- Sequencing (bench `sim/bench_power.py`): V5P6 and 5V0_USBC before 3V3_D
+  (HD3SS3220 VDD5 2 ms before VCC33); 3V3_A (switch VDD) before 1V8_D
+  (TPS3808G33 on 3V3_A enables 1V8_D); 3V3_D and 1V8_D before 1V1_CORE,
+  2V5_AUX and 1V2_FX3 (Lattice: VCCIO before or with VCC/VCCAUX); FX3
+  RESET# (PG_DIG + RC on sheet 10) after all FX3 rails.
 - TPS2553 (bias-tee): RILIM = 86.6 kΩ (271 / 306 / 347 mA min / nom / max).
   Supply from V5P6 (absolute maximum 7 V). EN has a pull-down, so the bias-tee
   stays off at power-up. FAULT is open drain and needs a pull-up.
-- USB-only mode needs about 1 A at 5 V. A USB-C source gives that only when it
-  advertises 1.5 A or 3 A on CC. The CC lines go to a comparator or to the FPGA
-  through a divider, so the firmware knows the current limit and selects the
-  modes that fit.
-- LMK00105 sequencing: VDDO must never exceed VDD. Bank A (1.8 V) and bank B
-  (3.3 V) must not rise before the 3.3 V core supply of the LMK00105. Supply
-  the LMK00105 VDD from the first rail in the sequence, or add a sequencing
-  switch on the VDDO rails.
-- Part numbers for the LDOs and bucks: OPEN (low-noise LDO candidates in JLC
-  stock: LP5907, TPS7A20, ADP151. Buck candidates: TPS62A01/A02, TPS62933).
+- LMK00105 sequencing: VDDO must never exceed VDD. Sheet 02 supplies bank A
+  from 1V8_CLK, an LDO on 3V3_CLK.
 
 ## 3. FPGA bank plan (LFE5U-25F, caBGA256)
 
@@ -79,7 +93,7 @@ DC_IN (XT30, 9-16 V) - fuse - reverse-polarity FET - TVS -+-> TPS2121 (IN1 = DC,
 |---|---|---|---|
 | 6 | 32 | 1.8 V | AD9251 data (14) + DCO + OR, AD9251 SPI (3), SKY13418 control (RX pair 3, TX pair 3), FPGA sample clock from LMK bank A (1, clock pin) |
 | 7 | 32 | 1.8 V | FX3 GPIF II, 16 bit: DQ0–DQ15, PCLK, CTL lines (SLCS, SLWR, SLRD, SLOE, PKTEND, A0, A1, FLAGA, FLAGB), FX3 GPIO to FPGA (reset, mode) |
-| 0 | 24 | 3.3 V | LEDs (3), spare IO header (8), debug UART (2), I2C temperature sensor (2), USB-C CC level inputs (2), TPS2121 status |
+| 0 | 24 | 3.3 V | LEDs (3), spare IO header (8), debug UART (2), I2C temperature sensor (2), TPS2121 status (USB-C current level: HD3SS3220 over I2C, bank 1) |
 | 2 | 32 | 3.3 V | AD9744 data (14) + SLEEP, MAX2871 x2 (CLK, DATA shared; LE, CE, RFOUT_EN, MUX, LD each), LTC5510 EN x2 |
 | 3 | 32 | 3.3 V | PE4312 serial (3), PE42420 control (2), LNA and IF amplifier enables, WB TX driver enable, bias-tee EN and FAULT, HF preamp bypass, HF BPF relay drivers (7), ADC-B relay, RS-485 (TX, RX, DE), PTT_OUT, INTERLOCK_IN, GPS UART (2), PPS, GPS reset, TCXO clock (squared, clock pin) |
 | 1 | 32 | 3.3 V | Power-good inputs, regulator enables, HD3SS3220 interrupt and I2C, spare |
@@ -105,7 +119,8 @@ DC_IN (XT30, 9-16 V) - fuse - reverse-polarity FET - TVS -+-> TPS2121 (IN1 = DC,
 - USB-C needs a SuperSpeed multiplexer, because the FX3 has one SuperSpeed
   lane and the cable can be inserted in two orientations. Without it, one
   orientation falls back to USB 2. Part: HD3SS3220IRNHR (C701817), which also
-  does the CC logic (UFP/sink) and reports the advertised source current.
+  does the CC logic (UFP/sink) and reports the advertised source current
+  over I2C (address 0x47; FX3 I2C and FPGA bank 1 on the same bus).
 - FX3 boot: PMODE[2:0] = 0Z1 (SPI flash, fall back to USB boot). Straps are
   resistors only. Do not connect PMODE to FPGA pins (unknown state before
   configuration). Boot flash W25Q128JVSIQ (C97521, basic part), VIO4 = 3.3 V.

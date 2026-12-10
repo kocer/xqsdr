@@ -179,9 +179,13 @@ b.ic(ECP5, "LFE5U-25F-7BG256I", cfg, fp=FP_ECP5, unit=8, ref=REF, fields=FIELDS)
 
 # Configuration pull-ups (to VCCIO8 = 3V3_D).
 for net, val in (("FPGA_PROGRAMN", "4.7k"), ("FPGA_INITN", "4.7k"), ("FPGA_DONE", "4.7k"),
-                 ("FPGA_SN", "4.7k"), ("FPGA_CSSPIN", "4.7k"), ("FPGA_CCLK", "1k"),
-                 ("FPGA_MOSI", "10k"), ("FPGA_MISO", "10k")):
+                 ("FPGA_SN", "4.7k"), ("FPGA_CSSPIN", "4.7k"), ("FPGA_CCLK", "1k")):
     b.two("R", val, net, "3V3_D")
+# MOSI/MISO pull-ups: not fitted. The FX3 shares this SPI bus for its own
+# boot, and a pull-up on MOSI or MISO stops the FX3 SPI boot (Infineon
+# AN70707 section 8.4). Fit them only for the master SPI fallback.
+for net in ("FPGA_MOSI", "FPGA_MISO"):
+    b.two("R", "10k", net, "3V3_D", dnp=True)
 
 # CFG straps. Fitted: SSPI = 001. Fallback MSPI = 010: fit the DNP parts,
 # remove the fitted ones (CFG0 to GND, CFG1 to 4.7 kohm pull-up).

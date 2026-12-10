@@ -32,6 +32,7 @@ OUT = os.path.join(HERE, "out")
 BOARDS = {"main": ("main", "xqsdr_main"), "pa": ("pa", "xqsdr_pa")}
 
 
+
 def netlist(board):
     """Export the SPICE netlist of one board and return its text."""
     d, proj = BOARDS[board]
@@ -80,7 +81,7 @@ def driven_nets(text):
         for m in re.finditer(r"^\.subckt\s+(\S+)\s+([^\n]*)", open(lib).read(), re.M | re.I):
             names = [t for t in m.group(2).split() if "=" not in t and t.upper() != "PARAMS:"]
             pins[m.group(1).upper()] = [n.upper() for n in names]
-    out = set()
+    out, sw = set(), set()
     for line in text.splitlines():
         if not line.startswith("X"):
             continue
@@ -90,12 +91,29 @@ def driven_nets(text):
         for pn, node in zip(pins.get(model, []), nodes):
             if pn == "OUT":
                 out.add(node.upper())
+            elif pn == "SW":
+                sw.add(node.upper())
+    # A buck model drives its rail through the external inductor: the net
+    # on the other side of an inductor at a SW pin is also driven.
+    for line in text.splitlines():
+        toks = line.split()
+        if len(toks) >= 4 and toks[0][:1].upper() == "L":
+            a, b = toks[1].upper(), toks[2].upper()
+            if a in sw:
+                out.add(b)
+            elif b in sw:
+                out.add(a)
     return out
 
 
-def stub_rails(text, rails):
-    """Ideal sources for rails that no regulator model drives yet."""
-    drv = driven_nets(text)
+def stub_rails(text, rails, powered=True):
+    """Ideal sources for rails that no regulator model drives yet.
+
+    powered=False: the bench does not supply the board input (PWR_DCIN_RAW
+    or VBUS, sheet 01). Then every regulator model is off (no input) and
+    each requested rail gets a stub, also a rail that a regulator drives.
+    A short bench (microseconds) cannot wait for the power-up sequence."""
+    drv = driven_nets(text) if powered else set()
     lines = []
     for net, v in rails.items():
         if net.upper() not in drv:
@@ -110,7 +128,8 @@ def run(cir, bench, name, timeout=600, rails=None):
     source (block benches before the power sheet exists)."""
     text, _ = cir if isinstance(cir, tuple) else (cir, [])
     if rails:
-        bench = stub_rails(text, rails) + "\n" + bench
+        powered = bool(re.search(r"^\s*V\S*\s+(PWR_DCIN_RAW|VBUS)\s", bench, re.I | re.M))
+        bench = stub_rails(text, rails, powered) + "\n" + bench
     os.makedirs(OUT, exist_ok=True)
     deck = os.path.join(OUT, f"{name}.cir")
     with open(deck, "w") as f:

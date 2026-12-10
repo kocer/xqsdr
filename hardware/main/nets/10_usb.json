@@ -1,0 +1,305 @@
+{
+ "nets": [
+  {
+   "net": "GPIF_DQ0",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ0 (FX3 GPIO0), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ1",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ1 (FX3 GPIO1), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ2",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ2 (FX3 GPIO2), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ3",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ3 (FX3 GPIO3), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ4",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ4 (FX3 GPIO4), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ5",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ5 (FX3 GPIO5), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ6",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ6 (FX3 GPIO6), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ7",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ7 (FX3 GPIO7), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ8",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ8 (FX3 GPIO8), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ9",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ9 (FX3 GPIO9), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ10",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ10 (FX3 GPIO10), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ11",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ11 (FX3 GPIO11), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ12",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ12 (FX3 GPIO12), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ13",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ13 (FX3 GPIO13), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ14",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ14 (FX3 GPIO14), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_DQ15",
+   "dir": "inout",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II DQ15 (FX3 GPIO15), 22 ohm at the FX3"
+  },
+  {
+   "net": "GPIF_PCLK",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "GPIF II PCLK from the FPGA, 100 MHz max (PCLK), 22 ohm series"
+  },
+  {
+   "net": "GPIF_SLCS_N",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO SLCS# (CTL0), 22 ohm series"
+  },
+  {
+   "net": "GPIF_SLWR_N",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO SLWR# (CTL1), 22 ohm series"
+  },
+  {
+   "net": "GPIF_SLOE_N",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO SLOE# (CTL2), 22 ohm series"
+  },
+  {
+   "net": "GPIF_SLRD_N",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO SLRD# (CTL3), 22 ohm series"
+  },
+  {
+   "net": "GPIF_FLAGA",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO FLAGA (CTL4), 22 ohm series"
+  },
+  {
+   "net": "GPIF_FLAGB",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO FLAGB (CTL5), 22 ohm series"
+  },
+  {
+   "net": "GPIF_FLAGC",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO FLAGC (AN65974) (CTL6), 22 ohm series"
+  },
+  {
+   "net": "GPIF_PKTEND_N",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO PKTEND# (CTL7), 22 ohm series"
+  },
+  {
+   "net": "GPIF_FLAGD",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO FLAGD (AN65974) (CTL8), 22 ohm series"
+  },
+  {
+   "net": "FX3_FPGA_RESET_N",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "FX3 GPIO26 to FPGA: reset request (CTL9), 22 ohm series"
+  },
+  {
+   "net": "FX3_FPGA_MODE",
+   "dir": "in",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "FX3 GPIO27 to FPGA: mode (CTL10), 22 ohm series"
+  },
+  {
+   "net": "GPIF_A1",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO address A1 (CTL11), 22 ohm series"
+  },
+  {
+   "net": "GPIF_A0",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "gpif",
+   "note": "slave FIFO address A0 (CTL12), 22 ohm series"
+  },
+  {
+   "net": "USBC_INT_N",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "usbc",
+   "note": "HD3SS3220 INT_N, open drain, 200 kohm pull-up"
+  },
+  {
+   "net": "USBC_SCL",
+   "dir": "od",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "usbc",
+   "note": "I2C to HD3SS3220 (0x47), shared with FX3, 4.7 kohm pull-up"
+  },
+  {
+   "net": "USBC_SDA",
+   "dir": "od",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "usbc",
+   "note": "I2C to HD3SS3220 (0x47), shared with FX3, 4.7 kohm pull-up"
+  }
+ ],
+ "dedicated": [
+  {
+   "net": "FX3_SPI_SCK",
+   "fpga": "FPGA_CCLK",
+   "note": "FX3 GPIO53 SPI SCK, 33 ohm on sheet 09"
+  },
+  {
+   "net": "FX3_SPI_MOSI",
+   "fpga": "FPGA_MOSI",
+   "note": "FX3 GPIO56 SPI MOSI"
+  },
+  {
+   "net": "FX3_SPI_MISO",
+   "fpga": "FPGA_MISO",
+   "note": "FX3 GPIO55 SPI MISO, 2 kohm to GND here"
+  },
+  {
+   "net": "FPGA_SN",
+   "fpga": "FPGA_SN",
+   "note": "FX3 GPIO57 (VIO4) slave SPI chip select"
+  },
+  {
+   "net": "FPGA_PROGRAMN",
+   "fpga": "FPGA_PROGRAMN",
+   "note": "FX3 GPIO50 (VIO3)"
+  },
+  {
+   "net": "FPGA_INITN",
+   "fpga": "FPGA_INITN",
+   "note": "FX3 GPIO51 (VIO3)"
+  },
+  {
+   "net": "FPGA_DONE",
+   "fpga": "FPGA_DONE",
+   "note": "FX3 GPIO52 (VIO3)"
+  }
+ ]
+}

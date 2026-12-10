@@ -100,16 +100,26 @@ Rin RF_IN GND 50
 .ends MAXM10S
 
 * ---------------------------------------------------------------------------
-* LP5907 LDO. TI SNVS798Q: 250 mA, dropout 120 mV at 250 mA (max 200 mV),
-*   current limit 500 mA typ, IQ 12 uA, EN high > 1.2 V, soft start about 100 us.
-.subckt LP5907 IN GND EN OUT PARAMS: VOUT=1.8
-Ben int_en GND V = (V(EN,GND) > 1.2 ? 1 : 0) * (V(IN,GND) > 1.6 ? 1 : 0)
+* LP5907 LDO. TI SNVS798Q:
+*   250 mA; dropout 250 mV max at 250 mA (SOT-23): RDO = 1.0 ohm;
+*   current limit (ISC) 250-500 mA: ILIM = 0.5 A; IQ 12 uA;
+*   EN: VIH 1.2 V max, VIL 0.4 V min: threshold 1.2 V (worst case);
+*   internal 1 Mohm EN pull-down; output discharge 230 ohm when disabled;
+*   turn-on time 80 us typ (150 us max): RC 0.1 ms.
+* Smooth thresholds (tanh) so that a slow input ramp does not make the
+* solver step on a discontinuity. Interface unchanged (IN GND EN OUT, VOUT).
+.subckt LP5907 IN GND EN OUT PARAMS: VOUT=1.8 RDO=1.0 ILIM=0.5 GM=20
+Ren EN GND 1meg
+Ben int_en GND V = 0.25*(1+tanh((V(EN,GND)-1.2)/0.02))*(1+tanh((V(IN,GND)-1.6)/0.02))
 Rs int_en int_ens 1k
 Cs int_ens GND 100n
-Bo int_o GND V = min(VOUT * V(int_ens), max(V(IN,GND) - 0.12, 0))
-* the output current passes Vsense; F draws the same current from IN
-Vsense int_o int_o2 0
-Ro int_o2 OUT 0.05
-Bq IN GND I = 12e-6
-Fin IN GND Vsense 1
+* The pass device sources up to ILIM. A small sink (10 mA) while the input
+* is present helps the DC operating point; no current flows back into an
+* unpowered input.
+Bo IN OUT I = 0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*max(-0.01, min(min(GM*(VOUT*V(int_ens)-V(OUT,GND)),
++ max(0, V(IN,GND)-V(OUT,GND))/RDO), ILIM))
+Bdis OUT GND I = (1-V(int_en))*0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*V(OUT,GND)/230
+* internal output divider / leakage: DC path of an unpowered output
+Rfbint OUT GND 1meg
+Bq IN GND I = 12u*0.5*(1+tanh((V(IN,GND)-0.5)/0.05))
 .ends LP5907

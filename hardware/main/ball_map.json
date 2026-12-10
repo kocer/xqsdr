@@ -51,6 +51,46 @@
    "group": "temp",
    "source": "09_fpga.json"
   },
+  "A9": {
+   "net": "EN_5V0_IF",
+   "bank": 1,
+   "pio": "PT42A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "01_power.json"
+  },
+  "A10": {
+   "net": "EN_5V0_HF",
+   "bank": 1,
+   "pio": "PT42B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "01_power.json"
+  },
+  "B1": {
+   "net": "GPIF_DQ0",
+   "bank": 7,
+   "pio": "PL2A",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "B2": {
+   "net": "GPIF_DQ1",
+   "bank": 7,
+   "pio": "PL2B",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
   "B3": {
    "net": "SPARE_IO1",
    "bank": 0,
@@ -81,6 +121,76 @@
    "group": "temp",
    "source": "09_fpga.json"
   },
+  "B9": {
+   "net": "PG_V5P6",
+   "bank": 1,
+   "pio": "PT38A",
+   "dual": "GR_PCLK1_0",
+   "dir": "in",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "01_power.json"
+  },
+  "B10": {
+   "net": "EN_5V0_TX",
+   "bank": 1,
+   "pio": "PT44A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "01_power.json"
+  },
+  "B15": {
+   "net": "LO_SPI_DATA",
+   "bank": 2,
+   "pio": "PR2B",
+   "dual": "S0_IN",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "B16": {
+   "net": "LO_SPI_CLK",
+   "bank": 2,
+   "pio": "PR2A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "C1": {
+   "net": "GPIF_DQ4",
+   "bank": 7,
+   "pio": "PL5A",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "C2": {
+   "net": "GPIF_DQ5",
+   "bank": 7,
+   "pio": "PL5B",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "C3": {
+   "net": "GPIF_DQ2",
+   "bank": 7,
+   "pio": "PL2C",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
   "C4": {
    "net": "SPARE_IO6",
    "bank": 0,
@@ -100,6 +210,86 @@
    "io_type": "LVCMOS33",
    "group": "led",
    "source": "09_fpga.json"
+  },
+  "C6": {
+   "net": "PWR_ST_DC",
+   "bank": 0,
+   "pio": "PT22A",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS33",
+   "group": "pwr_src",
+   "source": "01_power.json"
+  },
+  "C9": {
+   "net": "PG_3V3_A",
+   "bank": 1,
+   "pio": "PT38B",
+   "dual": "GR_PCLK1_1",
+   "dir": "in",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "01_power.json"
+  },
+  "C10": {
+   "net": "USBC_INT_N",
+   "bank": 1,
+   "pio": "PT44B",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS33",
+   "group": "usbc",
+   "source": "10_usb.json"
+  },
+  "C14": {
+   "net": "LO1_LE",
+   "bank": 2,
+   "pio": "PR2C",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "C15": {
+   "net": "LO1_MUX",
+   "bank": 2,
+   "pio": "PR5B",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "C16": {
+   "net": "LO1_RFEN",
+   "bank": 2,
+   "pio": "PR5A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "D1": {
+   "net": "GPIF_DQ8",
+   "bank": 7,
+   "pio": "PL8A",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "D3": {
+   "net": "GPIF_DQ3",
+   "bank": 7,
+   "pio": "PL2D",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
   },
   "D4": {
    "net": "SPARE_IO5",
@@ -131,6 +321,76 @@
    "group": "dbg_uart",
    "source": "09_fpga.json"
   },
+  "D9": {
+   "net": "PWR_SYNC_V5P6",
+   "bank": 1,
+   "pio": "PT40A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "01_power.json"
+  },
+  "D10": {
+   "net": "USBC_SCL",
+   "bank": 1,
+   "pio": "PT47A",
+   "dual": "",
+   "dir": "od",
+   "io_type": "LVCMOS33",
+   "group": "usbc",
+   "source": "10_usb.json"
+  },
+  "D14": {
+   "net": "LO1_CE",
+   "bank": 2,
+   "pio": "PR2D",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "D16": {
+   "net": "LO2_CE",
+   "bank": 2,
+   "pio": "PR8A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "E1": {
+   "net": "GPIF_DQ15",
+   "bank": 7,
+   "pio": "PL11D",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "E2": {
+   "net": "GPIF_DQ9",
+   "bank": 7,
+   "pio": "PL8B",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "E3": {
+   "net": "GPIF_DQ6",
+   "bank": 7,
+   "pio": "PL5C",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
   "E4": {
    "net": "SPARE_IO4",
    "bank": 0,
@@ -160,6 +420,276 @@
    "io_type": "LVCMOS33",
    "group": "dbg_uart",
    "source": "09_fpga.json"
+  },
+  "E9": {
+   "net": "EN_5V0_LNA",
+   "bank": 1,
+   "pio": "PT40B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "01_power.json"
+  },
+  "E10": {
+   "net": "USBC_SDA",
+   "bank": 1,
+   "pio": "PT47B",
+   "dual": "",
+   "dir": "od",
+   "io_type": "LVCMOS33",
+   "group": "usbc",
+   "source": "10_usb.json"
+  },
+  "E14": {
+   "net": "LO1_LD",
+   "bank": 2,
+   "pio": "PR5C",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "E15": {
+   "net": "LO2_RFEN",
+   "bank": 2,
+   "pio": "PR8B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "F1": {
+   "net": "GPIF_PCLK",
+   "bank": 7,
+   "pio": "PL14A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "F2": {
+   "net": "GPIF_DQ14",
+   "bank": 7,
+   "pio": "PL11C",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "F3": {
+   "net": "GPIF_DQ7",
+   "bank": 7,
+   "pio": "PL5D",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "F4": {
+   "net": "GPIF_DQ10",
+   "bank": 7,
+   "pio": "PL8C",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "F5": {
+   "net": "GPIF_DQ11",
+   "bank": 7,
+   "pio": "PL8D",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "F12": {
+   "net": "LO2_LD",
+   "bank": 2,
+   "pio": "PR8D",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "F13": {
+   "net": "LO2_MUX",
+   "bank": 2,
+   "pio": "PR8C",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "F14": {
+   "net": "LO2_LE",
+   "bank": 2,
+   "pio": "PR5D",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "lo",
+   "source": "08_lo.json"
+  },
+  "G1": {
+   "net": "GPIF_FLAGC",
+   "bank": 7,
+   "pio": "PL20A",
+   "dual": "GR_PCLK7_1",
+   "dir": "in",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "G2": {
+   "net": "GPIF_SLCS_N",
+   "bank": 7,
+   "pio": "PL14B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "G3": {
+   "net": "FX3_FPGA_MODE",
+   "bank": 7,
+   "pio": "PL14C",
+   "dual": "VREF1_7",
+   "dir": "in",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "G4": {
+   "net": "GPIF_DQ13",
+   "bank": 7,
+   "pio": "PL11B",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "G5": {
+   "net": "GPIF_DQ12",
+   "bank": 7,
+   "pio": "PL11A",
+   "dual": "",
+   "dir": "inout",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "H2": {
+   "net": "GPIF_PKTEND_N",
+   "bank": 7,
+   "pio": "PL20B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "H3": {
+   "net": "GPIF_SLWR_N",
+   "bank": 7,
+   "pio": "PL14D",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "H4": {
+   "net": "GPIF_SLRD_N",
+   "bank": 7,
+   "pio": "PL17B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "H5": {
+   "net": "GPIF_SLOE_N",
+   "bank": 7,
+   "pio": "PL17A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "J1": {
+   "net": "GPIF_A1",
+   "bank": 7,
+   "pio": "PL23A",
+   "dual": "PCLKT7_1",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "J2": {
+   "net": "GPIF_A0",
+   "bank": 7,
+   "pio": "PL23B",
+   "dual": "PCLKC7_1",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "J3": {
+   "net": "GPIF_FLAGD",
+   "bank": 7,
+   "pio": "PL20C",
+   "dual": "GR_PCLK7_0",
+   "dir": "in",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "J4": {
+   "net": "GPIF_FLAGA",
+   "bank": 7,
+   "pio": "PL17C",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "J5": {
+   "net": "GPIF_FLAGB",
+   "bank": 7,
+   "pio": "PL17D",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
+  },
+  "K3": {
+   "net": "FX3_FPGA_RESET_N",
+   "bank": 7,
+   "pio": "PL20D",
+   "dual": "",
+   "dir": "in",
+   "io_type": "LVCMOS18",
+   "group": "gpif",
+   "source": "10_usb.json"
   },
   "K12": {
    "net": "PA_RS485_RX",
@@ -286,6 +816,38 @@
   "DBG_UART_RX": "D6",
   "DBG_UART_TX": "E6"
  },
+ "gpif": {
+  "FX3_FPGA_MODE": "G3",
+  "FX3_FPGA_RESET_N": "K3",
+  "GPIF_A0": "J2",
+  "GPIF_A1": "J1",
+  "GPIF_DQ0": "B1",
+  "GPIF_DQ1": "B2",
+  "GPIF_DQ10": "F4",
+  "GPIF_DQ11": "F5",
+  "GPIF_DQ12": "G5",
+  "GPIF_DQ13": "G4",
+  "GPIF_DQ14": "F2",
+  "GPIF_DQ15": "E1",
+  "GPIF_DQ2": "C3",
+  "GPIF_DQ3": "D3",
+  "GPIF_DQ4": "C1",
+  "GPIF_DQ5": "C2",
+  "GPIF_DQ6": "E3",
+  "GPIF_DQ7": "F3",
+  "GPIF_DQ8": "D1",
+  "GPIF_DQ9": "E2",
+  "GPIF_FLAGA": "J4",
+  "GPIF_FLAGB": "J5",
+  "GPIF_FLAGC": "G1",
+  "GPIF_FLAGD": "J3",
+  "GPIF_PCLK": "F1",
+  "GPIF_PKTEND_N": "H2",
+  "GPIF_SLCS_N": "G2",
+  "GPIF_SLOE_N": "H5",
+  "GPIF_SLRD_N": "H4",
+  "GPIF_SLWR_N": "H3"
+ },
  "gps": {
   "GPS_PPS": "P16",
   "GPS_RESET_N": "M13",
@@ -297,6 +859,20 @@
   "FPGA_LED1": "D5",
   "FPGA_LED2": "C5"
  },
+ "lo": {
+  "LO1_CE": "D14",
+  "LO1_LD": "E14",
+  "LO1_LE": "C14",
+  "LO1_MUX": "C15",
+  "LO1_RFEN": "C16",
+  "LO2_CE": "D16",
+  "LO2_LD": "F12",
+  "LO2_LE": "F14",
+  "LO2_MUX": "F13",
+  "LO2_RFEN": "E15",
+  "LO_SPI_CLK": "B16",
+  "LO_SPI_DATA": "B15"
+ },
  "pa_if": {
   "PA_INTLK_DRV": "N16",
   "PA_INTLK_IN": "P15",
@@ -304,6 +880,18 @@
   "PA_RS485_DE": "L13",
   "PA_RS485_RX": "K12",
   "PA_RS485_TX": "K13"
+ },
+ "power": {
+  "EN_5V0_HF": "A10",
+  "EN_5V0_IF": "A9",
+  "EN_5V0_LNA": "E9",
+  "EN_5V0_TX": "B10",
+  "PG_3V3_A": "C9",
+  "PG_V5P6": "B9",
+  "PWR_SYNC_V5P6": "D9"
+ },
+ "pwr_src": {
+  "PWR_ST_DC": "C6"
  },
  "ref_clock": {
   "CLK_TCXO_SQ": "L16"
@@ -325,5 +913,10 @@
   "TEMP_ALERT_N": "A6",
   "TEMP_SCL": "B5",
   "TEMP_SDA": "A5"
+ },
+ "usbc": {
+  "USBC_INT_N": "C10",
+  "USBC_SCL": "D10",
+  "USBC_SDA": "E10"
  }
 }

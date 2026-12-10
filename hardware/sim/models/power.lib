@@ -1,0 +1,267 @@
+* SPDX-FileCopyrightText: 2026 kocer
+* SPDX-License-Identifier: GPL-3.0-only
+* Behavioural models for sheet 01 (power). Each parameter states its source.
+* Internal nodes start with int_ (ngspice node names are not case sensitive).
+* The switching regulators are averaged models: no switching ripple, no
+* loop dynamics of the real part. They model the output voltage set by the
+* external feedback divider, soft start, enable and UVLO thresholds, current
+* limit, dropout, power-good and the input current (P_out / efficiency).
+* The regulator output pin is called OUT (or SW for a buck: the rail is on
+* the other side of the external inductor). See GENERATORS.md.
+*
+* Smooth logic: step(x) = 0.5*(1+tanh(x/w)) with a small width w. It gives
+* the solver a continuous derivative at each threshold.
+
+* ---------------------------------------------------------------------------
+* TPS7A20 300 mA LDO. TI SBVS338H (July 2024):
+*   5.3: VIN 1.6-6.0 V, IOUT 0-300 mA.
+*   5.5: dropout 145 mV max at 300 mA (DBV, 2.5 V <= VOUT): RDO = 0.48 ohm.
+*        current limit ICL 360/520/730 mA (VOUT = 0.9 VOUT(NOM)); short-circuit
+*        current ISC 160 mA typ (VOUT = 0 V): linear foldback between them.
+*        VEN(LOW) 0.3 V max, VEN(HI) 0.9 V min: threshold 0.6 V used.
+*        UVLO 1.17/1.35/1.59 V rising: 1.35 V used.
+*        IGND 6.5 uA typ. Active output discharge 150 ohm when disabled.
+*        Smart enable pull-down 500 kohm.
+*   5.6: start-up time 750 us typ (EN high to 95 % VOUT): RC 0.25 ms.
+* Load regulation: transconductance GM = 20 A/V (15 mV at 300 mA; data
+* sheet load regulation 13-19 mV).
+.subckt TPS7A20 IN EN OUT GND PARAMS: VOUT=3.3 RDO=0.48 ICL=0.52 ISC=0.16
++ GM=20 TAU=0.25m
+Ren EN GND 500k
+Ben int_en GND V = 0.25*(1+tanh((V(EN,GND)-0.6)/0.02))*(1+tanh((V(IN,GND)-1.35)/0.02))
+Rss int_en int_ss 1k
+Css int_ss GND {TAU/1k}
+* The pass device sources up to the foldback limit. A small sink (10 mA)
+* while the input is present helps the DC operating point; no current
+* flows back into an unpowered input.
+Bo IN OUT I = 0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*max(-0.01, min(min(GM*(VOUT*V(int_ss)-V(OUT,GND)),
++ max(0, V(IN,GND)-V(OUT,GND))/RDO), ISC + (ICL-ISC)*max(0, min(1, V(OUT,GND)/VOUT))))
+* discharge needs the input supply (5.5: VIN = 3.1 V)
+Bdis OUT GND I = (1-V(int_en))*0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*V(OUT,GND)/150
+* internal output divider / leakage: DC path of an unpowered output
+Rfbint OUT GND 1meg
+Bq IN GND I = 6.5u*0.5*(1+tanh((V(IN,GND)-0.5)/0.05))
+.ends TPS7A20
+
+* ---------------------------------------------------------------------------
+* TPS62A02A 2 A buck, forced PWM, 2.4 MHz. TI SLUSEG9E (June 2024):
+*   6.3: VIN 2.5-5.5 V. 6.5: UVLO 2.4 V rising / 2.3 V falling.
+*        VEN(R) 1.2 V max, VEN(F) 0.4 V min: threshold 0.8 V used.
+*        VFB 0.600 V (591-609 mV). Soft start 1 ms (EN to VFB = 0.56 V).
+*        High-side current limit 2.7 A min / 3.4 A typ: ILIM = 2.7 A.
+*        RDSON 100 mohm (HS) + inductor DCR about 15 mohm: RDROP = 0.12 ohm
+*        for the 100 % duty (dropout) mode (7.3.2).
+*        PG: 96 % rising / 93.5 % falling of VFB, open drain, 1 mA max.
+*        Output discharge when disabled: 76 mA (VIN 3 V): 30 ohm used.
+*   Efficiency: Figure "Efficiency vs Output Current at 5VIN": about 88 %
+*        at 1 A for 1.8 V out; ETA = 0.85 used (lower VOUT, 3.8 V in).
+* Averaged current-mode buck: the SW pin sources the averaged inductor
+* current. Control: PI on (VREF*ss - VFB).
+.subckt TPS62A02 VIN SW GND EN FB PG PARAMS: VREF=0.6 ILIM=2.7 RDROP=0.12
++ ETA=0.85 TAU=0.33m GM=20 KI=2.5e5
+Ren EN GND 10meg
+Ben int_en GND V = 0.25*(1+tanh((V(EN,GND)-0.8)/0.02))*(1+tanh((V(VIN,GND)-2.35)/0.02))
+Rss int_en int_ss 1k
+Css int_ss GND {TAU/1k}
+Bref int_ref GND V = VREF*V(int_ss)
+* integrator (1 F), discharged when disabled, clamped to the current limit
+* anti-windup: the integrator stops at its limits (ILIM, -0.5 A)
+Bierr int_err GND V = V(int_ref)-V(FB,GND)
+Gint GND int_i cur = V(int_en)*KI*V(int_err)*(V(int_err) > 0 ?
++ 0.5*(1-tanh((V(int_i)-ILIM)/0.01)) : 0.5*(1+tanh((V(int_i)+0.5)/0.01)))
+Cint int_i GND 1
+* lossy integrator: DC gain KI x 0.01 ohm = 2500 A/V (well-conditioned DC operating point)
+Rint int_i GND 0.01
+Bcl int_i GND I = (1-V(int_en))*V(int_i)*1e3 + (V(int_i) > ILIM ? (V(int_i)-ILIM)*100 : 0)
++ + (V(int_i) < -0.5 ? (V(int_i)+0.5)*100 : 0)
+Bisw int_isw GND V = V(int_en)*max(-0.5, min(min(ILIM, GM*(V(int_ref)-V(FB,GND)) + V(int_i)),
++ max(0, (V(VIN,GND)-V(SW,GND))/RDROP)))
+Bsw GND SW I = V(int_isw)
+Bin VIN GND I = max(0, V(SW,GND)*V(int_isw))/(ETA*max(V(VIN,GND), 1)) + 23u*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))
+Bdis SW GND I = (1-V(int_en))*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))*V(SW,GND)/30
+Bpg PG GND I = (1 - 0.5*(1+tanh((V(FB,GND)-0.95*VREF)/0.003))*V(int_en))*V(PG,GND)/100
+.ends TPS62A02
+
+* ---------------------------------------------------------------------------
+* TPS62933F 3 A buck, 3.8-30 V, FCCM. TI SLUSEA4D (August 2022):
+*   8.3: VIN 3.8-30 V. 8.5: VIN UVLO 3.6 V rising typ.
+*        EN: rising threshold 1.21 V typ, falling 1.17 V typ; pull-up
+*        current Ip 0.7 uA, extra hysteresis current Ih 1.4 uA above the
+*        threshold (positive feedback through the external divider).
+*        VFB 0.800 V. Soft start: ISS 5.5 uA into the SS capacitor, the
+*        reference is min(VREF, V(SS)) (9.3.7).
+*        RDSON_HS 76 mohm; IHS limit about 4 A (ILIM = 3.5 A used).
+*        Maximum duty 98 % (low dropout mode): RDROP = 0.15 ohm.
+*   Efficiency: Figure 8 family, 3.3 V out at 12 V in about 88 %:
+*        ETA = 0.87 used.
+.subckt TPS62933 VIN EN SS SW FB GND PARAMS: VREF=0.8 ILIM=3.5 RDROP=0.15
++ ETA=0.87 GM=20 KI=2.5e5
+Ben int_enp GND V = 0.5*(1+tanh((V(EN,GND)-1.19)/0.01))
+Rend int_enp int_enpd 1k
+Cend int_enpd GND 1n
+Bip GND EN I = 0.7u + 1.4u*V(int_enpd)
+Ben2 int_en GND V = V(int_enp)*0.5*(1+tanh((V(VIN,GND)-3.6)/0.03))
+Bss GND SS I = V(int_en)*5.5u - (1-V(int_en))*V(SS,GND)*1e-3
+* SS clamp (the SS pin voltage stops above the reference; DC operating point)
+Bssc SS GND I = (V(SS,GND) > 1.2 ? (V(SS,GND)-1.2)*1e-3 : 0)
+Bref int_ref GND V = min(VREF, max(0, V(SS,GND)))
+* anti-windup: the integrator stops at its limits (ILIM, -0.5 A)
+Bierr int_err GND V = V(int_ref)-V(FB,GND)
+Gint GND int_i cur = V(int_en)*KI*V(int_err)*(V(int_err) > 0 ?
++ 0.5*(1-tanh((V(int_i)-ILIM)/0.01)) : 0.5*(1+tanh((V(int_i)+0.5)/0.01)))
+Cint int_i GND 1
+* lossy integrator: DC gain KI x 0.01 ohm = 2500 A/V (well-conditioned DC operating point)
+Rint int_i GND 0.01
+Bcl int_i GND I = (1-V(int_en))*V(int_i)*1e3 + (V(int_i) > ILIM ? (V(int_i)-ILIM)*100 : 0)
++ + (V(int_i) < -0.5 ? (V(int_i)+0.5)*100 : 0)
+Bisw int_isw GND V = V(int_en)*max(-0.5, min(min(ILIM, GM*(V(int_ref)-V(FB,GND)) + V(int_i)),
++ max(0, (V(VIN,GND)-V(SW,GND))/RDROP)))
+Bsw GND SW I = V(int_isw)
+Bin VIN GND I = max(0, V(SW,GND)*V(int_isw))/(ETA*max(V(VIN,GND), 1)) + 20u*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))
+Rdis SW GND 10meg
+.ends TPS62933
+
+* ---------------------------------------------------------------------------
+* TPS63070 buck-boost, 2-16 V in. TI SLVSC58B (March 2019):
+*   7.5: VFB 0.800 V (+-1 % in forced PWM). EN threshold 0.8 V rising,
+*        0.7 V falling. UVLO 1.85 V falling + 0.85 V hysteresis; start-up
+*        needs VIN >= 3.0 V while VOUT < 3 V: rising threshold 3.0 V used.
+*        Average input current limit 3.05 A min (3.6 typ); during soft
+*        start (VOUT below the PG threshold) about 1 A (8.4.4).
+*        Start-up delay 70 us. PG: 96 % rising / 92 % falling, open drain.
+*   IOUT 2 A for VIN >= 4.5 V and VOUT/VIN <= 1 (7.5).
+*   Efficiency: Figure 3/4 family about 90 % at 1 A: ETA = 0.88 used.
+* The output current limit follows the input current limit:
+*   IOUT <= ETA * IIN_LIM * VIN / VOUT.
+* L1, L2, VAUX, PS/SYNC, VSEL and FB2 are not modelled.
+.subckt TPS63070 VIN EN FB OUT PG GND PARAMS: VREF=0.8 IINLIM=3.05 IINSS=1.0
++ ETA=0.88 TAU=0.2m GM=20 KI=2.5e5
+Ren EN GND 10meg
+* EN comparator with 0.1 V hysteresis (memory through int_enh)
+Ben int_enr GND V = 0.5*(1+tanh((V(EN,GND)-0.8+0.1*V(int_enh))/0.005))
+Renh int_enr int_enh 1k
+Cenh int_enh GND 1n
+Ben2 int_en GND V = V(int_enh)*0.5*(1+tanh((V(VIN,GND)-3.0+1.15*V(int_on))/0.02))
+* int_on: 1 after start (falling UVLO 1.85 V)
+Ron int_en int_on 1k
+Con int_on GND 10n
+Rdl int_en int_dl 1k
+Cdl int_dl GND 70n
+Rss int_dl int_ss 1k
+Css int_ss GND {TAU/1k}
+Bref int_ref GND V = VREF*min(1, max(0, (V(int_ss)-0.2)/0.8))
+Bgoodr int_goodr GND V = 0.5*(1+tanh((V(FB,GND)-0.94*VREF)/0.01))*V(int_en)
+* PG comparator with a short delay (the current-limit change follows PG)
+Rgood int_goodr int_good 1k
+Cgood int_good GND 10n
+Bilim int_ilim GND V = ETA*(IINSS + (IINLIM-IINSS)*V(int_good))*max(V(VIN,GND),0.5)/max(V(OUT,GND),2.0)
+* anti-windup: the integrator stops at its limits (ILIM, -0.5 A)
+Bierr int_err GND V = V(int_ref)-V(FB,GND)
+Gint GND int_i cur = V(int_en)*KI*V(int_err)*(V(int_err) > 0 ?
++ 0.5*(1-tanh((V(int_i)-V(int_ilim))/0.01)) : 0.5*(1+tanh((V(int_i)+0.5)/0.01)))
+Cint int_i GND 1
+* lossy integrator: DC gain KI x 0.01 ohm = 2500 A/V (well-conditioned DC operating point)
+Rint int_i GND 0.01
+Bcl int_i GND I = (1-V(int_en))*V(int_i)*1e3 + (V(int_i) > V(int_ilim) ? (V(int_i)-V(int_ilim))*100 : 0)
++ + (V(int_i) < -0.5 ? (V(int_i)+0.5)*100 : 0)
+Biout int_iout GND V = V(int_en)*max(-0.5, min(V(int_ilim), GM*(V(int_ref)-V(FB,GND)) + V(int_i)))
+Bout GND OUT I = V(int_iout)
+Bin VIN GND I = max(0, V(OUT,GND)*V(int_iout))/(ETA*max(V(VIN,GND), 0.5)) + 60u*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))
+Bpg PG GND I = (1-V(int_good))*V(PG,GND)/100
+.ends TPS63070
+
+* ---------------------------------------------------------------------------
+* TPS2121 priority power mux. TI SLVSEA3F (August 2020):
+*   7.5: VREF 1.01/1.06/1.10 V rising on PR1, CP2, OV1, OV2.
+*        RON 56 mohm typ (TPS2121). Input UV about 2.7 V (2.8 V minimum
+*        operating input, 7.3): 2.6 V used.
+*   9.4 Tables 9-2/9-3 (TPS2121 modes):
+*     OVx >= VREF: INx is not valid.
+*     CP2 >= VREF (XCOMP): IN1 if PR1 > CP2, else IN2.
+*     CP2 < VREF and PR1 >= VREF: IN1. CP2 < VREF and PR1 < VREF: the higher
+*     input is used.
+*   9.3.1, Table 9-1: soft start slew SR (100 nF on SS: 780-880 V/s; the
+*     model uses the parameter SR, the SS pin is not modelled).
+*   Reverse current blocking: no current from OUT back to an input.
+*   ST: open drain, low when IN2 drives OUT.
+.subckt TPS2121 IN1 IN2 OUT PR1 CP2 OV1 OV2 ST GND PARAMS: RON=0.056 SR=800
++ ILIM=3.0
+Rp1 PR1 GND 100meg
+Rp2 CP2 GND 100meg
+Ro1 OV1 GND 100meg
+Ro2 OV2 GND 100meg
+Bv1 int_v1 GND V = 0.25*(1+tanh((V(IN1,GND)-2.6)/0.02))*(1-tanh((V(OV1,GND)-1.06)/0.005))
+Bv2 int_v2 GND V = 0.25*(1+tanh((V(IN2,GND)-2.6)/0.02))*(1-tanh((V(OV2,GND)-1.06)/0.005))
+Bxc int_xc GND V = 0.5*(1+tanh((V(CP2,GND)-1.06)/0.005))
+Bp1 int_p1 GND V = 0.5*(1+tanh((V(PR1,GND)-1.06)/0.005))
+Bhi int_hi GND V = 0.5*(1+tanh((V(IN1,GND)-V(IN2,GND))/0.01))
+Bk1 int_k1 GND V = 0.5*(1+tanh((V(PR1,GND)-V(CP2,GND))/0.005))
+* preference for IN1 when both are valid
+Bpre int_pre GND V = V(int_xc)*V(int_k1) + (1-V(int_xc))*(V(int_p1) + (1-V(int_p1))*V(int_hi))
+Bs1 int_s1 GND V = V(int_v1)*(V(int_pre) + (1-V(int_pre))*(1-V(int_v2)))
+Bs2 int_s2 GND V = V(int_v2)*(1-V(int_s1))
+* soft-start ramp: rises at SR while an input is valid, reset when none is
+Gr GND int_r cur = SR*max(V(int_v1), V(int_v2))
+Cr int_r GND 1
+Brc int_r GND I = (1-max(V(int_v1), V(int_v2)))*V(int_r)*1e3 + (V(int_r) > 25 ? (V(int_r)-25)*1e4 : 0)
+Bi1 IN1 OUT I = V(int_s1)*min(ILIM, max(0, min(V(IN1,GND), V(int_r)) - V(OUT,GND))/RON)
+Bi2 IN2 OUT I = V(int_s2)*min(ILIM, max(0, min(V(IN2,GND), V(int_r)) - V(OUT,GND))/RON)
+Bst ST GND I = V(int_s2)*V(ST,GND)/50
+Bq1 IN1 GND I = 200u*V(int_v1)
+Bq2 IN2 GND I = 200u*V(int_v2)
+.ends TPS2121
+
+* ---------------------------------------------------------------------------
+* TPS3808G33 supervisor. TI SBVS050N (August 2026):
+*   VIT 3.07 V (Table 4-1), accuracy 1.5 %. RESET open drain, low while
+*   SENSE < VIT or during the delay. Delay with a capacitor on CT:
+*   6.6: CT = 130 pF -> 1.25 ms, CT = 180 nF -> 1.03 s, so
+*   tD = CT * 1.23 V / ICT with ICT = 175 nA (+0.5 ms; not modelled).
+*   VDD 1.7-6.5 V; below 0.9 V the output state is undefined (low used).
+.subckt TPS3808 VDD SENSE RESET CT GND PARAMS: VIT=3.07 ICT=175n
+Bok int_ok GND V = 0.25*(1+tanh((V(SENSE,GND)-VIT)/0.003))*(1+tanh((V(VDD,GND)-1.5)/0.05))
+Bct GND CT I = V(int_ok)*ICT - (1-V(int_ok))*V(CT,GND)*1e-2
+* CT clamp: the pin stops above the release threshold (DC operating point)
+Bctc CT GND I = (V(CT,GND) > 1.5 ? (V(CT,GND)-1.5)*1e-3 : 0)
+Brel int_rel GND V = V(int_ok)*0.5*(1+tanh((V(CT,GND)-1.23)/0.01))
+Brst RESET GND I = (1-V(int_rel))*V(RESET,GND)/50
+Bq VDD GND I = 2.4u*0.5*(1+tanh((V(VDD,GND)-1.0)/0.05))
+.ends TPS3808
+
+* ---------------------------------------------------------------------------
+* NCP360 USB VBUS over-voltage switch. onsemi NCP360/D:
+*   Electrical characteristics: UVLO 3.0 V typ (falling), OVLO 5.43/5.675/5.9 V,
+*   dropout 105 mV typ at 500 mA (RON 0.21 ohm), start-up delay 4 ms typ
+*   (15 ms max), turn-off at OVLO 0.8 us typ. EN high = off (VIH 1.2 V).
+*   FLAG open drain, low above OVLO. Idd 24 uA.
+.subckt NCP360 IN EN FLAG OUT GND PARAMS: OVLO=5.675 RON=0.21 TON=4m
+Bok int_ok GND V = 0.125*(1+tanh((V(IN,GND)-3.0)/0.02))*(1-tanh((V(IN,GND)-OVLO)/0.01))
++ *(1-tanh((V(EN,GND)-0.8)/0.05))
+Rdl int_ok int_d 1k
+Cdl int_d GND {TON/1k/1.1}
+Bon int_on GND V = V(int_ok)*0.5*(1+tanh((V(int_d)-0.67)/0.02))
+Bsw IN OUT I = V(int_on)*max(0, V(IN,GND)-V(OUT,GND))/RON
+Bfl FLAG GND I = 0.5*(1+tanh((V(IN,GND)-OVLO)/0.01))*V(FLAG,GND)/100
+Bq IN GND I = 24u*0.5*(1+tanh((V(IN,GND)-1.0)/0.05))
+.ends NCP360
+
+* ---------------------------------------------------------------------------
+* AO3407A P-channel MOSFET, used as reverse-polarity switch.
+* Alpha & Omega AO3407A data sheet: VDS -30 V, VGS +-20 V,
+*   VGS(th) -1.0 to -2.4 V, RDS(on) 52 mohm max at VGS = -10 V,
+*   87 mohm max at VGS = -4.5 V. Body diode VSD 1 V at 1 A.
+* Channel conductance: smooth step at VSG = 2.4 V (worst-case threshold),
+* RDS(on) 0.087 ohm. The channel conducts in both directions.
+.subckt AO3407A G S D
+Bch D S I = 0.5*(1+tanh((V(S,G)-2.4)/0.1))*V(D,S)/0.087
+Dbody D S DBODY
+.model DBODY D(IS=1e-9 N=1.5 RS=0.05)
+Rgs G S 100meg
+.ends AO3407A
+
+* ---------------------------------------------------------------------------
+* BZT52C12 12 V Zener diode, SOD-123. Data sheet: VZ 11.4-12.7 V at 5 mA.
+.subckt BZT52C12 K A
+Dz A K DZ12
+.model DZ12 D(IS=1e-12 N=1.2 BV=12 IBV=5m RS=10)
+.ends BZT52C12

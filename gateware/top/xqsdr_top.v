@@ -5,20 +5,71 @@ module xqsdr_top (
     input  wire CLK_FPGA,
     input  wire CLK_TCXO_SQ,
     input  wire DBG_UART_RX,
+    input  wire FX3_FPGA_MODE,
+    input  wire FX3_FPGA_RESET_N,
+    input  wire GPIF_FLAGA,
+    input  wire GPIF_FLAGB,
+    input  wire GPIF_FLAGC,
+    input  wire GPIF_FLAGD,
     input  wire GPS_PPS,
     input  wire GPS_TX,
+    input  wire LO1_LD,
+    input  wire LO1_MUX,
+    input  wire LO2_LD,
+    input  wire LO2_MUX,
     input  wire PA_INTLK_IN,
     input  wire PA_RS485_RX,
+    input  wire PG_3V3_A,
+    input  wire PG_V5P6,
+    input  wire PWR_ST_DC,
     input  wire TEMP_ALERT_N,
+    input  wire USBC_INT_N,
     output wire DBG_UART_TX,
+    output wire EN_5V0_HF,
+    output wire EN_5V0_IF,
+    output wire EN_5V0_LNA,
+    output wire EN_5V0_TX,
     output wire FPGA_LED0,
     output wire FPGA_LED1,
     output wire FPGA_LED2,
+    output wire GPIF_A0,
+    output wire GPIF_A1,
+    output wire GPIF_PCLK,
+    output wire GPIF_PKTEND_N,
+    output wire GPIF_SLCS_N,
+    output wire GPIF_SLOE_N,
+    output wire GPIF_SLRD_N,
+    output wire GPIF_SLWR_N,
     output wire GPS_RX,
+    output wire LO1_CE,
+    output wire LO1_LE,
+    output wire LO1_RFEN,
+    output wire LO2_CE,
+    output wire LO2_LE,
+    output wire LO2_RFEN,
+    output wire LO_SPI_CLK,
+    output wire LO_SPI_DATA,
     output wire PA_INTLK_DRV,
     output wire PA_PTT_N,
     output wire PA_RS485_DE,
     output wire PA_RS485_TX,
+    output wire PWR_SYNC_V5P6,
+    inout  wire GPIF_DQ0,
+    inout  wire GPIF_DQ1,
+    inout  wire GPIF_DQ10,
+    inout  wire GPIF_DQ11,
+    inout  wire GPIF_DQ12,
+    inout  wire GPIF_DQ13,
+    inout  wire GPIF_DQ14,
+    inout  wire GPIF_DQ15,
+    inout  wire GPIF_DQ2,
+    inout  wire GPIF_DQ3,
+    inout  wire GPIF_DQ4,
+    inout  wire GPIF_DQ5,
+    inout  wire GPIF_DQ6,
+    inout  wire GPIF_DQ7,
+    inout  wire GPIF_DQ8,
+    inout  wire GPIF_DQ9,
     inout  wire GPS_RESET_N,
     inout  wire SPARE_IO0,
     inout  wire SPARE_IO1,
@@ -29,7 +80,9 @@ module xqsdr_top (
     inout  wire SPARE_IO6,
     inout  wire SPARE_IO7,
     inout  wire TEMP_SCL,
-    inout  wire TEMP_SDA
+    inout  wire TEMP_SDA,
+    inout  wire USBC_SCL,
+    inout  wire USBC_SDA
 );
     wire clk_main, pll_lock;
     // 160 MHz in, VCO 640 MHz, CLKOP 160 MHz.
@@ -44,63 +97,176 @@ module xqsdr_top (
     always @(posedge clk_main) lfsr <= {lfsr[30:0], lfsr[31] ^ lfsr[21] ^ lfsr[1] ^ lfsr[0]};
     reg [7:0] cnt0 = 8'd0;
     always @(posedge CLK_TCXO_SQ) cnt0 <= cnt0 + 8'd1;
-    reg [16:0] acc = 0;
-    always @(posedge clk_main) acc <= {acc[15:0], acc[16]} ^ {DBG_UART_RX, GPS_PPS, GPS_TX, PA_INTLK_IN, PA_RS485_RX, TEMP_ALERT_N, GPS_RESET_N, SPARE_IO0, SPARE_IO1, SPARE_IO2, SPARE_IO3, SPARE_IO4, SPARE_IO5, SPARE_IO6, SPARE_IO7, TEMP_SCL, TEMP_SDA};
+    reg [48:0] acc = 0;
+    always @(posedge clk_main) acc <= {acc[47:0], acc[48]} ^ {DBG_UART_RX, FX3_FPGA_MODE, FX3_FPGA_RESET_N, GPIF_FLAGA, GPIF_FLAGB, GPIF_FLAGC, GPIF_FLAGD, GPS_PPS, GPS_TX, LO1_LD, LO1_MUX, LO2_LD, LO2_MUX, PA_INTLK_IN, PA_RS485_RX, PG_3V3_A, PG_V5P6, PWR_ST_DC, TEMP_ALERT_N, USBC_INT_N, GPIF_DQ0, GPIF_DQ1, GPIF_DQ10, GPIF_DQ11, GPIF_DQ12, GPIF_DQ13, GPIF_DQ14, GPIF_DQ15, GPIF_DQ2, GPIF_DQ3, GPIF_DQ4, GPIF_DQ5, GPIF_DQ6, GPIF_DQ7, GPIF_DQ8, GPIF_DQ9, GPS_RESET_N, SPARE_IO0, SPARE_IO1, SPARE_IO2, SPARE_IO3, SPARE_IO4, SPARE_IO5, SPARE_IO6, SPARE_IO7, TEMP_SCL, TEMP_SDA, USBC_SCL, USBC_SDA};
     reg s0a = 1'b0, s0b = 1'b0;
     always @(posedge clk_main) begin s0a <= cnt0[7]; s0b <= s0a; end
     reg r_DBG_UART_TX = 1'b0;
     always @(posedge clk_main) r_DBG_UART_TX <= lfsr[0] ^ acc[0] ^ s0b;
     assign DBG_UART_TX = r_DBG_UART_TX;
+    reg r_EN_5V0_HF = 1'b0;
+    always @(posedge clk_main) r_EN_5V0_HF <= lfsr[1] ^ acc[1] ^ s0b;
+    assign EN_5V0_HF = r_EN_5V0_HF;
+    reg r_EN_5V0_IF = 1'b0;
+    always @(posedge clk_main) r_EN_5V0_IF <= lfsr[2] ^ acc[2] ^ s0b;
+    assign EN_5V0_IF = r_EN_5V0_IF;
+    reg r_EN_5V0_LNA = 1'b0;
+    always @(posedge clk_main) r_EN_5V0_LNA <= lfsr[3] ^ acc[3] ^ s0b;
+    assign EN_5V0_LNA = r_EN_5V0_LNA;
+    reg r_EN_5V0_TX = 1'b0;
+    always @(posedge clk_main) r_EN_5V0_TX <= lfsr[4] ^ acc[4] ^ s0b;
+    assign EN_5V0_TX = r_EN_5V0_TX;
     reg r_FPGA_LED0 = 1'b0;
-    always @(posedge clk_main) r_FPGA_LED0 <= lfsr[1] ^ acc[1] ^ s0b;
+    always @(posedge clk_main) r_FPGA_LED0 <= lfsr[5] ^ acc[5] ^ s0b;
     assign FPGA_LED0 = r_FPGA_LED0;
     reg r_FPGA_LED1 = 1'b0;
-    always @(posedge clk_main) r_FPGA_LED1 <= lfsr[2] ^ acc[2] ^ s0b;
+    always @(posedge clk_main) r_FPGA_LED1 <= lfsr[6] ^ acc[6] ^ s0b;
     assign FPGA_LED1 = r_FPGA_LED1;
     reg r_FPGA_LED2 = 1'b0;
-    always @(posedge clk_main) r_FPGA_LED2 <= lfsr[3] ^ acc[3] ^ s0b;
+    always @(posedge clk_main) r_FPGA_LED2 <= lfsr[7] ^ acc[7] ^ s0b;
     assign FPGA_LED2 = r_FPGA_LED2;
+    reg r_GPIF_A0 = 1'b0;
+    always @(posedge clk_main) r_GPIF_A0 <= lfsr[8] ^ acc[8] ^ s0b;
+    assign GPIF_A0 = r_GPIF_A0;
+    reg r_GPIF_A1 = 1'b0;
+    always @(posedge clk_main) r_GPIF_A1 <= lfsr[9] ^ acc[9] ^ s0b;
+    assign GPIF_A1 = r_GPIF_A1;
+    reg r_GPIF_PCLK = 1'b0;
+    always @(posedge clk_main) r_GPIF_PCLK <= lfsr[10] ^ acc[10] ^ s0b;
+    assign GPIF_PCLK = r_GPIF_PCLK;
+    reg r_GPIF_PKTEND_N = 1'b0;
+    always @(posedge clk_main) r_GPIF_PKTEND_N <= lfsr[11] ^ acc[11] ^ s0b;
+    assign GPIF_PKTEND_N = r_GPIF_PKTEND_N;
+    reg r_GPIF_SLCS_N = 1'b0;
+    always @(posedge clk_main) r_GPIF_SLCS_N <= lfsr[12] ^ acc[12] ^ s0b;
+    assign GPIF_SLCS_N = r_GPIF_SLCS_N;
+    reg r_GPIF_SLOE_N = 1'b0;
+    always @(posedge clk_main) r_GPIF_SLOE_N <= lfsr[13] ^ acc[13] ^ s0b;
+    assign GPIF_SLOE_N = r_GPIF_SLOE_N;
+    reg r_GPIF_SLRD_N = 1'b0;
+    always @(posedge clk_main) r_GPIF_SLRD_N <= lfsr[14] ^ acc[14] ^ s0b;
+    assign GPIF_SLRD_N = r_GPIF_SLRD_N;
+    reg r_GPIF_SLWR_N = 1'b0;
+    always @(posedge clk_main) r_GPIF_SLWR_N <= lfsr[15] ^ acc[15] ^ s0b;
+    assign GPIF_SLWR_N = r_GPIF_SLWR_N;
     reg r_GPS_RX = 1'b0;
-    always @(posedge clk_main) r_GPS_RX <= lfsr[4] ^ acc[4] ^ s0b;
+    always @(posedge clk_main) r_GPS_RX <= lfsr[16] ^ acc[16] ^ s0b;
     assign GPS_RX = r_GPS_RX;
+    reg r_LO1_CE = 1'b0;
+    always @(posedge clk_main) r_LO1_CE <= lfsr[17] ^ acc[17] ^ s0b;
+    assign LO1_CE = r_LO1_CE;
+    reg r_LO1_LE = 1'b0;
+    always @(posedge clk_main) r_LO1_LE <= lfsr[18] ^ acc[18] ^ s0b;
+    assign LO1_LE = r_LO1_LE;
+    reg r_LO1_RFEN = 1'b0;
+    always @(posedge clk_main) r_LO1_RFEN <= lfsr[19] ^ acc[19] ^ s0b;
+    assign LO1_RFEN = r_LO1_RFEN;
+    reg r_LO2_CE = 1'b0;
+    always @(posedge clk_main) r_LO2_CE <= lfsr[20] ^ acc[20] ^ s0b;
+    assign LO2_CE = r_LO2_CE;
+    reg r_LO2_LE = 1'b0;
+    always @(posedge clk_main) r_LO2_LE <= lfsr[21] ^ acc[21] ^ s0b;
+    assign LO2_LE = r_LO2_LE;
+    reg r_LO2_RFEN = 1'b0;
+    always @(posedge clk_main) r_LO2_RFEN <= lfsr[22] ^ acc[22] ^ s0b;
+    assign LO2_RFEN = r_LO2_RFEN;
+    reg r_LO_SPI_CLK = 1'b0;
+    always @(posedge clk_main) r_LO_SPI_CLK <= lfsr[23] ^ acc[23] ^ s0b;
+    assign LO_SPI_CLK = r_LO_SPI_CLK;
+    reg r_LO_SPI_DATA = 1'b0;
+    always @(posedge clk_main) r_LO_SPI_DATA <= lfsr[24] ^ acc[24] ^ s0b;
+    assign LO_SPI_DATA = r_LO_SPI_DATA;
     reg r_PA_INTLK_DRV = 1'b0;
-    always @(posedge clk_main) r_PA_INTLK_DRV <= lfsr[5] ^ acc[5] ^ s0b;
+    always @(posedge clk_main) r_PA_INTLK_DRV <= lfsr[25] ^ acc[25] ^ s0b;
     assign PA_INTLK_DRV = r_PA_INTLK_DRV;
     reg r_PA_PTT_N = 1'b0;
-    always @(posedge clk_main) r_PA_PTT_N <= lfsr[6] ^ acc[6] ^ s0b;
+    always @(posedge clk_main) r_PA_PTT_N <= lfsr[26] ^ acc[26] ^ s0b;
     assign PA_PTT_N = r_PA_PTT_N;
     reg r_PA_RS485_DE = 1'b0;
-    always @(posedge clk_main) r_PA_RS485_DE <= lfsr[7] ^ acc[7] ^ s0b;
+    always @(posedge clk_main) r_PA_RS485_DE <= lfsr[27] ^ acc[27] ^ s0b;
     assign PA_RS485_DE = r_PA_RS485_DE;
     reg r_PA_RS485_TX = 1'b0;
-    always @(posedge clk_main) r_PA_RS485_TX <= lfsr[8] ^ acc[8] ^ s0b;
+    always @(posedge clk_main) r_PA_RS485_TX <= lfsr[28] ^ acc[28] ^ s0b;
     assign PA_RS485_TX = r_PA_RS485_TX;
-    assign GPS_RESET_N = lfsr[5] ? 1'b0 : 1'bz;
+    reg r_PWR_SYNC_V5P6 = 1'b0;
+    always @(posedge clk_main) r_PWR_SYNC_V5P6 <= lfsr[29] ^ acc[29] ^ s0b;
+    assign PWR_SYNC_V5P6 = r_PWR_SYNC_V5P6;
+    reg t_GPIF_DQ0 = 1'b0, d_GPIF_DQ0 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ0 <= lfsr[7]; d_GPIF_DQ0 <= acc[3]; end
+    assign GPIF_DQ0 = t_GPIF_DQ0 ? d_GPIF_DQ0 : 1'bz;
+    reg t_GPIF_DQ1 = 1'b0, d_GPIF_DQ1 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ1 <= lfsr[8]; d_GPIF_DQ1 <= acc[4]; end
+    assign GPIF_DQ1 = t_GPIF_DQ1 ? d_GPIF_DQ1 : 1'bz;
+    reg t_GPIF_DQ10 = 1'b0, d_GPIF_DQ10 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ10 <= lfsr[9]; d_GPIF_DQ10 <= acc[5]; end
+    assign GPIF_DQ10 = t_GPIF_DQ10 ? d_GPIF_DQ10 : 1'bz;
+    reg t_GPIF_DQ11 = 1'b0, d_GPIF_DQ11 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ11 <= lfsr[10]; d_GPIF_DQ11 <= acc[6]; end
+    assign GPIF_DQ11 = t_GPIF_DQ11 ? d_GPIF_DQ11 : 1'bz;
+    reg t_GPIF_DQ12 = 1'b0, d_GPIF_DQ12 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ12 <= lfsr[11]; d_GPIF_DQ12 <= acc[7]; end
+    assign GPIF_DQ12 = t_GPIF_DQ12 ? d_GPIF_DQ12 : 1'bz;
+    reg t_GPIF_DQ13 = 1'b0, d_GPIF_DQ13 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ13 <= lfsr[12]; d_GPIF_DQ13 <= acc[8]; end
+    assign GPIF_DQ13 = t_GPIF_DQ13 ? d_GPIF_DQ13 : 1'bz;
+    reg t_GPIF_DQ14 = 1'b0, d_GPIF_DQ14 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ14 <= lfsr[13]; d_GPIF_DQ14 <= acc[9]; end
+    assign GPIF_DQ14 = t_GPIF_DQ14 ? d_GPIF_DQ14 : 1'bz;
+    reg t_GPIF_DQ15 = 1'b0, d_GPIF_DQ15 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ15 <= lfsr[14]; d_GPIF_DQ15 <= acc[10]; end
+    assign GPIF_DQ15 = t_GPIF_DQ15 ? d_GPIF_DQ15 : 1'bz;
+    reg t_GPIF_DQ2 = 1'b0, d_GPIF_DQ2 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ2 <= lfsr[15]; d_GPIF_DQ2 <= acc[11]; end
+    assign GPIF_DQ2 = t_GPIF_DQ2 ? d_GPIF_DQ2 : 1'bz;
+    reg t_GPIF_DQ3 = 1'b0, d_GPIF_DQ3 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ3 <= lfsr[16]; d_GPIF_DQ3 <= acc[12]; end
+    assign GPIF_DQ3 = t_GPIF_DQ3 ? d_GPIF_DQ3 : 1'bz;
+    reg t_GPIF_DQ4 = 1'b0, d_GPIF_DQ4 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ4 <= lfsr[17]; d_GPIF_DQ4 <= acc[13]; end
+    assign GPIF_DQ4 = t_GPIF_DQ4 ? d_GPIF_DQ4 : 1'bz;
+    reg t_GPIF_DQ5 = 1'b0, d_GPIF_DQ5 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ5 <= lfsr[18]; d_GPIF_DQ5 <= acc[14]; end
+    assign GPIF_DQ5 = t_GPIF_DQ5 ? d_GPIF_DQ5 : 1'bz;
+    reg t_GPIF_DQ6 = 1'b0, d_GPIF_DQ6 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ6 <= lfsr[19]; d_GPIF_DQ6 <= acc[15]; end
+    assign GPIF_DQ6 = t_GPIF_DQ6 ? d_GPIF_DQ6 : 1'bz;
+    reg t_GPIF_DQ7 = 1'b0, d_GPIF_DQ7 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ7 <= lfsr[20]; d_GPIF_DQ7 <= acc[16]; end
+    assign GPIF_DQ7 = t_GPIF_DQ7 ? d_GPIF_DQ7 : 1'bz;
+    reg t_GPIF_DQ8 = 1'b0, d_GPIF_DQ8 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ8 <= lfsr[21]; d_GPIF_DQ8 <= acc[17]; end
+    assign GPIF_DQ8 = t_GPIF_DQ8 ? d_GPIF_DQ8 : 1'bz;
+    reg t_GPIF_DQ9 = 1'b0, d_GPIF_DQ9 = 1'b0;
+    always @(posedge clk_main) begin t_GPIF_DQ9 <= lfsr[22]; d_GPIF_DQ9 <= acc[18]; end
+    assign GPIF_DQ9 = t_GPIF_DQ9 ? d_GPIF_DQ9 : 1'bz;
+    assign GPS_RESET_N = lfsr[21] ? 1'b0 : 1'bz;
     reg t_SPARE_IO0 = 1'b0, d_SPARE_IO0 = 1'b0;
-    always @(posedge clk_main) begin t_SPARE_IO0 <= lfsr[8]; d_SPARE_IO0 <= acc[4]; end
+    always @(posedge clk_main) begin t_SPARE_IO0 <= lfsr[24]; d_SPARE_IO0 <= acc[20]; end
     assign SPARE_IO0 = t_SPARE_IO0 ? d_SPARE_IO0 : 1'bz;
     reg t_SPARE_IO1 = 1'b0, d_SPARE_IO1 = 1'b0;
-    always @(posedge clk_main) begin t_SPARE_IO1 <= lfsr[9]; d_SPARE_IO1 <= acc[5]; end
+    always @(posedge clk_main) begin t_SPARE_IO1 <= lfsr[25]; d_SPARE_IO1 <= acc[21]; end
     assign SPARE_IO1 = t_SPARE_IO1 ? d_SPARE_IO1 : 1'bz;
     reg t_SPARE_IO2 = 1'b0, d_SPARE_IO2 = 1'b0;
-    always @(posedge clk_main) begin t_SPARE_IO2 <= lfsr[10]; d_SPARE_IO2 <= acc[6]; end
+    always @(posedge clk_main) begin t_SPARE_IO2 <= lfsr[26]; d_SPARE_IO2 <= acc[22]; end
     assign SPARE_IO2 = t_SPARE_IO2 ? d_SPARE_IO2 : 1'bz;
     reg t_SPARE_IO3 = 1'b0, d_SPARE_IO3 = 1'b0;
-    always @(posedge clk_main) begin t_SPARE_IO3 <= lfsr[11]; d_SPARE_IO3 <= acc[7]; end
+    always @(posedge clk_main) begin t_SPARE_IO3 <= lfsr[27]; d_SPARE_IO3 <= acc[23]; end
     assign SPARE_IO3 = t_SPARE_IO3 ? d_SPARE_IO3 : 1'bz;
     reg t_SPARE_IO4 = 1'b0, d_SPARE_IO4 = 1'b0;
-    always @(posedge clk_main) begin t_SPARE_IO4 <= lfsr[12]; d_SPARE_IO4 <= acc[8]; end
+    always @(posedge clk_main) begin t_SPARE_IO4 <= lfsr[28]; d_SPARE_IO4 <= acc[24]; end
     assign SPARE_IO4 = t_SPARE_IO4 ? d_SPARE_IO4 : 1'bz;
     reg t_SPARE_IO5 = 1'b0, d_SPARE_IO5 = 1'b0;
-    always @(posedge clk_main) begin t_SPARE_IO5 <= lfsr[13]; d_SPARE_IO5 <= acc[9]; end
+    always @(posedge clk_main) begin t_SPARE_IO5 <= lfsr[29]; d_SPARE_IO5 <= acc[25]; end
     assign SPARE_IO5 = t_SPARE_IO5 ? d_SPARE_IO5 : 1'bz;
     reg t_SPARE_IO6 = 1'b0, d_SPARE_IO6 = 1'b0;
-    always @(posedge clk_main) begin t_SPARE_IO6 <= lfsr[14]; d_SPARE_IO6 <= acc[10]; end
+    always @(posedge clk_main) begin t_SPARE_IO6 <= lfsr[30]; d_SPARE_IO6 <= acc[26]; end
     assign SPARE_IO6 = t_SPARE_IO6 ? d_SPARE_IO6 : 1'bz;
     reg t_SPARE_IO7 = 1'b0, d_SPARE_IO7 = 1'b0;
-    always @(posedge clk_main) begin t_SPARE_IO7 <= lfsr[15]; d_SPARE_IO7 <= acc[11]; end
+    always @(posedge clk_main) begin t_SPARE_IO7 <= lfsr[31]; d_SPARE_IO7 <= acc[27]; end
     assign SPARE_IO7 = t_SPARE_IO7 ? d_SPARE_IO7 : 1'bz;
-    assign TEMP_SCL = lfsr[14] ? 1'b0 : 1'bz;
-    assign TEMP_SDA = lfsr[15] ? 1'b0 : 1'bz;
+    assign TEMP_SCL = lfsr[30] ? 1'b0 : 1'bz;
+    assign TEMP_SDA = lfsr[31] ? 1'b0 : 1'bz;
+    assign USBC_SCL = lfsr[0] ? 1'b0 : 1'bz;
+    assign USBC_SDA = lfsr[1] ? 1'b0 : 1'bz;
 endmodule
 `default_nettype wire
