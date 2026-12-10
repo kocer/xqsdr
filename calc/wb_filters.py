@@ -61,7 +61,7 @@ Result (see wb_filters.json; DECISIONS.md 14 dual IF):
   Carlo worst case on part tolerance, IF window 140-155 MHz: 69 / 50 / 57
   dB; with the full window 125-155 MHz: 53 / 39 / 57 dB (1525-1635 MHz at
   its top edge). Rule for the software: in the 1525-1635 MHz band keep the
-  IF at 140-155 MHz. 100-200 MHz (VHF at the IF): 62-67 dB.
+  IF at 140-150 MHz (firmware/NOTES.md 3.2; 155 MHz was the band-pass edge). 100-200 MHz (VHF at the IF): 62-67 dB.
 - The pad capacitance and via inductance are layout values (same on every
   board): check them with an EM extraction before the order.
 """
@@ -135,8 +135,17 @@ LQW15AN80 = [
 ]
 # Murata LQW18AN_80 (0603): L nH, Q min (250 MHz), DCR, SRF min GHz, LCSC
 # code; G grade, JLC stock >= 200 on 2026-12-10.
+# 4.3 nH: LQW18AN4N3G80D (C7216857) has 3 parts in JLC stock (COST.md
+# section 5, blocks the order). Two stocked replacements were checked with
+# the Monte Carlo of this file (review round 3, 2026-12-10):
+#   LQW18AN4N3C00D (C113127, 0603, +-0.2 nH = +-4.7 %, Q min 35, SRF 6.0
+#     GHz min): image band MC worst case lc_1270 53.3 -> 47.0 dB, lc_1690
+#     56.6 -> 45.0 dB (the 4.3 nH are the image traps).
+#   LQW15AN4N3G80D (C412333, 0402, +-2 %, Q min 32, DCR 44 mohm, SRF 9.6 GHz
+#     min; already on the board, one code less): selected.
+# Optional fields 6-8: tolerance (fraction), MPN, size (footprint).
 LQW18AN80 = [
-    (4.3, 35, 0.036, 11.6, "C7216857"),
+    (4.3, 32, 0.044, 9.6, "C412333", 0.02, "LQW15AN4N3G80D", "0402"),
     (4.7, 25, 0.054, 10.4, "C162647"),
     (5.6, 38, 0.04, 6.65, "C909847"),
     (8.4, 38, 0.052, 4.75, "C6890567"),
@@ -190,8 +199,17 @@ class Ind:
     def lcsc(self, L):
         return self.row(L)[4]
 
+    def tol(self, L):
+        """Tolerance (fraction) of the stocked part: G grade +-2 % unless
+        the row gives another value."""
+        r = self.row(L)
+        return r[5] if len(r) > 5 else 0.02
+
     def mpn(self, L):
-        Ln = self.row(L)[0]
+        r = self.row(L)
+        if len(r) > 6:
+            return r[6]
+        Ln = r[0]
         if Ln < 10:
             code = f"{int(Ln)}N{int(round(10 * (Ln - int(Ln))))}"
         elif Ln < 100:
@@ -201,7 +219,9 @@ class Ind:
         fam = "LQW15AN" if self.name == "LQW15AN80" else "LQW18AN"
         return f"{fam}{code}G80D"
 
-    def size(self):
+    def size(self, L=None):
+        if L is not None and len(self.row(L)) > 7:
+            return self.row(L)[7]
         return "0402" if self.name == "LQW15AN80" else "0603"
 
     def z(self, L, w, qs=1.0):
@@ -248,6 +268,10 @@ class Ind1008:
     def size(self):
         return "1008"
 
+    def tol(self, L):
+        from parts import l_tol
+        return l_tol("LQW2UAS", L * 1e9)
+
 
 IND = {"LQW15AN80": Ind(LQW15AN80, "LQW15AN80"),
        "LQW18AN80": Ind(LQW18AN80, "LQW18AN80")}
@@ -282,7 +306,9 @@ GJM = {
     1.7: ("GJM1555C1H1R7WB01D", "C471379", 0.05e-12),
     1.8: ("GJM1555C1H1R8BB01D", "C76902", 0.1e-12),
     1.9: ("GJM1555C1H1R9WB01D", "C524559", 0.05e-12),
-    2.0: ("GJM1555C1H2R0WB01D", "C88885", 0.05e-12),
+    # 2.0 pF: the W grade (C88885) has 3 parts in JLC stock (COST.md
+    # section 5); B grade +-0.1 pF (C161316, 231,584 in stock, 2026-12-10).
+    2.0: ("GJM1555C1H2R0BB01D", "C161316", 0.1e-12),
     2.1: ("GJM1555C1H2R1WB01D", "C2220990", 0.05e-12),
     2.2: ("GJM1555C1H2R2BB01D", "C88886", 0.1e-12),
     2.3: ("GJM1555C1H2R3WB01D", "C2220993", 0.05e-12),
@@ -733,11 +759,13 @@ def mc_envs(lad, ind, n, seed=11, parasitics=False):
     rng = np.random.default_rng(seed)
     nl, nc = counts(lad)
     cs = [v for v, k in zip(values(lad), kinds(lad)) if k == "C"]
+    ls = [v for v, k in zip(values(lad), kinds(lad)) if k == "L"]
+    lt = np.array([ind.tol(v) if hasattr(ind, "tol") else 0.02 for v in ls])
     envs = [Env(ind)]
     for _ in range(n):
         envs.append(Env(ind,
                         qs=rng.uniform(0.8, 1.2, nl),
-                        dl=1 + rng.uniform(-0.02, 0.02, nl),
+                        dl=1 + rng.uniform(-1, 1, nl) * lt,
                         dc=np.array([rng.uniform(-1, 1) * c_abs_tol(c) for c in cs]),
                         pad=rng.uniform(0.03e-12, 0.12e-12) if parasitics else None,
                         via=rng.uniform(0.1e-9, 0.35e-9) if parasitics else None,
@@ -1080,10 +1108,16 @@ ADC_SNR = [(30.5e6, 74.1), (70e6, 73.6), (200e6, 71.5)]
 ADC_FS_DBM, ADC_NYQ, TJ = 10.0, 40e6, 0.35e-12
 # LTC5510 down-mixer (5510fa p.4, DC1984A 44 MHz IF): NF 10.8 / 10.9 / 11.6
 # dB at 140 / 456 / 900 MHz, 11.6 dB at 1575 MHz (p.3); conversion gain
-# 1.9 dB with the 4:1 output transformer; the 1:1 TCM1-83X+ output gives
-# about 1.9 dB less (201 ohm source into 50 ohm, sheet 06 docstring).
+# 1.9 dB with the 4:1 output transformer (DC1984A Figure 2, T2 =
+# TC4-1W-7ALN+). Review round 3 M2: the board had a 1:1 TCM1-83X+ at the
+# output (the 201 ohm output into 50 ohm, about 1.9 dB less, and the IF
+# filters saw about 200 ohm); sheet 06 now has the DC1984A TC4-1W-7ALN+
+# (VCC at the centre tap). MIX_G is the data sheet gain with that
+# transformer (its 0.43 dB at 140 MHz is inside the 1.9 dB); BALUN_IL is the
+# input balun TCM1-83X+ (the data sheet board has TC1-1-13M+ there; the
+# difference is not known, so its loss is counted again: conservative).
 MIX_NF = [(140e6, 10.8), (456e6, 10.9), (900e6, 11.6), (2600e6, 11.8)]
-MIX_G = 0.0
+MIX_G = 1.9
 BALUN_IL = 0.5          # TCM1-83X+ (each), data sheet 0.5-1 dB to 4 GHz
 PE_IL = [(100e6, 0.35), (1e9, 0.5), (3e9, 0.8)]     # PE42420 DOC-89737 Table 1
 INPUT_IL = 0.25         # 4310LC choke, 1 nF DC block, ESD, limiter
@@ -1126,7 +1160,73 @@ PSAT_OVER_P1DB = 2.0
 TQL_G = [(0.6e9, 23.2), (1.0e9, 21.2), (1.2e9, 20.7), (1.6e9, 20.4), (2.0e9, 20.8),
          (2.6e9, 22.6), (3.0e9, 22.9)]
 TQL_NF = 0.9
-HP_IL = 0.6            # 3rd-order 0.9 GHz high-pass in front of the TQL9092
+
+
+# Review round 3 M7: the LNA2 high-pass (sheet 06) is now a 5th-order
+# 330 MHz Butterworth (15 pF / 15 nH / 5.1 pF / 15 nH / 15 pF, GJM1555 and
+# LQW15AN), so LNA2 also runs at 430-440 MHz. Insertion loss with the part
+# models of this file (Env, LQW15AN80, Monte Carlo with parasitics): 0.50
+# dB at 435 MHz (MC 0.43-0.59), 0.10 dB at 1.24-2.48 GHz; rejection 35 dB at
+# 145 MHz, 52 dB at 100 MHz (the 0.9 GHz 3rd-order filter: 0.6 dB at 1.24
+# GHz, 48 / 57 dB). HP_IL: (f, dB).
+HP_IL = [(430e6, 0.53), (440e6, 0.48), (1.24e9, 0.10), (2.5e9, 0.10)]
+LNA2_MIN = 400e6       # LNA2 (TQL9092) is used for the arms at and above 430 MHz
+# TQL9092 below its 0.6 GHz data (ESTIMATE): S21 23.21 / 22.61 / 22.07 dB at
+# 0.6 / 0.7 / 0.8 GHz (Rev E table) extrapolated with the same slope in log f
+# gives 24.5 dB at 435 MHz. NF: no data below 1.7 GHz (noise parameters) and
+# S11 is -11.8 dB at 0.6 GHz: 1.2 dB is used at 435 MHz (0.9 dB above 0.9 GHz).
+# The data sheet says "unconditionally stable" and "can operate down to
+# 600 MHz": 435 MHz is outside the characterised range (bring-up check,
+# BRINGUP.md).
+TQL_G = [(0.435e9, 24.5)] + TQL_G
+TQL_NF_TAB = [(0.435e9, 1.2), (0.9e9, 0.9), (3.0e9, 0.9)]
+
+# IF amplifier (review round 3 M1): PHA-13LN+ (Mini-Circuits REV. A,
+# Vd 5 V) in front of the IF band-pass filters (mixer - TC4-1W-7ALN+ -
+# PHA-13LN+ - PE42420 - IF BPF - PE42420 - IF_RX_AMP). Gain 24.0 / 22.8 dB
+# at 20 / 250 MHz, NF 1.2 / 0.9 dB, P1dB +23.0 / +24.4 dBm, OIP3 +40.2 dBm
+# (20-250 MHz). Full scale at IF_RX_AMP is +10.0 dBm; the amplifier output
+# is then +10 dBm plus the filter and switch loss: +12.4 dBm (IF 60) /
+# +14.5 dBm (IF 140), 8.5-11.6 dB below P1dB; IM3 of two tones at -6 dBFS
+# each: about -63 to -68 dBc.
+# PGA-103+ (the former IF amplifier) would give P1dB +20 dBm (5.5 dB
+# above) and about -56 dBc.
+IFA_G = [(20e6, 24.0), (250e6, 22.8), (500e6, 22.4), (1000e6, 20.1)]
+IFA_NF = [(20e6, 1.2), (250e6, 0.9), (500e6, 1.0), (1000e6, 1.2)]
+IFA_P1DB = [(20e6, 23.0), (250e6, 24.4)]
+# Noise folding (review round 3 M1). The AD9251 samples at 80 MSPS: noise
+# at every frequency up to its input bandwidth folds into the 0-40 MHz
+# output band. AD9251 Rev. B Table 2: full power bandwidth 650 MHz
+# (modelled as one pole; the ADT1-1WT+ and the 33 ohm / input capacitance
+# roll off near the same frequency). FOLD_FMAX: upper limit of the sum.
+ADC_FPBW, FOLD_FMAX = 650e6, 2.0e9
+
+
+def _if_filter_s21(designs, if_mhz, f):
+    """|S21| (dB) of the IF band-pass of the selected IF path."""
+    if if_mhz == 140:
+        d = designs["if_rx_bpf140"]
+        return db(sparams([tuple(a) for a in d["lad"]], f, Env(IND[d["ind"]]))[0])
+    from ladder import s21_s11
+    from parts import FAMILIES, Cap
+    d = json.load(open(os.path.join(HERE, "filters_final.json")))["main_board"]["if_rx_bpf"]
+    lad = [tuple(a) for a in d["ladder"]]
+    return s21_s11(lad, f, lm=FAMILIES[d["inductor_family"]],
+                   cm=Cap(qc=500.0, esl=0.5e-9))[0]          # dB already
+
+
+def folded_noise(f_if, n_in, g_amp, h_post):
+    """Noise power (W) that folds into the wanted 40 MHz output band from all
+    other Nyquist zones up to FOLD_FMAX. n_in(f): noise density (W/Hz) at the
+    amplifier input including its own noise; g_amp(f), h_post(f): gain of
+    the amplifier and of the stages after it (dB)."""
+    zone = int(f_if // ADC_NYQ)
+    f = np.linspace(1e6, FOLD_FMAX, 4000)
+    df = f[1] - f[0]
+    out = f // ADC_NYQ != zone
+    h_adc = 1 / (1 + (f / ADC_FPBW) ** 2)
+    dens = n_in(f) * 10 ** ((g_amp(f) + h_post(f)) / 10) * h_adc
+    return float(np.sum(dens[out]) * df)
 
 
 def tql_g(f):
@@ -1138,11 +1238,15 @@ def interp_db(tab, f):
     return float(np.interp(math.log(f), xs, [b for _, b in tab]))
 
 
-def adc_nf(f_if, gain_db):
+def adc_nf(f_if, gain_db, p_fold=0.0):
+    """Input-referred noise of the ADC (and of the folded noise p_fold, W,
+    at IF_RX_AMP) as a noise factor part."""
     snr_adc = interp_db(ADC_SNR, f_if)
     snr_j = -20 * math.log10(2 * math.pi * f_if * TJ)
     snr = -10 * math.log10(10 ** (-snr_adc / 10) + 10 ** (-snr_j / 10))
     nsd = ADC_FS_DBM - snr - 10 * math.log10(ADC_NYQ)       # dBm/Hz at IF_RX_AMP
+    nsd_w = 10 ** (nsd / 10) * 1e-3 + p_fold / ADC_NYQ
+    nsd = 10 * math.log10(nsd_w / 1e-3)
     return nsd + 174 - gain_db, snr                           # input-referred NF part
 
 
@@ -1163,32 +1267,69 @@ def if_bpf_il(designs, if_mhz):
     return d["report"]["pass"][0]["IL_nom_dB"] if "pass" in d["report"] else 3.0
 
 
-def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None):
+KT0 = 1.380649e-23 * 290.0
+
+
+def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None, old_if=False,
+               lna1=True):
+    """Gain and noise figure from RF_WB_RX_IN to IF_RX_AMP and with the ADC.
+    old_if=True: the IF order before review round 3 (1:1 output balun, IF
+    band-pass, then PGA-103+ with no filter after it, PE42420 before the
+    filter) for the before/after comparison."""
     f_if = IF1 if if_mhz == 140 else IF0
     m, l = bank_path(arms, sw, port, np.array([f]), designs)
     bank = arm_il if arm_il is not None else float(-db(m + l)[0])
     pe = interp_db(PE_IL, f)
     pe_if = interp_db(PE_IL, f_if)
-    # Follow-up 1: LNA2 (TQL9092, GHz bands only) sits in front of the
-    # sub-band switch behind a 0.9 GHz high-pass; bypassed below 1 GHz.
-    st = [(-INPUT_IL, INPUT_IL), (-pe, pe),
-          (float(pga([f])[0]), interp_db([(a * 1e9, b) for a, b in PGA_NF], f)),
-          (-pe, pe)]
+    # Follow-up 1: LNA2 (TQL9092) sits in front of the sub-band switch
+    # behind the high-pass; bypassed for 135-148 MHz.
+    st = [(-INPUT_IL, INPUT_IL), (-pe, pe)]
+    if lna1:
+        st += [(float(pga([f])[0]), interp_db([(a * 1e9, b) for a, b in PGA_NF], f))]
+    st += [(-pe, pe)]
     if lna2:
-        st += [(-HP_IL, HP_IL), (tql_g(f), TQL_NF)]
-    st += [(-pe, pe), (-bank, bank), (-LIM_IL, LIM_IL), (-MIX_PAD, MIX_PAD)]
-    st += [(-BALUN_IL, BALUN_IL), (MIX_G, interp_db(MIX_NF, f)), (-BALUN_IL, BALUN_IL),
-           (-pe_if, pe_if)]
+        hp = interp_db(HP_IL, f) if not old_if else 0.6
+        g2 = tql_g(f) if not old_if or f > 1e9 else 0.0
+        st += [(-hp, hp), (g2, interp_db(TQL_NF_TAB, f))]
+    st += [(-pe, pe)]
+    if not old_if:
+        st += [(-pe, pe)]          # loop-back select PE42420 (review round 3 M5)
+    st += [(-bank, bank), (-LIM_IL, LIM_IL), (-MIX_PAD, MIX_PAD)]
     ifl = if_bpf_il(designs, if_mhz)
-    st += [(-ifl, ifl), (-pe_if, pe_if),
-           (float(pga([f_if])[0]), 0.5)]
+    if old_if:
+        st += [(-BALUN_IL, BALUN_IL), (0.0, interp_db(MIX_NF, f)), (-BALUN_IL, BALUN_IL),
+               (-pe_if, pe_if), (-ifl, ifl), (-pe_if, pe_if)]
+        g_pre, nf_pre = cascade(st)
+        ga = lambda x: pga(x)
+        st += [(float(pga([f_if])[0]), 0.5)]
+        n_in = lambda x: KT0 * 10 ** (0.05 + 0 * x)               # PGA-103+ NF 0.5 dB
+        h_post = lambda x: 0.0 * x
+    else:
+        st += [(-BALUN_IL, BALUN_IL), (MIX_G, interp_db(MIX_NF, f))]
+        g_pre, nf_pre = cascade(st)
+        ga = lambda x: np.interp(np.log(np.maximum(x, 20e6)),
+                                 [math.log(a) for a, _ in IFA_G], [b for _, b in IFA_G])
+        st += [(interp_db(IFA_G, f_if), interp_db(IFA_NF, f_if)),
+               (-pe_if, pe_if), (-ifl, ifl), (-pe_if, pe_if)]
+        # noise at the amplifier input: the mixer output noise (flat over
+        # the TC4-1W-7ALN+ band) plus the amplifier noise
+        fa = 10 ** (interp_db(IFA_NF, f_if) / 10)
+        npre = 10 ** ((g_pre + nf_pre) / 10)
+        n_in = lambda x: KT0 * (npre + fa - 1) + 0 * x
+        h_post = lambda x: _if_filter_s21(designs, if_mhz, x) - 2 * pe_if
     g, nf_fe = cascade(st)
+    p_fold = folded_noise(f_if, n_in, ga, h_post)
     nf_adc, snr = adc_nf(f_if, g)
-    F = 10 ** (nf_fe / 10) + 10 ** (nf_adc / 10)
+    nf_adc_f, _ = adc_nf(f_if, g, p_fold)
+    F = 10 ** (nf_fe / 10) + 10 ** (nf_adc_f / 10)
+    amp_out = ADC_FS_DBM + (0 if old_if else 2 * pe_if + ifl)
     return {"f_MHz": round(f / M, 1), "if_MHz": if_mhz, "gain_dB": round(g, 1),
             "nf_frontend_dB": round(nf_fe, 2), "nf_total_dB": round(10 * math.log10(F), 2),
+            "nf_no_fold_dB": round(10 * math.log10(10 ** (nf_fe / 10) + 10 ** (nf_adc / 10)), 2),
+            "fold_dBm_in_40MHz": round(10 * math.log10(max(p_fold, 1e-30) / 1e-3), 1),
             "adc_snr_dBFS": round(snr, 1), "bank_il_dB": round(bank, 2),
-            "adc_clip_input_dBm": round(ADC_FS_DBM - g, 1)}
+            "adc_clip_input_dBm": round(ADC_FS_DBM - g, 1),
+            "ifamp_out_at_fs_dBm": round(amp_out, 1), "lna2": bool(lna2)}
 
 
 def mixer_in_max(arms, sw, port, designs, f, lna2, pad=None, lim=True):
@@ -1250,7 +1391,13 @@ BB_VPP = 0.96            # 19.2 mA full scale into 50 || (100/2) per leg
 SYS_SB_UNCAL = -35.0     # I/Q path mismatch: 1 % resistors, LPF parts, relay
 SYS_LO_UNCAL = -40.0     # DC offset from 1 % bias resistor mismatch
 CAL_SB, CAL_LO = -45.0, -50.0   # DECISIONS.md 14 (calibrated, worst case)
-PRE_PAD = 6.0            # pi pad after the TX pre-driver (sheet 07)
+# Pi pad after the TX pre-driver (sheet 07): 3 dB (300 / 18 / 300 ohm, review
+# round 3 m6; it was 6 dB, 150 / 36 / 150 ohm).
+PRE_PAD = 3.05
+# Review round 3 M4: a PE42420 pair after the PHA-1+ selects the 2 m
+# harmonic LPF (mixer mode) or a through line (IQ modes): two PE42420
+# losses between the driver and RF_WB_TX_OUT.
+OUT_SW = 2
 
 
 def adl(f):
@@ -1286,10 +1433,11 @@ def tx_iq(arms, sw, port, designs, offsets=(0, 10e6, 20e6, 30e6, 40e6, 50e6)):
             worst_lo_u, worst_lo_c = max(worst_lo_u, lo_u), max(worst_lo_c, lo_c)
             g = interp_db(PHA_G, f)
             pe = interp_db(PE_IL, f)
-            # LPF 0.3 dB, pre-driver PGA-103+ with 6 dB pad, PE42420, bank, PHA-1+
+            # LPF 0.3 dB, pre-driver PGA-103+ with 3 dB pad, PE42420, bank, PHA-1+,
+            # output PE42420 pair (M4)
             pre = (float(pga([f])[0]) - PRE_PAD - 2 * pe if arms[port].get("pre", True)
                    else -2 * pe)                      # bypass: two PE42420
-            lvl.append(pout - 0.3 + pre - pe + ref + g)
+            lvl.append(pout - 0.3 + pre - pe + ref + g - OUT_SW * pe)
         rows.append({"f_bb_MHz": fbb / M, "sideband_uncal_dBc": round(worst_sb_u, 1),
                      "sideband_cal_dBc": round(worst_sb_c, 1),
                      "lo_uncal_dBc": round(worst_lo_u, 1), "lo_cal_dBc": round(worst_lo_c, 1),
@@ -1466,7 +1614,7 @@ def cascade_only():
         if not a["band"]:
             continue
         lo, hi = a["band"]
-        lna2 = lo > 1e9
+        lna2 = lo > LNA2_MIN
         ent = res["rx_bank"][port]
         ifm = ent.get("if_MHz", a.get("if_mhz", 60))
         ent["cascade"] = [rx_cascade(ARMS_RX, sw, port, designs, ff, lna2, ifm)
@@ -1477,12 +1625,25 @@ def cascade_only():
         nopad = mixer_in_max(ARMS_RX, sw, port, designs, ent["mix_in_max"]["f_MHz"] * M,
                              lna2, pad=0.0, lim=False)
         c = ent["cascade"][1]
-        print(f"rx {port} {lo/M:.0f}-{hi/M:.0f}: NF {c['nf_total_dB']} dB (front end "
+        o = rx_cascade(ARMS_RX, sw, port, designs, 0.5 * (lo + hi), lo > 1e9, ifm, old_if=True)
+        ent["cascade_before_review3"] = o
+        print(f"rx {port} before review 3: NF {o['nf_total_dB']} dB (no folding "
+              f"{o['nf_no_fold_dB']}), gain {o['gain_dB']} dB")
+        print(f"rx {port} {lo/M:.0f}-{hi/M:.0f}: NF {c['nf_total_dB']} dB (no folding "
+              f"{c['nf_no_fold_dB']}; front end "
               f"{c['nf_frontend_dB']}), gain {c['gain_dB']} dB, ADC clip "
               f"{c['adc_clip_input_dBm']} dBm; mixer input max "
               f"{ent['mix_in_max']['mix_in_max_dBm']:+.1f} dBm with limiter and pad "
               f"({nopad['mix_in_max_dBm']:+.1f} dBm without) at "
               f"{ent['mix_in_max']['f_MHz']} MHz")
+        if lna2 and lo < 1e9:                 # 430-440 MHz: the three LNA settings
+            ent["lna_modes"] = {}
+            for tag, l1, l2 in (("lna1+lna2", True, True), ("lna2 only", False, True),
+                                ("lna1 only", True, False)):
+                r = rx_cascade(ARMS_RX, sw, port, designs, 0.5 * (lo + hi), l2, ifm, lna1=l1)
+                ent["lna_modes"][tag] = r
+                print(f"    {tag}: NF {r['nf_total_dB']} dB, gain {r['gain_dB']} dB, "
+                      f"ADC clip {r['adc_clip_input_dBm']} dBm")
         v = ent["mix_in_max"]["mix_in_max_dBm"]
         worst = v if worst is None else max(worst, v)
     json.dump(res, open(path, "w"), indent=1, default=float)
@@ -1535,7 +1696,7 @@ def main():
                 m, l = bank_path(arms, sw, port, fs, designs)
                 ent["bank_il_dB"] = (round(float(-db(m + l).max()), 2),
                                      round(float(-db(m + l).min()), 2))
-                n_lna = (2 if lo > 1e9 else 1) if lna2_ghz else 0
+                n_lna = (2 if lo > LNA2_MIN else 1) if lna2_ghz else 0
                 if bank == "tx_bank" and a.get("src") == "iq":
                     ent["tx_iq"] = tx_iq(arms, sw, port, designs)
                     best = min(ent["tx_iq"], key=lambda r: max(r["sideband_cal_dBc"],
@@ -1557,7 +1718,7 @@ def main():
                           f" (LO {r['lo_rej_worst_dB']})"
                           for r in ent["image"]))
                 if bank == "rx_bank":
-                    lna2 = lo > 1e9
+                    lna2 = lo > LNA2_MIN
                     ent["cascade"] = [rx_cascade(arms, sw, port, designs, ff, lna2, ifm)
                                       for ff in (lo, 0.5 * (lo + hi), hi)]
                     ent["mix_in_max"] = max(

@@ -67,6 +67,21 @@ Band-pass bank (calc/filters_final.json, read here):
   are first in the cascade (fewest relays before them). The 6 m filter
   is last (its stop band is below 30 MHz, where the coupling is small).
   bench_hf_rx.py includes these capacitances.
+  Alias stop band of bpf_17_10m (review round 3, M3): the ADC samples at
+  80 MSPS, so 50.3-62 MHz folds onto 18-29.7 MHz (80 MHz - f). The
+  anti-alias LPF aaf_54m passes up to 54 MHz and stops only from 80 MHz,
+  so the band-pass filter alone must stop 50-62 MHz: >= 55 dB (mask in
+  calc/hf_filters.py; the first design gave only 20.5 dB at 50.3 MHz).
+  98-110 MHz also folds onto the band; there the AAF adds >= 50 dB.
+  OPEN: at board level bench_hf_rx.py gives only 39-40 dB at 50-62 MHz:
+  the pole-to-pole coupling of the selected G6K (filter input on pole 1,
+  output on pole 2; model 0.16 pF, an estimate) bypasses the filter
+  (59-85 dB with that coupling at 0). Measure it; the fix is a separate
+  input and output relay for this band (as K307/K308 for the preamp).
+  Bypass (all relays released) is for 0-40 MHz only (first Nyquist
+  zone): without a band-pass filter, 40-54 MHz passes the AAF and folds
+  onto 26-40 MHz. Above 40 MHz only the 6 m filter (50-54 MHz) is a
+  valid path; 40-50 MHz is not a receive range of this front end.
 
 Step attenuator PE4312C-Z (pSemi DOC-81482-5), serial mode:
   - P/S = 1 (3V3_A). The six parallel pins set the power-up state in

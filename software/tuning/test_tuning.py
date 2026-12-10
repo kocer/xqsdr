@@ -69,7 +69,7 @@ def s21(bank, arm, f):
 def rx_image_rej(arm, f, fi):
     """Image rejection as calc/wb_filters.py image_table: bank response
     difference plus the PGA-103+ gain slope (2 LNAs above 1 GHz)."""
-    n_lna = 2 if T.RX_ARMS[arm][0] > 1e9 else 1
+    n_lna = 2 if T.RX_ARMS[arm][0] > 400e6 else 1      # LNA2 from 430 MHz (wb_filters.py LNA2_MIN)
     return s21("rx", arm, f) - s21("rx", arm, fi) + (pga(f) - pga(fi)) * n_lna
 
 

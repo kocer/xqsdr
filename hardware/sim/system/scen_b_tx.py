@@ -91,6 +91,10 @@ def tx_run(band, ns, dbfs, ncyc=25, ant="Rant PB_PA_ANT PB_PA_ANT_SH 50", tag=""
               f"meas tran refl_det_max max v(pb_pa_refl_det) from=0 to={T}",
               f"meas tran clamp_sns_max max v(pb_pa_clamp_sns) from=0 to={T}",
               f"meas tran id_end avg idsum from={t0} to={T}"]
+    if trip:
+        L += S.wr(os.path.join(S.OUT, name + ".dat"),
+                  ["v(pb_pa_clamp)", "v(pb_pa_clamp_sns)", "v(pb_pa_fault)", "v(pb_pa_bias_en)",
+                   "v(pb_int_dm1)", "v(pb_pa_refl_det)", "v(pb_pa_g_1)"])
     L += fourier_meas(f, ["vo", "v(rf_hf_tx_out)", "v(pb_rf_hf_tx_out)", "vb",
                           "v(rf_hf_rx_in)", "v(rf_paif_cpl_j)", "v(rf_hf_bpf_out)"])
     L += [".endc"]
@@ -263,6 +267,15 @@ def main_ant(bands):
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "tx"
+    if cmd == "fs50":       # 0 dBFS into 50 ohm, 150 / 300 periods, with waveforms
+        for band in sys.argv[2:] or list(F):
+            ns = os.path.join(S.OUT, f"settle_{band.replace('-', '')}.nodeset")
+            x = tx_run(band, ns, 0.0, ncyc=150 if band == "30-20m" else 300, tag="fs50",
+                       nper=100, trip=True)
+            print(band, {k: x.get(k) for k in ("pout_w", "vds_max_all", "vclamp", "clamp_sns_max",
+                                               "t_fault", "t_biasoff", "id_end", "runtime_s",
+                                               "errors")}, flush=True)
+        sys.exit(0)
     bands = sys.argv[2:] or list(F)
     ok = main_tx(bands) if cmd == "tx" else main_ant(bands)
     sys.exit(0 if ok else 1)

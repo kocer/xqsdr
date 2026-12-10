@@ -11,33 +11,32 @@ Two sources (DECISIONS.md 14), selected by a PE42420 (WBTX_MOD_SEL):
     dac_lpf_54m per leg, 100 ohm across the modulator inputs.
   - 144-146 MHz: LTC5510 mixer from IF_TX.
 Then RF_WB_TX_SB_IN - SKY13418 - sub-band arms - SKY13418 - PHA-1+ -
-RF_WB_TX_OUT. Levels, sideband and LO suppression: calc/wb_filters.py
-(tx_iq) and sim/bench_wb_tx.py.
+PE42420 pair (through, or the 2 m harmonic low-pass in the mixer mode;
+review round 3 M4) - pi-pad position - RF_WB_TX_OUT (SMA, about +10 dBm;
+2.2 kohm loop-back tap to sheet 06, review round 3 M5). Levels, sideband
+and LO suppression: calc/wb_filters.py (tx_iq) and sim/bench_wb_tx.py.
 
-Previous description (mixer path):
-Sheet 07: wideband transmit converter.
-
-Signal path (CONNECTIONS.md section 5):
-  IF_TX (50-70 MHz from sheet 05) - pi-pad position - TCM1-83X+ - LTC5510
-  (LO from RF_LO2) - TCM1-83X+ - RF_WB_TX_MIX - RF_WB_TX_SB_IN - SKY13418
-  - 8 arms - SKY13418 - RF_WB_TX_SB_OUT - PHA-1+ - pi-pad position
-  - RF_WB_TX_OUT (SMA, about +10 dBm)
+Mixer path (144-146 MHz), CONNECTIONS.md section 5:
+  IF_TX (50-70 MHz from sheet 05, U.FL test port position) - pi-pad
+  position - TCM1-83X+ - LTC5510 (LO from RF_LO2) - TC4-1W-7ALN+ 4:1
+  (review round 3 M2) - RF_WB_TX_MIX - PE42420 - RF_WB_TX_SB_IN.
 
 Arms (calc/wb_filters.py ARMS_TX): RF1 B40 SAW RSFP2312E (2300-2400 MHz,
 QO-100 uplink 2400.0-2400.5 MHz at its upper edge: use the high-side LO),
 RF2 WLAN SAW KH-SAWF244A (2401-2483 MHz), RF5 lc_1270, RF7 lc_435,
 RF8 lc_145 (same designs as the RX bank), RF3, RF4, RF6 spare (pads only).
 
-Level plan (LTC5510 5510fa: conversion gain about 1.5 dB with a 4:1 output
-transformer; the 1:1 balun here gives about 1.9 dB less into 50 ohm):
-  IF_TX P_if -> mixer out about P_if - 0.5 dB -> switch + SAW + switch
-  3.5 dB (2.4 GHz) -> PHA-1+ 12.8 dB (2.4 GHz) / 17 dB (145 MHz).
-  +10 dBm at 2.4 GHz needs P_if = about +1 dBm; at 145 MHz about -4 dBm.
-  Sheet 05 delivers +1.8 / +1.1 / +0.3 dBm at 50 / 60 / 70 MHz
-  (CONNECTIONS.md): enough for +10 dBm at 2.4 GHz with IF <= 60 MHz; the
-  VHF/UHF bands need about 5 dB of digital back-off.
-  LTC5510 input P1dB +11 dBm, so 0 dBm IF gives about 50 dBc IM3.
-  PHA-1+ P1dB +22 dBm (Mini-Circuits REV. F).
+Level plan, mixer path (review round 3 m9: the former text used the 1:1
+balun and the mixer for 2.4 GHz, which now goes through the ADL5375):
+  LTC5510 up-mixer conversion gain about +1.5 dB with the 4:1 output
+  transformer (5510fa, DC1984A). IF_TX P_if -> mixer +1.5 dB -> PE42420
+  0.4 dB -> switch + lc_145 + switch 3.4-3.6 dB -> PHA-1+ 17 dB -> output
+  PE42420 pair + 2 m low-pass about 1.4 dB: about P_if + 13 dB. +10 dBm at
+  145 MHz needs P_if about -3 dBm; sheet 05 delivers +1.8 / +1.1 / +0.3 dBm
+  at 50 / 60 / 70 MHz (CONNECTIONS.md): about 4 dB of digital back-off.
+  LTC5510 input P1dB +11 dBm. PHA-1+ P1dB +22 dBm (Mini-Circuits REV. F).
+IQ path levels: calc/wb_filters.py tx_iq (+10.9 to +19.3 dBm at full scale
+  in the IQ bands, 9.7 dBm at 430-440 MHz with the pre-driver bypassed).
 
 Sources and values:
   - LTC5510 (5510fa) up-mixer, DC1984A Figure 2 "70 MHz input" column:
@@ -49,12 +48,12 @@ Sources and values:
     wb_common.mix_soft_start; 5510fa p.23: ramp > 1 ms, <= 20 V/ms) to
     WBTX_MIX_VCC. EN to WBTX_MIX_VCC through 10 kohm (CONNECTIONS.md
     3.2): the LDO enable turns the mixer on and off, the FPGA never drives
-    the mixer EN, and EN is never above the VCC pins. Outputs:
-    220 nH LQW18AN chokes to WBTX_MIX_VCC (32 mA
-    each; 200 ohm at 144 MHz, SRF 1.33 GHz, capacitive and high impedance
-    up to 2.5 GHz), DC blocks to the TCM1-83X+ (30 mA DC limit).
-  - PHA-1+ (REV. F): bias through 68 nH + 600 ohm bead from 5V0_TX, 1 nF
-    DC blocks. No series bias resistor (CONNECTIONS.md 3.2).
+    the mixer EN, and EN is never above the VCC pins. Outputs: TC4-1W-7ALN+
+    secondary (VCC through the centre tap, 64 mA of 150 mA, 10 nF there);
+    the primary (DC isolated) drives RF_WB_TX_MIX.
+  - PHA-1+ (REV. F): bias through 68 nH + 330 nH (two sections, review
+    round 3 m2) + 600 ohm bead from 5V0_TX, 1 nF DC blocks. No series
+    bias resistor (CONNECTIONS.md 3.2).
   - SKY13418 controls: bank 6 (1.8 V), 1 kohm at each pin, 100 kohm
     pull-down on each line.
   - ESD at the output connector: PESD5V0C1BSF (0.2 pF; +22 dBm is 4 V peak).
@@ -80,6 +79,7 @@ def pi_pad(n1, n2):
 
 # ---------------------------------------------------------------- mixer
 pi_pad("IF_TX", "WBTX_IF")
+W.ufl_port(b, "IF_TX", "WBTX_IF_TP")          # BRINGUP.md M6 test port
 W.ic(b, "TCM1", {"3": "WBTX_IF", "2": "GND", "5": "WBTX_MIX_TP", "4": "WBTX_MIX_TN",
                  "1": "NC", "6": "NC"})
 W.c(b, "1nF", "WBTX_MIX_TP", "WBTX_MIX_INP")
@@ -99,11 +99,13 @@ W.dec(b, "WBTX_MIX_VCC", ["10nF", "10nF", "1uF", "10uF"])
 W.mix_soft_start(b, "5V0_TXMIX", "WBTX_MIX_VCC")
 W.c(b, "1nF", "RF_LO2", "WBTX_MIX_LOP")
 W.c(b, "1nF", "WBTX_MIX_LON", "GND")
-for x in ("P", "N"):
-    W.lpart(b, "220nH_0603", f"WBTX_MIX_O{x}", "WBTX_MIX_VCC", value="220nH")
-    W.c(b, "1nF", f"WBTX_MIX_O{x}", f"WBTX_OB_{x}")
-W.ic(b, "TCM1", {"5": "WBTX_OB_P", "4": "WBTX_OB_N", "3": "RF_WB_TX_MIX", "2": "GND",
-                 "1": "NC", "6": "NC"})
+# Output (review round 3 M2): 4:1 TC4-1W-7ALN+ as on sheet 06 (DC1984A T2;
+# 201 ohm differential output to 50 ohm, VCC through the centre tap, 64 mA
+# of the 150 mA rating). The 1:1 TCM1-83X+ with 220 nH chokes loaded the
+# lc_145 arm with about 200 ohm. Insertion loss 0.43 dB at 140 MHz.
+W.ic(b, "TC4", {"3": "WBTX_MIX_OP", "1": "WBTX_MIX_ON", "2": "WBTX_MIX_VCC",
+                "4": "RF_WB_TX_MIX", "6": "GND"})
+W.c(b, "10nF", "WBTX_MIX_VCC", "GND")
 
 # ---------------------------------------------------------------- modulator / mixer select
 def pe42420(rfc, rf1, rf2, c1, c2):
@@ -205,9 +207,12 @@ W.c(b, "100pF", "WBTX_PRE_B", "GND")
 W.dec(b, "WBTX_PRE_V", ["100nF", "1uF"])
 W.r(b, "0", "WBTX_PRE_V", "5V0_IQ2")
 W.c(b, "1nF", "WBTX_PRE_D", "WBTX_PRE_O")
-W.r(b, "150", "WBTX_PRE_O", "GND")
-W.r(b, "36", "WBTX_PRE_O", "WBTX_PRE_PAD")
-W.r(b, "150", "WBTX_PRE_PAD", "GND")
+# 3 dB pi pad (review round 3 m6; was 6 dB 150 / 36 / 150 ohm): 300 / 18 /
+# 300 ohm, the values of the mixer pad on sheet 06. +2.95 dB at the output
+# in the 1240-2450 MHz IQ bands (the 2.3-2.4 GHz arm was 0.5 dB short).
+W.r(b, "300", "WBTX_PRE_O", "GND")
+W.r(b, "18", "WBTX_PRE_O", "WBTX_PRE_PAD")
+W.r(b, "300", "WBTX_PRE_PAD", "GND")
 
 # 5V0_IQ and 5V0_IQ2: two TPS7A2050 (the part of the 5 V RF rails on sheet
 # 01, rated 300 mA). 5V0_TX carries the PHA-1+ (180 mA max), 5V0_TXMIX
@@ -279,13 +284,57 @@ for p in ports:
 # ---------------------------------------------------------------- driver
 W.c(b, "1nF", "RF_WB_TX_SB_OUT", "WBTX_DRV_G")
 W.ic(b, "PHA1", {"1": "WBTX_DRV_G", "3": "WBTX_DRV_D", "2": "GND"})
-W.lpart(b, "68nH_0603", "WBTX_DRV_D", "WBTX_DRV_B")
+# Two-section choke (review round 3 m2): 68 nH (61 ohm at 143 MHz) + 330 nH
+# LQW2UAS (450 mA, 1.05 ohm: 0.19 V at 180 mA).
+W.lpart(b, "68nH_0603", "WBTX_DRV_D", "WBTX_DRV_D2")
+W.lpart(b, "330nH_1008", "WBTX_DRV_D2", "WBTX_DRV_B")
 W.fb(b, "WBTX_DRV_B", "WBTX_DRV_V")
 W.c(b, "100pF", "WBTX_DRV_B", "GND")
 W.dec(b, "WBTX_DRV_V", ["100nF", "1uF"])
 W.r(b, "0", "WBTX_DRV_V", "5V0_TX")
 W.c(b, "1nF", "WBTX_DRV_D", "WBTX_DRV_O")
-pi_pad("WBTX_DRV_O", "RF_WB_TX_OUT")
+
+# ---------------------------------------------------------------- 2 m harmonic filter
+# Review round 3 M4: the sub-band bank is in front of the PHA-1+, so its
+# harmonics reach the output. At 144-146 MHz H3 (432-438 MHz) is the 70 cm
+# full-duplex downlink. A PE42420 pair after the driver: RF1 = through (IQ
+# modes, 430-2450 MHz), RF2 = 2 m low-pass (calc/tx_lpf.json, LP5e, pass
+# 140-150 MHz, >= 40 dB at 280-300 MHz, >= 60 dB at 420-450 MHz in the
+# Monte Carlo). Control: the source select WBTX_MOD_SEL (high = ADL5375 =
+# through, low = LTC5510 = low-pass), so no FPGA line is added. Estimate at
+# J7001 for +10 dBm (calc/tx_lpf.py): H2 -35 dBc -> -83 dBc, H3 -72 dBc ->
+# below -140 dBc. The pair costs 2 x 0.4-0.8 dB in the IQ bands.
+TXL = json.load(open(os.path.join(W.CALC, "tx_lpf.json")))["selected"]
+pe42420("WBTX_DRV_O", "WBTX_OSW_THR", "WBTX_LPF_I", "WBTX_OS_C1A", "WBTX_OS_C2A")
+pe42420("WBTX_OSW_O", "WBTX_OSW_THR", "WBTX_LPF_O", "WBTX_OS_C1B", "WBTX_OS_C2B")
+for x in ("A", "B"):
+    W.r(b, "1k", "WBTX_MOD_SEL", f"WBTX_OS_C1{x}")
+    W.r(b, "1k", "WBTX_MOD_SELN", f"WBTX_OS_C2{x}")
+_comps = iter(TXL["components"])
+
+
+def _lp(v):
+    c = next(_comps)
+    assert c["type"] == "L" and abs(c["value_nH"] - v * 1e9) < 0.5, c
+    return W._fmt_l(v), {"LCSC": c["jlc"], "MPN": c["mpn"]}, W.FP_L1008
+
+
+def _cp(v):
+    c = next(_comps)
+    assert c["type"] == "C" and abs(c["value_pF"] - v * 1e12) < 0.05, c
+    return W._fmt_c(v), {"LCSC": c["jlc"], "MPN": c["mpn"]}, FP_C
+
+
+W.place_ladder(b, [tuple(x) for x in TXL["ladder"]], "WBTX_LPF_I", "WBTX_LPF_O", "WBTX_LPF",
+               _lp, _cp)
+pi_pad("WBTX_OSW_O", "RF_WB_TX_OUT")
+# TX -> RX loop-back tap (review round 3 M5): 2.2 kohm from the output line
+# into 49.9 ohm, then RF_WB_LOOP to the loop-back PE42420 on sheet 06 (50 ohm
+# when selected). Coupling 20 log(25 / 2225) = -39 dB at 145 MHz; the 0402
+# parasitic capacitance (about 0.05 pF) raises it to about -33 dB at 2.4
+# GHz. Load on the output line: 2.25 kohm, 0.1 dB.
+b.two("R", "2.2k", "RF_WB_TX_OUT", "RF_WB_LOOP")
+W.r(b, "49.9", "RF_WB_LOOP", "GND")
 b.ic("Device:D_TVS", "PESD5V0C1BSF", {"1": "RF_WB_TX_OUT", "2": "GND"}, prefix="D",
      fp="Diode_SMD:Nexperia_DSN0603-2_0.6x0.3mm_P0.4mm",
      fields={"LCSC": "C477955", "MPN": "PESD5V0C1BSFYL"}, sim=False)

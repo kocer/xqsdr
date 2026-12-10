@@ -9129,13 +9129,13 @@
  "bpf_17_10m": {
   "selected": {
    "name": "bpf_17_10m",
-   "label": "HP3e+LP5e rs30 x0.92",
-   "cost_cont": 0.0003906399527643597,
-   "cost_real": 0.0009718918076420416,
+   "label": "HP3e+LP7e rs65 x0.92 xl1.04",
+   "cost_cont": 0.0006455565602740673,
+   "cost_real": 0.0007112684252147869,
    "ladder": [
     [
      "sC",
-     1.3e-10
+     1.2e-10
     ],
     [
      "pLC",
@@ -9148,28 +9148,37 @@
     ],
     [
      "pC",
-     3.6e-12
+     6.2e-12
     ],
     [
      "sLC",
-     3.2999999999999986e-07,
-     2e-11
+     2.2000000000000006e-07,
+     4.3e-11
     ],
     [
      "pC",
-     6.8e-11
+     2.7e-11
     ],
     [
      "sLC",
-     3.2999999999999986e-07,
-     1.2e-11
+     2.2000000000000006e-07,
+     4.3e-11
     ],
     [
      "pC",
-     8.2e-11
+     1.1e-10
+    ],
+    [
+     "sLC",
+     2.7e-07,
+     2.7e-11
+    ],
+    [
+     "pC",
+     1e-10
     ]
    ],
-   "nL": 3,
+   "nL": 4,
    "pass_mc": true,
    "pass_nom": true,
    "report": {
@@ -9179,10 +9188,10 @@
        18.0,
        29.7
       ],
-      "IL_nom_dB": 1.17,
-      "IL_mc_dB": 1.45,
-      "RL_nom_dB": 15.7,
-      "RL_mc_dB": 13.2,
+      "IL_nom_dB": 1.38,
+      "IL_mc_dB": 1.65,
+      "RL_nom_dB": 15.4,
+      "RL_mc_dB": 12.6,
       "spec_IL_max_dB": 2.5,
       "spec_RL_min_dB": 12
      }
@@ -9193,352 +9202,90 @@
        0.1,
        9.0
       ],
-      "att_nom_dB": 33.4,
-      "att_mc_dB": 32.8,
+      "att_nom_dB": 34.3,
+      "att_mc_dB": 34.0,
       "spec_att_min_dB": 30
      },
      {
       "band_MHz": [
-       59.0,
+       50.0,
+       62.0
+      ],
+      "att_nom_dB": 59.5,
+      "att_mc_dB": 56.2,
+      "spec_att_min_dB": 55
+     },
+     {
+      "band_MHz": [
+       62.0,
        120.0
       ],
-      "att_nom_dB": 35.4,
-      "att_mc_dB": 35.1,
+      "att_nom_dB": 36.4,
+      "att_mc_dB": 35.9,
       "spec_att_min_dB": 30
      }
     ]
    },
-   "fmt": "sC:130p pLC:560n/680p sC:68p pC:3.6p sLC:330n/20p pC:68p sLC:330n/12p pC:82p",
-   "seconds": 7.6,
+   "fmt": "sC:120p pLC:560n/680p sC:68p pC:6.2p sLC:220n/43p pC:27p sLC:220n/43p pC:110p sLC:270n/27p pC:100p",
+   "seconds": 30.8,
    "info": {
-    "att_88_108_MHz": 37.3,
-    "att_60_400_MHz": 33.1
+    "att_88_108_MHz": 37.0,
+    "att_60_400_MHz": 36.1
    }
   },
   "candidates": [
    {
     "name": "bpf_17_10m",
-    "label": "HP3e+LP3e rs30 x0.92",
-    "cost_cont": 0.8980464892771218,
-    "cost_real": 1.6806224384850528,
+    "label": "HP3e+LP7e rs60 x0.85 xl1.04",
+    "cost_cont": 0.0006521095715783408,
+    "cost_real": 0.0005897118604988444,
     "ladder": [
      [
       "sC",
-      1.6e-10
+      1.2e-10
      ],
      [
       "pLC",
-      3.2999999999999986e-07,
-      1.5e-09
+      5.600000000000002e-07,
+      6.8e-10
      ],
      [
       "sC",
-      2e-10
+      6.8e-11
      ],
      [
       "pC",
-      2e-10
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
      ],
      [
       "sLC",
       2.2000000000000006e-07,
-      2.4e-11
+      3.9e-11
      ],
      [
       "pC",
-      2e-10
-     ]
-    ],
-    "nL": 2,
-    "pass_mc": false,
-    "pass_nom": false,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 1.69,
-       "IL_mc_dB": 2.03,
-       "RL_nom_dB": 10.5,
-       "RL_mc_dB": 9.2,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 27.4,
-       "att_mc_dB": 26.6,
-       "spec_att_min_dB": 30
-      },
-      {
-       "band_MHz": [
-        59.0,
-        120.0
-       ],
-       "att_nom_dB": 33.2,
-       "att_mc_dB": 32.5,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:160p pLC:330n/1.5e+03p sC:200p pC:200p sLC:220n/24p pC:200p",
-    "seconds": 1.7
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "HP3e+LP3e rs30 x0.85",
-    "cost_cont": 0.8981053610858434,
-    "cost_real": 1.6806224384850528,
-    "ladder": [
-     [
-      "sC",
-      1.6e-10
-     ],
-     [
-      "pLC",
-      3.2999999999999986e-07,
-      1.5e-09
-     ],
-     [
-      "sC",
-      2e-10
-     ],
-     [
-      "pC",
-      2e-10
+      1.2e-10
      ],
      [
       "sLC",
-      2.2000000000000006e-07,
+      2.7e-07,
       2.4e-11
      ],
      [
       "pC",
-      2e-10
+      1e-10
      ]
     ],
-    "nL": 2,
-    "pass_mc": false,
-    "pass_nom": false,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 1.69,
-       "IL_mc_dB": 2.03,
-       "RL_nom_dB": 10.5,
-       "RL_mc_dB": 9.2,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 27.4,
-       "att_mc_dB": 26.6,
-       "spec_att_min_dB": 30
-      },
-      {
-       "band_MHz": [
-        59.0,
-        120.0
-       ],
-       "att_nom_dB": 33.2,
-       "att_mc_dB": 32.5,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:160p pLC:330n/1.5e+03p sC:200p pC:200p sLC:220n/24p pC:200p",
-    "seconds": 2.0
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "HP3e+LP3e rs40 x0.92",
-    "cost_cont": 0.8980452331145639,
-    "cost_real": 1.6806224384850528,
-    "ladder": [
-     [
-      "sC",
-      1.6e-10
-     ],
-     [
-      "pLC",
-      3.2999999999999986e-07,
-      1.5e-09
-     ],
-     [
-      "sC",
-      2e-10
-     ],
-     [
-      "pC",
-      2e-10
-     ],
-     [
-      "sLC",
-      2.2000000000000006e-07,
-      2.4e-11
-     ],
-     [
-      "pC",
-      2e-10
-     ]
-    ],
-    "nL": 2,
-    "pass_mc": false,
-    "pass_nom": false,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 1.69,
-       "IL_mc_dB": 2.03,
-       "RL_nom_dB": 10.5,
-       "RL_mc_dB": 9.2,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 27.4,
-       "att_mc_dB": 26.6,
-       "spec_att_min_dB": 30
-      },
-      {
-       "band_MHz": [
-        59.0,
-        120.0
-       ],
-       "att_nom_dB": 33.2,
-       "att_mc_dB": 32.5,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:160p pLC:330n/1.5e+03p sC:200p pC:200p sLC:220n/24p pC:200p",
-    "seconds": 2.1
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "HP3e+LP3e rs40 x0.85",
-    "cost_cont": 0.8981062944847394,
-    "cost_real": 1.6806224384850528,
-    "ladder": [
-     [
-      "sC",
-      1.6e-10
-     ],
-     [
-      "pLC",
-      3.2999999999999986e-07,
-      1.5e-09
-     ],
-     [
-      "sC",
-      2e-10
-     ],
-     [
-      "pC",
-      2e-10
-     ],
-     [
-      "sLC",
-      2.2000000000000006e-07,
-      2.4e-11
-     ],
-     [
-      "pC",
-      2e-10
-     ]
-    ],
-    "nL": 2,
-    "pass_mc": false,
-    "pass_nom": false,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 1.69,
-       "IL_mc_dB": 2.03,
-       "RL_nom_dB": 10.5,
-       "RL_mc_dB": 9.2,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 27.4,
-       "att_mc_dB": 26.6,
-       "spec_att_min_dB": 30
-      },
-      {
-       "band_MHz": [
-        59.0,
-        120.0
-       ],
-       "att_nom_dB": 33.2,
-       "att_mc_dB": 32.5,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:160p pLC:330n/1.5e+03p sC:200p pC:200p sLC:220n/24p pC:200p",
-    "seconds": 2.0
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "BP3 cheb",
-    "cost_cont": 0.0029994246901446694,
-    "cost_real": 0.00562308221323916,
-    "ladder": [
-     [
-      "pLpC",
-      1.8000000000000013e-07,
-      2.7e-10
-     ],
-     [
-      "sLsC",
-      7.499999999999998e-07,
-      6.199999999999999e-11
-     ],
-     [
-      "pLpC",
-      1.5000000000000007e-07,
-      3e-10
-     ]
-    ],
-    "nL": 3,
+    "nL": 4,
     "pass_mc": false,
     "pass_nom": true,
     "report": {
@@ -9548,10 +9295,10 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 2.13,
-       "IL_mc_dB": 2.73,
-       "RL_nom_dB": 15.7,
-       "RL_mc_dB": 11.8,
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
        "spec_IL_max_dB": 2.5,
        "spec_RL_min_dB": 12
       }
@@ -9562,67 +9309,799 @@
         0.1,
         9.0
        ],
-       "att_nom_dB": 34.1,
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 26.8
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs60 x0.92 xl1.04",
+    "cost_cont": 0.0006532586424559798,
+    "cost_real": 0.0007814224449999217,
+    "ladder": [
+     [
+      "sC",
+      1.3e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      9.1e-12
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      2.7e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.1e-11
+     ],
+     [
+      "pC",
+      1.1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.35,
+       "IL_mc_dB": 1.67,
+       "RL_nom_dB": 16.1,
+       "RL_mc_dB": 13.2,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 33.7,
        "att_mc_dB": 33.1,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 45.1,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
         120.0
        ],
-       "att_nom_dB": 33.6,
-       "att_mc_dB": 32.9,
+       "att_nom_dB": 37.8,
+       "att_mc_dB": 37.3,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "pLpC:180n/270p sLsC:750n/62p pLpC:150n/300p",
-    "seconds": 0.6
+    "fmt": "sC:130p pLC:560n/680p sC:68p pC:9.1p sLC:270n/36p pC:27p sLC:180n/51p pC:110p sLC:270n/24p pC:100p",
+    "seconds": 28.0
    },
    {
     "name": "bpf_17_10m",
-    "label": "HP5e+LP3e rs30 x0.92",
-    "cost_cont": 0.00041835530877243446,
-    "cost_real": 0.0013596044711372552,
+    "label": "HP3e+LP7e rs60 x0.85 xl1.08",
+    "cost_cont": 0.0006420581130400663,
+    "cost_real": 0.0007814224449999217,
     "ladder": [
      [
       "sC",
-      3e-10
+      1.3e-10
      ],
      [
       "pLC",
       5.600000000000002e-07,
-      5.6e-10
-     ],
-     [
-      "sC",
-      1.8e-10
-     ],
-     [
-      "pLC",
-      2.7e-07,
-      1.8e-09
-     ],
-     [
-      "sC",
       6.8e-10
      ],
      [
+      "sC",
+      6.8e-11
+     ],
+     [
       "pC",
-      2.4e-10
+      9.1e-12
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      2.7e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.1e-11
+     ],
+     [
+      "pC",
+      1.1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.35,
+       "IL_mc_dB": 1.67,
+       "RL_nom_dB": 16.1,
+       "RL_mc_dB": 13.2,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 33.7,
+       "att_mc_dB": 33.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 45.1,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 37.8,
+       "att_mc_dB": 37.3,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:130p pLC:560n/680p sC:68p pC:9.1p sLC:270n/36p pC:27p sLC:180n/51p pC:110p sLC:270n/24p pC:100p",
+    "seconds": 29.3
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs60 x0.92 xl1.0",
+    "cost_cont": 0.0006528194222194309,
+    "cost_real": 0.0005897118604988444,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
      ],
      [
       "sLC",
       2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1.2e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 29.8
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs60 x0.92 xl1.08",
+    "cost_cont": 0.0006428602321593809,
+    "cost_real": 0.0005897118604988444,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1.2e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 31.1
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs60 x0.85 xl1.0",
+    "cost_cont": 0.0006544104464043008,
+    "cost_real": 0.0005897118604988444,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1.2e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 31.4
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs60 x0.92 xl1.12",
+    "cost_cont": 0.0006428268329930875,
+    "cost_real": 0.0005897118604988444,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1.2e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 31.9
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs65 x0.92 xl1.0",
+    "cost_cont": 0.0006589340713229083,
+    "cost_real": 0.0005897118604988444,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1.2e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 32.4
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs65 x0.92 xl1.04",
+    "cost_cont": 0.0006455565602740673,
+    "cost_real": 0.0007112684252147869,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      6.2e-12
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      2.7e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1.1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
       2.7e-11
      ],
      [
       "pC",
-      1.6e-10
+      1e-10
      ]
     ],
-    "nL": 3,
+    "nL": 4,
     "pass_mc": true,
     "pass_nom": true,
     "report": {
@@ -9632,8 +10111,828 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 1.12,
-       "IL_mc_dB": 1.36,
+       "IL_nom_dB": 1.38,
+       "IL_mc_dB": 1.65,
+       "RL_nom_dB": 15.4,
+       "RL_mc_dB": 12.6,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.5,
+       "att_mc_dB": 56.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 36.4,
+       "att_mc_dB": 35.9,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:6.2p sLC:220n/43p pC:27p sLC:220n/43p pC:110p sLC:270n/27p pC:100p",
+    "seconds": 30.8,
+    "info": {
+     "att_88_108_MHz": 37.0,
+     "att_60_400_MHz": 36.1
+    }
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs60 x0.85 xl1.12",
+    "cost_cont": 0.0006453886186063984,
+    "cost_real": 0.0005897118604988444,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1.2e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 34.0
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs65 x0.85 xl1.0",
+    "cost_cont": 0.0006608569301610779,
+    "cost_real": 0.0007112684252147869,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      6.2e-12
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      2.7e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1.1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.7e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": true,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.38,
+       "IL_mc_dB": 1.65,
+       "RL_nom_dB": 15.4,
+       "RL_mc_dB": 12.6,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.5,
+       "att_mc_dB": 56.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 36.4,
+       "att_mc_dB": 35.9,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:6.2p sLC:220n/43p pC:27p sLC:220n/43p pC:110p sLC:270n/27p pC:100p",
+    "seconds": 32.3
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs65 x0.85 xl1.04",
+    "cost_cont": 0.0006575137947087095,
+    "cost_real": 0.0005897118604988444,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1.2e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 34.1
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs65 x0.92 xl1.08",
+    "cost_cont": 0.000644817936159414,
+    "cost_real": 0.0007814224449999217,
+    "ladder": [
+     [
+      "sC",
+      1.3e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      9.1e-12
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      2.7e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.1e-11
+     ],
+     [
+      "pC",
+      1.1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.35,
+       "IL_mc_dB": 1.67,
+       "RL_nom_dB": 16.1,
+       "RL_mc_dB": 13.2,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 33.7,
+       "att_mc_dB": 33.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 45.1,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 37.8,
+       "att_mc_dB": 37.3,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:130p pLC:560n/680p sC:68p pC:9.1p sLC:270n/36p pC:27p sLC:180n/51p pC:110p sLC:270n/24p pC:100p",
+    "seconds": 36.5
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs65 x0.92 xl1.12",
+    "cost_cont": 0.0006451403431094994,
+    "cost_real": 0.0007814224449999217,
+    "ladder": [
+     [
+      "sC",
+      1.3e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      9.1e-12
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      2.7e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.1e-11
+     ],
+     [
+      "pC",
+      1.1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.35,
+       "IL_mc_dB": 1.67,
+       "RL_nom_dB": 16.1,
+       "RL_mc_dB": 13.2,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 33.7,
+       "att_mc_dB": 33.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 45.1,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 37.8,
+       "att_mc_dB": 37.3,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:130p pLC:560n/680p sC:68p pC:9.1p sLC:270n/36p pC:27p sLC:180n/51p pC:110p sLC:270n/24p pC:100p",
+    "seconds": 35.5
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs65 x0.85 xl1.12",
+    "cost_cont": 0.0006493818378730808,
+    "cost_real": 0.0007814224449999217,
+    "ladder": [
+     [
+      "sC",
+      1.3e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      9.1e-12
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      2.7e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.1e-11
+     ],
+     [
+      "pC",
+      1.1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.35,
+       "IL_mc_dB": 1.67,
+       "RL_nom_dB": 16.1,
+       "RL_mc_dB": 13.2,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 33.7,
+       "att_mc_dB": 33.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 45.1,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 37.8,
+       "att_mc_dB": 37.3,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:130p pLC:560n/680p sC:68p pC:9.1p sLC:270n/36p pC:27p sLC:180n/51p pC:110p sLC:270n/24p pC:100p",
+    "seconds": 35.8
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs65 x0.85 xl1.08",
+    "cost_cont": 0.0006520684810871402,
+    "cost_real": 0.0005897118604988444,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.0999999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      3.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1.2e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.34,
+       "IL_mc_dB": 1.62,
+       "RL_nom_dB": 15.9,
+       "RL_mc_dB": 12.9,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.9,
+       "att_mc_dB": 50.2,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 40.7,
+       "att_mc_dB": 40.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:11p sLC:270n/36p pC:33p sLC:220n/39p pC:120p sLC:270n/24p pC:100p",
+    "seconds": 38.3
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs70 x0.92 xl1.0",
+    "cost_cont": 0.0006847075414679116,
+    "cost_real": 0.0007370075638787869,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      9.1e-12
+     ],
+     [
+      "sLC",
+      3.2999999999999986e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      9.1e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.3e-11
+     ],
+     [
+      "pC",
+      8.2e-11
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": true,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.37,
+       "IL_mc_dB": 1.64,
        "RL_nom_dB": 15.2,
        "RL_mc_dB": 12.8,
        "spec_IL_max_dB": 2.5,
@@ -9646,155 +10945,89 @@
         0.1,
         9.0
        ],
-       "att_nom_dB": 36.0,
-       "att_mc_dB": 35.5,
+       "att_nom_dB": 34.2,
+       "att_mc_dB": 33.9,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
-        120.0
+        50.0,
+        62.0
        ],
-       "att_nom_dB": 33.7,
-       "att_mc_dB": 33.3,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:300p pLC:560n/560p sC:180p pLC:270n/1.8e+03p sC:680p pC:240p sLC:220n/27p pC:160p",
-    "seconds": 5.9
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "HP3e+LP5e rs30 x0.92",
-    "cost_cont": 0.0003906399527643597,
-    "cost_real": 0.0009718918076420416,
-    "ladder": [
-     [
-      "sC",
-      1.3e-10
-     ],
-     [
-      "pLC",
-      5.600000000000002e-07,
-      6.8e-10
-     ],
-     [
-      "sC",
-      6.8e-11
-     ],
-     [
-      "pC",
-      3.6e-12
-     ],
-     [
-      "sLC",
-      3.2999999999999986e-07,
-      2e-11
-     ],
-     [
-      "pC",
-      6.8e-11
-     ],
-     [
-      "sLC",
-      3.2999999999999986e-07,
-      1.2e-11
-     ],
-     [
-      "pC",
-      8.2e-11
-     ]
-    ],
-    "nL": 3,
-    "pass_mc": true,
-    "pass_nom": true,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 1.17,
-       "IL_mc_dB": 1.45,
-       "RL_nom_dB": 15.7,
-       "RL_mc_dB": 13.2,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 33.4,
-       "att_mc_dB": 32.8,
-       "spec_att_min_dB": 30
+       "att_nom_dB": 59.1,
+       "att_mc_dB": 57.5,
+       "spec_att_min_dB": 55
       },
       {
        "band_MHz": [
-        59.0,
+        62.0,
         120.0
        ],
-       "att_nom_dB": 35.4,
-       "att_mc_dB": 35.1,
+       "att_nom_dB": 36.2,
+       "att_mc_dB": 35.9,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "sC:130p pLC:560n/680p sC:68p pC:3.6p sLC:330n/20p pC:68p sLC:330n/12p pC:82p",
-    "seconds": 7.6,
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:9.1p sLC:330n/30p pC:56p sLC:180n/56p pC:91p sLC:220n/33p pC:82p",
+    "seconds": 38.1,
     "info": {
-     "att_88_108_MHz": 37.3,
-     "att_60_400_MHz": 33.1
+     "att_88_108_MHz": 36.8,
+     "att_60_400_MHz": 35.8
     }
    },
    {
     "name": "bpf_17_10m",
-    "label": "HP5e+LP3e rs30 x0.85",
-    "cost_cont": 0.00034030299373469925,
-    "cost_real": 0.00035151698905768494,
+    "label": "HP3e+LP7e rs70 x0.85 xl1.0",
+    "cost_cont": 0.000687608622233004,
+    "cost_real": 0.0006309028771427715,
     "ladder": [
      [
       "sC",
-      6.8e-10
+      1.2e-10
      ],
      [
       "pLC",
       5.600000000000002e-07,
-      1.8e-09
+      6.8e-10
      ],
      [
       "sC",
-      2.4e-10
-     ],
-     [
-      "pLC",
-      2.7e-07,
-      1.2e-09
-     ],
-     [
-      "sC",
-      7.5e-10
+      6.8e-11
      ],
      [
       "pC",
-      3e-10
+      1.2e-11
+     ],
+     [
+      "sLC",
+      3.2999999999999986e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
      ],
      [
       "sLC",
       1.8000000000000013e-07,
-      3.3e-11
+      4.3e-11
      ],
      [
       "pC",
-      1.8e-10
+      9.1e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      9.1e-11
      ]
     ],
-    "nL": 3,
+    "nL": 4,
     "pass_mc": false,
     "pass_nom": true,
     "report": {
@@ -9804,260 +11037,8 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 1.05,
-       "IL_mc_dB": 1.41,
-       "RL_nom_dB": 15.7,
-       "RL_mc_dB": 11.2,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 34.0,
-       "att_mc_dB": 32.1,
-       "spec_att_min_dB": 30
-      },
-      {
-       "band_MHz": [
-        59.0,
-        120.0
-       ],
-       "att_nom_dB": 34.9,
-       "att_mc_dB": 33.2,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:680p pLC:560n/1.8e+03p sC:240p pLC:270n/1.2e+03p sC:750p pC:300p sLC:180n/33p pC:180p",
-    "seconds": 6.4
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "HP3e+LP5e rs30 x0.85",
-    "cost_cont": 0.00037807477714829244,
-    "cost_real": 0.0009718918076420416,
-    "ladder": [
-     [
-      "sC",
-      1.3e-10
-     ],
-     [
-      "pLC",
-      5.600000000000002e-07,
-      6.8e-10
-     ],
-     [
-      "sC",
-      6.8e-11
-     ],
-     [
-      "pC",
-      3.6e-12
-     ],
-     [
-      "sLC",
-      3.2999999999999986e-07,
-      2e-11
-     ],
-     [
-      "pC",
-      6.8e-11
-     ],
-     [
-      "sLC",
-      3.2999999999999986e-07,
-      1.2e-11
-     ],
-     [
-      "pC",
-      8.2e-11
-     ]
-    ],
-    "nL": 3,
-    "pass_mc": true,
-    "pass_nom": true,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 1.17,
-       "IL_mc_dB": 1.45,
-       "RL_nom_dB": 15.7,
-       "RL_mc_dB": 13.2,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 33.4,
-       "att_mc_dB": 32.8,
-       "spec_att_min_dB": 30
-      },
-      {
-       "band_MHz": [
-        59.0,
-        120.0
-       ],
-       "att_nom_dB": 35.4,
-       "att_mc_dB": 35.1,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:130p pLC:560n/680p sC:68p pC:3.6p sLC:330n/20p pC:68p sLC:330n/12p pC:82p",
-    "seconds": 7.0
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "HP3e+LP5e rs40 x0.92",
-    "cost_cont": 0.00038198740692130186,
-    "cost_real": 0.0009718918076420416,
-    "ladder": [
-     [
-      "sC",
-      1.3e-10
-     ],
-     [
-      "pLC",
-      5.600000000000002e-07,
-      6.8e-10
-     ],
-     [
-      "sC",
-      6.8e-11
-     ],
-     [
-      "pC",
-      3.6e-12
-     ],
-     [
-      "sLC",
-      3.2999999999999986e-07,
-      2e-11
-     ],
-     [
-      "pC",
-      6.8e-11
-     ],
-     [
-      "sLC",
-      3.2999999999999986e-07,
-      1.2e-11
-     ],
-     [
-      "pC",
-      8.2e-11
-     ]
-    ],
-    "nL": 3,
-    "pass_mc": true,
-    "pass_nom": true,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 1.17,
-       "IL_mc_dB": 1.45,
-       "RL_nom_dB": 15.7,
-       "RL_mc_dB": 13.2,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 33.4,
-       "att_mc_dB": 32.8,
-       "spec_att_min_dB": 30
-      },
-      {
-       "band_MHz": [
-        59.0,
-        120.0
-       ],
-       "att_nom_dB": 35.4,
-       "att_mc_dB": 35.1,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:130p pLC:560n/680p sC:68p pC:3.6p sLC:330n/20p pC:68p sLC:330n/12p pC:82p",
-    "seconds": 8.4
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "HP3e+LP5e rs40 x0.85",
-    "cost_cont": 0.0003702821846830302,
-    "cost_real": 0.000974835946789302,
-    "ladder": [
-     [
-      "sC",
-      1.3e-10
-     ],
-     [
-      "pLC",
-      5.600000000000002e-07,
-      6.8e-10
-     ],
-     [
-      "sC",
-      6.8e-11
-     ],
-     [
-      "pC",
-      3.9e-12
-     ],
-     [
-      "sLC",
-      3.2999999999999986e-07,
-      2e-11
-     ],
-     [
-      "pC",
-      6.8e-11
-     ],
-     [
-      "sLC",
-      3.2999999999999986e-07,
-      1.0999999999999999e-11
-     ],
-     [
-      "pC",
-      8.2e-11
-     ]
-    ],
-    "nL": 3,
-    "pass_mc": true,
-    "pass_nom": true,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 1.17,
-       "IL_mc_dB": 1.45,
+       "IL_nom_dB": 1.36,
+       "IL_mc_dB": 1.63,
        "RL_nom_dB": 15.6,
        "RL_mc_dB": 13.1,
        "spec_IL_max_dB": 2.5,
@@ -10070,160 +11051,85 @@
         0.1,
         9.0
        ],
-       "att_nom_dB": 33.4,
-       "att_mc_dB": 32.8,
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
-        120.0
+        50.0,
+        62.0
        ],
-       "att_nom_dB": 36.7,
-       "att_mc_dB": 35.9,
-       "spec_att_min_dB": 30
-      }
-     ]
-    },
-    "fmt": "sC:130p pLC:560n/680p sC:68p pC:3.9p sLC:330n/20p pC:68p sLC:330n/11p pC:82p",
-    "seconds": 8.5
-   },
-   {
-    "name": "bpf_17_10m",
-    "label": "HP5e+LP5e rs30 x0.85",
-    "cost_cont": 0.0001164647850864677,
-    "cost_real": 6.701989177712212e-05,
-    "ladder": [
-     [
-      "sC",
-      2.4e-10
-     ],
-     [
-      "pLC",
-      8.199999999999995e-07,
-      3.9e-10
-     ],
-     [
-      "sC",
-      2.2e-10
-     ],
-     [
-      "pLC",
-      7.499999999999998e-07,
-      8.2e-10
-     ],
-     [
-      "sC",
-      2.4e-10
-     ],
-     [
-      "pC",
-      3e-11
-     ],
-     [
-      "sLC",
-      1.5000000000000007e-07,
-      4.7e-11
-     ],
-     [
-      "pC",
-      8.2e-11
-     ],
-     [
-      "sLC",
-      2.7e-07,
-      1.2e-11
-     ],
-     [
-      "pC",
-      6.8e-11
-     ]
-    ],
-    "nL": 4,
-    "pass_mc": true,
-    "pass_nom": true,
-    "report": {
-     "pass": [
-      {
-       "band_MHz": [
-        18.0,
-        29.7
-       ],
-       "IL_nom_dB": 0.64,
-       "IL_mc_dB": 0.76,
-       "RL_nom_dB": 17.8,
-       "RL_mc_dB": 15.0,
-       "spec_IL_max_dB": 2.5,
-       "spec_RL_min_dB": 12
-      }
-     ],
-     "stop": [
-      {
-       "band_MHz": [
-        0.1,
-        9.0
-       ],
-       "att_nom_dB": 34.8,
-       "att_mc_dB": 33.6,
-       "spec_att_min_dB": 30
+       "att_nom_dB": 62.3,
+       "att_mc_dB": 53.6,
+       "spec_att_min_dB": 55
       },
       {
        "band_MHz": [
-        59.0,
+        62.0,
         120.0
        ],
-       "att_nom_dB": 34.8,
-       "att_mc_dB": 32.5,
+       "att_nom_dB": 38.2,
+       "att_mc_dB": 38.0,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "sC:240p pLC:820n/390p sC:220p pLC:750n/820p sC:240p pC:30p sLC:150n/47p pC:82p sLC:270n/12p pC:68p",
-    "seconds": 7.2
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:12p sLC:330n/30p pC:56p sLC:180n/43p pC:91p sLC:220n/36p pC:91p",
+    "seconds": 38.0
    },
    {
     "name": "bpf_17_10m",
-    "label": "HP5e+LP3e rs40 x0.85",
-    "cost_cont": 0.0003231172951127766,
-    "cost_real": 0.00035151698905768494,
+    "label": "HP3e+LP7e rs70 x0.85 xl1.04",
+    "cost_cont": 0.0006742946233161923,
+    "cost_real": 0.0006309028771427715,
     "ladder": [
      [
       "sC",
-      6.8e-10
+      1.2e-10
      ],
      [
       "pLC",
       5.600000000000002e-07,
-      1.8e-09
+      6.8e-10
      ],
      [
       "sC",
-      2.4e-10
-     ],
-     [
-      "pLC",
-      2.7e-07,
-      1.2e-09
-     ],
-     [
-      "sC",
-      7.5e-10
+      6.8e-11
      ],
      [
       "pC",
-      3e-10
+      1.2e-11
+     ],
+     [
+      "sLC",
+      3.2999999999999986e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
      ],
      [
       "sLC",
       1.8000000000000013e-07,
-      3.3e-11
+      4.3e-11
      ],
      [
       "pC",
-      1.8e-10
+      9.1e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      9.1e-11
      ]
     ],
-    "nL": 3,
+    "nL": 4,
     "pass_mc": false,
     "pass_nom": true,
     "report": {
@@ -10233,10 +11139,10 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 1.05,
-       "IL_mc_dB": 1.41,
-       "RL_nom_dB": 15.7,
-       "RL_mc_dB": 11.2,
+       "IL_nom_dB": 1.36,
+       "IL_mc_dB": 1.63,
+       "RL_nom_dB": 15.6,
+       "RL_mc_dB": 13.1,
        "spec_IL_max_dB": 2.5,
        "spec_RL_min_dB": 12
       }
@@ -10247,73 +11153,286 @@
         0.1,
         9.0
        ],
-       "att_nom_dB": 34.0,
-       "att_mc_dB": 32.1,
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 62.3,
+       "att_mc_dB": 53.6,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
         120.0
        ],
-       "att_nom_dB": 34.9,
-       "att_mc_dB": 33.2,
+       "att_nom_dB": 38.2,
+       "att_mc_dB": 38.0,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "sC:680p pLC:560n/1.8e+03p sC:240p pLC:270n/1.2e+03p sC:750p pC:300p sLC:180n/33p pC:180p",
-    "seconds": 9.3
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:12p sLC:330n/30p pC:56p sLC:180n/43p pC:91p sLC:220n/36p pC:91p",
+    "seconds": 42.2
    },
    {
     "name": "bpf_17_10m",
-    "label": "HP5e+LP5e rs30 x0.92",
-    "cost_cont": 0.00013224692187145123,
-    "cost_real": 6.701989177712212e-05,
+    "label": "HP3e+LP7e rs70 x0.92 xl1.04",
+    "cost_cont": 0.0006701092241989511,
+    "cost_real": 0.0006309028771427715,
     "ladder": [
      [
       "sC",
-      2.4e-10
+      1.2e-10
      ],
      [
       "pLC",
-      8.199999999999995e-07,
-      3.9e-10
+      5.600000000000002e-07,
+      6.8e-10
      ],
      [
       "sC",
-      2.2e-10
-     ],
-     [
-      "pLC",
-      7.499999999999998e-07,
-      8.2e-10
-     ],
-     [
-      "sC",
-      2.4e-10
+      6.8e-11
      ],
      [
       "pC",
-      3e-11
+      1.2e-11
      ],
      [
       "sLC",
-      1.5000000000000007e-07,
-      4.7e-11
+      3.2999999999999986e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      9.1e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      9.1e-11
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.36,
+       "IL_mc_dB": 1.63,
+       "RL_nom_dB": 15.6,
+       "RL_mc_dB": 13.1,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 62.3,
+       "att_mc_dB": 53.6,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 38.2,
+       "att_mc_dB": 38.0,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:12p sLC:330n/30p pC:56p sLC:180n/43p pC:91p sLC:220n/36p pC:91p",
+    "seconds": 44.6
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs70 x0.92 xl1.08",
+    "cost_cont": 0.0006548597562747202,
+    "cost_real": 0.0006309028771427715,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      3.2999999999999986e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      9.1e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      9.1e-11
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.36,
+       "IL_mc_dB": 1.63,
+       "RL_nom_dB": 15.6,
+       "RL_mc_dB": 13.1,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.3,
+       "att_mc_dB": 34.0,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 62.3,
+       "att_mc_dB": 53.6,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 38.2,
+       "att_mc_dB": 38.0,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:12p sLC:330n/30p pC:56p sLC:180n/43p pC:91p sLC:220n/36p pC:91p",
+    "seconds": 43.5
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs70 x0.92 xl1.12",
+    "cost_cont": 0.0006762347431032624,
+    "cost_real": 0.0007370075638787869,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      9.1e-12
+     ],
+     [
+      "sLC",
+      3.2999999999999986e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      9.1e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.3e-11
      ],
      [
       "pC",
       8.2e-11
-     ],
-     [
-      "sLC",
-      2.7e-07,
-      1.2e-11
-     ],
-     [
-      "pC",
-      6.8e-11
      ]
     ],
     "nL": 4,
@@ -10326,10 +11445,10 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 0.64,
-       "IL_mc_dB": 0.76,
-       "RL_nom_dB": 17.8,
-       "RL_mc_dB": 15.0,
+       "IL_nom_dB": 1.37,
+       "IL_mc_dB": 1.64,
+       "RL_nom_dB": 15.2,
+       "RL_mc_dB": 12.8,
        "spec_IL_max_dB": 2.5,
        "spec_RL_min_dB": 12
       }
@@ -10340,54 +11459,1294 @@
         0.1,
         9.0
        ],
-       "att_nom_dB": 34.8,
-       "att_mc_dB": 33.6,
+       "att_nom_dB": 34.2,
+       "att_mc_dB": 33.9,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.1,
+       "att_mc_dB": 57.5,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
         120.0
        ],
-       "att_nom_dB": 34.8,
-       "att_mc_dB": 32.5,
+       "att_nom_dB": 36.2,
+       "att_mc_dB": 35.9,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "sC:240p pLC:820n/390p sC:220p pLC:750n/820p sC:240p pC:30p sLC:150n/47p pC:82p sLC:270n/12p pC:68p",
-    "seconds": 10.1
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:9.1p sLC:330n/30p pC:56p sLC:180n/56p pC:91p sLC:220n/33p pC:82p",
+    "seconds": 46.7
    },
    {
     "name": "bpf_17_10m",
-    "label": "BP5 cheb",
-    "cost_cont": 0.0007231157450441136,
-    "cost_real": 0.001062509346161874,
+    "label": "HP3e+LP7e rs70 x0.85 xl1.08",
+    "cost_cont": 0.0006859738588292071,
+    "cost_real": 0.0006216468571713114,
     "ladder": [
      [
-      "pLpC",
-      3.2999999999999986e-07,
-      1.5e-10
+      "sC",
+      1.2e-10
      ],
      [
-      "sLsC",
+      "pLC",
       5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      6.2e-12
+     ],
+     [
+      "sLC",
+      3.2999999999999986e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      6.199999999999999e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      7.5e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      9.1e-11
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.33,
+       "IL_mc_dB": 1.6,
+       "RL_nom_dB": 15.6,
+       "RL_mc_dB": 13.2,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.2,
+       "att_mc_dB": 33.9,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.4,
+       "att_mc_dB": 51.4,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 36.6,
+       "att_mc_dB": 36.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:6.2p sLC:330n/30p pC:62p sLC:180n/43p pC:75p sLC:220n/36p pC:91p",
+    "seconds": 47.4
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP3e+LP7e rs70 x0.85 xl1.12",
+    "cost_cont": 0.0006568564367289238,
+    "cost_real": 0.0007370075638787869,
+    "ladder": [
+     [
+      "sC",
+      1.2e-10
+     ],
+     [
+      "pLC",
+      5.600000000000002e-07,
+      6.8e-10
+     ],
+     [
+      "sC",
+      6.8e-11
+     ],
+     [
+      "pC",
+      9.1e-12
+     ],
+     [
+      "sLC",
+      3.2999999999999986e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
       9.1e-11
      ],
      [
-      "pLpC",
+      "sLC",
+      2.2000000000000006e-07,
+      3.3e-11
+     ],
+     [
+      "pC",
+      8.2e-11
+     ]
+    ],
+    "nL": 4,
+    "pass_mc": true,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 1.37,
+       "IL_mc_dB": 1.64,
+       "RL_nom_dB": 15.2,
+       "RL_mc_dB": 12.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.2,
+       "att_mc_dB": 33.9,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 59.1,
+       "att_mc_dB": 57.5,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 36.2,
+       "att_mc_dB": 35.9,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:120p pLC:560n/680p sC:68p pC:9.1p sLC:330n/30p pC:56p sLC:180n/56p pC:91p sLC:220n/33p pC:82p",
+    "seconds": 50.9
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs60 x0.85 xl1.0",
+    "cost_cont": 0.00026849907963585624,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
       2.7e-07,
-      2e-10
+      2.4e-11
      ],
      [
-      "sLsC",
-      5.600000000000002e-07,
-      9.1e-11
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 149.5
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs60 x0.92 xl1.04",
+    "cost_cont": 0.0002768787636141098,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
      ],
      [
-      "pLpC",
-      3.2999999999999986e-07,
-      1.5e-10
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 152.6
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs60 x0.85 xl1.04",
+    "cost_cont": 0.00026998073340605503,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 147.3
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs60 x0.85 xl1.08",
+    "cost_cont": 0.00027071705059615467,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 142.1
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs60 x0.92 xl1.08",
+    "cost_cont": 0.00027158669002250955,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 151.6
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs60 x0.92 xl1.0",
+    "cost_cont": 0.00027898139678212574,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 160.7
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs60 x0.92 xl1.12",
+    "cost_cont": 0.0002720073087328656,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 53.0
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs65 x0.85 xl1.0",
+    "cost_cont": 0.00027968326586522884,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 48.3
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs60 x0.85 xl1.12",
+    "cost_cont": 0.0002698265533048124,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 51.6
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs65 x0.92 xl1.0",
+    "cost_cont": 0.00028474137348441676,
+    "cost_real": 0.0001605910126526108,
+    "ladder": [
+     [
+      "sC",
+      3.6e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.6e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.2e-10
+     ],
+     [
+      "pC",
+      1.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      4.7e-11
      ]
     ],
     "nL": 5,
@@ -10400,10 +12759,10 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 1.39,
-       "IL_mc_dB": 1.63,
-       "RL_nom_dB": 15.5,
-       "RL_mc_dB": 13.2,
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.03,
+       "RL_nom_dB": 27.9,
+       "RL_mc_dB": 22.3,
        "spec_IL_max_dB": 2.5,
        "spec_RL_min_dB": 12
       }
@@ -10415,32 +12774,41 @@
         9.0
        ],
        "att_nom_dB": 34.9,
-       "att_mc_dB": 33.7,
+       "att_mc_dB": 34.5,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.2,
+       "att_mc_dB": 56.7,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
         120.0
        ],
-       "att_nom_dB": 39.7,
-       "att_mc_dB": 39.1,
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.5,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "pLpC:330n/150p sLsC:560n/91p pLpC:270n/200p sLsC:560n/91p pLpC:330n/150p",
-    "seconds": 11.3
+    "fmt": "sC:360p pLC:820n/390p sC:160p pLC:750n/820p sC:220p pC:13p sLC:220n/43p pC:56p sLC:220n/43p pC:100p sLC:270n/24p pC:47p",
+    "seconds": 53.7
    },
    {
     "name": "bpf_17_10m",
-    "label": "HP5e+LP5e rs40 x0.85",
-    "cost_cont": 0.00010354750386715295,
-    "cost_real": 6.284220067285604e-05,
+    "label": "HP5e+LP7e rs65 x0.85 xl1.04",
+    "cost_cont": 0.00027943857246027305,
+    "cost_real": 0.0001605910126526108,
     "ladder": [
      [
       "sC",
-      2.7e-10
+      3.6e-10
      ],
      [
       "pLC",
@@ -10449,7 +12817,7 @@
      ],
      [
       "sC",
-      2e-10
+      1.6e-10
      ],
      [
       "pLC",
@@ -10462,28 +12830,37 @@
      ],
      [
       "pC",
-      2.4e-11
+      1.3e-11
      ],
      [
       "sLC",
-      1.8000000000000013e-07,
-      3.9e-11
+      2.2000000000000006e-07,
+      4.3e-11
      ],
      [
       "pC",
-      8.2e-11
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1e-10
      ],
      [
       "sLC",
       2.7e-07,
-      1.2e-11
+      2.4e-11
      ],
      [
       "pC",
-      6.199999999999999e-11
+      4.7e-11
      ]
     ],
-    "nL": 4,
+    "nL": 5,
     "pass_mc": true,
     "pass_nom": true,
     "report": {
@@ -10493,10 +12870,10 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 0.62,
-       "IL_mc_dB": 0.74,
-       "RL_nom_dB": 18.6,
-       "RL_mc_dB": 15.8,
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.03,
+       "RL_nom_dB": 27.9,
+       "RL_mc_dB": 22.3,
        "spec_IL_max_dB": 2.5,
        "spec_RL_min_dB": 12
       }
@@ -10507,67 +12884,94 @@
         0.1,
         9.0
        ],
-       "att_nom_dB": 35.2,
-       "att_mc_dB": 34.4,
+       "att_nom_dB": 34.9,
+       "att_mc_dB": 34.5,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.2,
+       "att_mc_dB": 56.7,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
         120.0
        ],
-       "att_nom_dB": 35.1,
-       "att_mc_dB": 32.8,
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.5,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "sC:270p pLC:820n/390p sC:200p pLC:750n/820p sC:220p pC:24p sLC:180n/39p pC:82p sLC:270n/12p pC:62p",
-    "seconds": 12.3
+    "fmt": "sC:360p pLC:820n/390p sC:160p pLC:750n/820p sC:220p pC:13p sLC:220n/43p pC:56p sLC:220n/43p pC:100p sLC:270n/24p pC:47p",
+    "seconds": 51.6
    },
    {
     "name": "bpf_17_10m",
-    "label": "HP5e+LP3e rs40 x0.92",
-    "cost_cont": 0.0003388402827686897,
-    "cost_real": 0.00035151698905768494,
+    "label": "HP5e+LP7e rs65 x0.92 xl1.04",
+    "cost_cont": 0.0002849798775061213,
+    "cost_real": 0.00016416284409567447,
     "ladder": [
      [
       "sC",
-      6.8e-10
+      3.3e-10
      ],
      [
       "pLC",
-      5.600000000000002e-07,
-      1.8e-09
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.6e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
      ],
      [
       "sC",
       2.4e-10
      ],
      [
-      "pLC",
-      2.7e-07,
-      1.2e-09
-     ],
-     [
-      "sC",
-      7.5e-10
-     ],
-     [
       "pC",
-      3e-10
+      1e-11
      ],
      [
       "sLC",
-      1.8000000000000013e-07,
-      3.3e-11
+      2.2000000000000006e-07,
+      3.9e-11
      ],
      [
       "pC",
-      1.8e-10
+      6.199999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      3.6e-11
      ]
     ],
-    "nL": 3,
+    "nL": 5,
     "pass_mc": false,
     "pass_nom": true,
     "report": {
@@ -10577,10 +12981,10 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 1.05,
-       "IL_mc_dB": 1.41,
-       "RL_nom_dB": 15.7,
-       "RL_mc_dB": 11.2,
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.03,
+       "RL_nom_dB": 21.3,
+       "RL_mc_dB": 19.1,
        "spec_IL_max_dB": 2.5,
        "spec_RL_min_dB": 12
       }
@@ -10591,33 +12995,42 @@
         0.1,
         9.0
        ],
-       "att_nom_dB": 34.0,
-       "att_mc_dB": 32.1,
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.3,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.5,
+       "att_mc_dB": 51.6,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
         120.0
        ],
-       "att_nom_dB": 34.9,
-       "att_mc_dB": 33.2,
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "sC:680p pLC:560n/1.8e+03p sC:240p pLC:270n/1.2e+03p sC:750p pC:300p sLC:180n/33p pC:180p",
-    "seconds": 14.4
+    "fmt": "sC:330p pLC:820n/390p sC:160p pLC:750n/820p sC:240p pC:10p sLC:220n/39p pC:62p sLC:270n/36p pC:100p sLC:270n/24p pC:36p",
+    "seconds": 53.1
    },
    {
     "name": "bpf_17_10m",
-    "label": "HP5e+LP5e rs40 x0.92",
-    "cost_cont": 0.00011774863676909044,
-    "cost_real": 6.284220067285604e-05,
+    "label": "HP5e+LP7e rs65 x0.92 xl1.08",
+    "cost_cont": 0.00028224013764537877,
+    "cost_real": 0.0001539510227793921,
     "ladder": [
      [
       "sC",
-      2.7e-10
+      3e-10
      ],
      [
       "pLC",
@@ -10626,7 +13039,340 @@
      ],
      [
       "sC",
-      2e-10
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 46.7
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs65 x0.92 xl1.12",
+    "cost_cont": 0.00028559789739451055,
+    "cost_real": 0.0001541539543093285,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.3e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.2,
+       "RL_mc_dB": 18.7,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.9,
+       "att_mc_dB": 34.6,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:13p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 43.8
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs65 x0.85 xl1.08",
+    "cost_cont": 0.00028080097086616795,
+    "cost_real": 0.00016294473065685876,
+    "ladder": [
+     [
+      "sC",
+      3.3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.6e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      8.2e-12
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      6.199999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3.6e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      3.9e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.03,
+       "RL_nom_dB": 20.5,
+       "RL_mc_dB": 18.4,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.3,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.5,
+       "att_mc_dB": 51.6,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.8,
+       "att_mc_dB": 34.5,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:330p pLC:820n/390p sC:160p pLC:750n/820p sC:240p pC:8.2p sLC:220n/39p pC:62p sLC:270n/36p pC:100p sLC:270n/24p pC:39p",
+    "seconds": 47.5
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs65 x0.85 xl1.12",
+    "cost_cont": 0.00028041260058030544,
+    "cost_real": 0.00016493095807516609,
+    "ladder": [
+     [
+      "sC",
+      3.3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
      ],
      [
       "pLC",
@@ -10639,29 +13385,38 @@
      ],
      [
       "pC",
-      2.4e-11
+      7.5e-12
      ],
      [
       "sLC",
       1.8000000000000013e-07,
-      3.9e-11
-     ],
-     [
-      "pC",
-      8.2e-11
-     ],
-     [
-      "sLC",
-      2.7e-07,
-      1.2e-11
+      5.6e-11
      ],
      [
       "pC",
       6.199999999999999e-11
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      3e-11
+     ],
+     [
+      "pC",
+      1.1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      4.7e-11
      ]
     ],
-    "nL": 4,
-    "pass_mc": true,
+    "nL": 5,
+    "pass_mc": false,
     "pass_nom": true,
     "report": {
      "pass": [
@@ -10670,10 +13425,10 @@
         18.0,
         29.7
        ],
-       "IL_nom_dB": 0.62,
-       "IL_mc_dB": 0.74,
-       "RL_nom_dB": 18.6,
-       "RL_mc_dB": 15.8,
+       "IL_nom_dB": 0.87,
+       "IL_mc_dB": 1.08,
+       "RL_nom_dB": 24.6,
+       "RL_mc_dB": 18.6,
        "spec_IL_max_dB": 2.5,
        "spec_RL_min_dB": 12
       }
@@ -10684,29 +13439,938 @@
         0.1,
         9.0
        ],
-       "att_nom_dB": 35.2,
+       "att_nom_dB": 34.6,
        "att_mc_dB": 34.4,
        "spec_att_min_dB": 30
       },
       {
        "band_MHz": [
-        59.0,
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.1,
+       "att_mc_dB": 50.0,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
         120.0
        ],
-       "att_nom_dB": 35.1,
-       "att_mc_dB": 32.8,
+       "att_nom_dB": 36.3,
+       "att_mc_dB": 35.8,
        "spec_att_min_dB": 30
       }
      ]
     },
-    "fmt": "sC:270p pLC:820n/390p sC:200p pLC:750n/820p sC:220p pC:24p sLC:180n/39p pC:82p sLC:270n/12p pC:62p",
-    "seconds": 14.0
+    "fmt": "sC:330p pLC:820n/390p sC:180p pLC:750n/820p sC:220p pC:7.5p sLC:180n/56p pC:62p sLC:270n/30p pC:110p sLC:270n/24p pC:47p",
+    "seconds": 50.2
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs70 x0.85 xl1.0",
+    "cost_cont": 0.0002837947283805514,
+    "cost_real": 0.00016158255157770198,
+    "ladder": [
+     [
+      "sC",
+      3.3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.6e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.5e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      4.7e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": true,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.03,
+       "RL_nom_dB": 22.4,
+       "RL_mc_dB": 19.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.8,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.4,
+       "att_mc_dB": 56.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 35.0,
+       "att_mc_dB": 34.7,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:330p pLC:820n/390p sC:160p pLC:750n/820p sC:240p pC:15p sLC:220n/43p pC:56p sLC:220n/43p pC:100p sLC:270n/24p pC:47p",
+    "seconds": 47.9
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs70 x0.92 xl1.0",
+    "cost_cont": 0.00028959249148327994,
+    "cost_real": 0.0001605910126526108,
+    "ladder": [
+     [
+      "sC",
+      3.6e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.6e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.2e-10
+     ],
+     [
+      "pC",
+      1.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      4.7e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": true,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.03,
+       "RL_nom_dB": 27.9,
+       "RL_mc_dB": 22.3,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.9,
+       "att_mc_dB": 34.5,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.2,
+       "att_mc_dB": 56.7,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.5,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:360p pLC:820n/390p sC:160p pLC:750n/820p sC:220p pC:13p sLC:220n/43p pC:56p sLC:220n/43p pC:100p sLC:270n/24p pC:47p",
+    "seconds": 48.5
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs70 x0.85 xl1.04",
+    "cost_cont": 0.0002859148617390377,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 47.5
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs70 x0.92 xl1.04",
+    "cost_cont": 0.00028929058151032713,
+    "cost_real": 0.0001605910126526108,
+    "ladder": [
+     [
+      "sC",
+      3.6e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.6e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.2e-10
+     ],
+     [
+      "pC",
+      1.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      4.7e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": true,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.03,
+       "RL_nom_dB": 27.9,
+       "RL_mc_dB": 22.3,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.9,
+       "att_mc_dB": 34.5,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.2,
+       "att_mc_dB": 56.7,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.5,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:360p pLC:820n/390p sC:160p pLC:750n/820p sC:220p pC:13p sLC:220n/43p pC:56p sLC:220n/43p pC:100p sLC:270n/24p pC:47p",
+    "seconds": 48.0
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs70 x0.92 xl1.08",
+    "cost_cont": 0.0002893923740517116,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 46.8
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs70 x0.85 xl1.08",
+    "cost_cont": 0.0002848057283358591,
+    "cost_real": 0.0001605910126526108,
+    "ladder": [
+     [
+      "sC",
+      3.6e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.6e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.2e-10
+     ],
+     [
+      "pC",
+      1.3e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      4.7e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": true,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.03,
+       "RL_nom_dB": 27.9,
+       "RL_mc_dB": 22.3,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.9,
+       "att_mc_dB": 34.5,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.2,
+       "att_mc_dB": 56.7,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.5,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:360p pLC:820n/390p sC:160p pLC:750n/820p sC:220p pC:13p sLC:220n/43p pC:56p sLC:220n/43p pC:100p sLC:270n/24p pC:47p",
+    "seconds": 46.9
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs70 x0.92 xl1.12",
+    "cost_cont": 0.00029260676457714015,
+    "cost_real": 0.0001605545051699591,
+    "ladder": [
+     [
+      "sC",
+      3.6e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.6e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.2e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      4.3e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": true,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.85,
+       "IL_mc_dB": 1.02,
+       "RL_nom_dB": 25.6,
+       "RL_mc_dB": 21.0,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.9,
+       "att_mc_dB": 34.5,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.4,
+       "att_mc_dB": 56.9,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 35.1,
+       "att_mc_dB": 34.8,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:360p pLC:820n/390p sC:160p pLC:750n/820p sC:220p pC:12p sLC:220n/43p pC:56p sLC:220n/43p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 45.7
+   },
+   {
+    "name": "bpf_17_10m",
+    "label": "HP5e+LP7e rs70 x0.85 xl1.12",
+    "cost_cont": 0.00028771703362405465,
+    "cost_real": 0.0001539510227793921,
+    "ladder": [
+     [
+      "sC",
+      3e-10
+     ],
+     [
+      "pLC",
+      8.199999999999995e-07,
+      3.9e-10
+     ],
+     [
+      "sC",
+      1.8e-10
+     ],
+     [
+      "pLC",
+      7.499999999999998e-07,
+      8.2e-10
+     ],
+     [
+      "sC",
+      2.4e-10
+     ],
+     [
+      "pC",
+      1.2e-11
+     ],
+     [
+      "sLC",
+      1.8000000000000013e-07,
+      5.6e-11
+     ],
+     [
+      "pC",
+      5.6e-11
+     ],
+     [
+      "sLC",
+      2.2000000000000006e-07,
+      3.9e-11
+     ],
+     [
+      "pC",
+      1e-10
+     ],
+     [
+      "sLC",
+      2.7e-07,
+      2.4e-11
+     ],
+     [
+      "pC",
+      5.1e-11
+     ]
+    ],
+    "nL": 5,
+    "pass_mc": false,
+    "pass_nom": true,
+    "report": {
+     "pass": [
+      {
+       "band_MHz": [
+        18.0,
+        29.7
+       ],
+       "IL_nom_dB": 0.83,
+       "IL_mc_dB": 1.01,
+       "RL_nom_dB": 21.1,
+       "RL_mc_dB": 18.8,
+       "spec_IL_max_dB": 2.5,
+       "spec_RL_min_dB": 12
+      }
+     ],
+     "stop": [
+      {
+       "band_MHz": [
+        0.1,
+        9.0
+       ],
+       "att_nom_dB": 34.6,
+       "att_mc_dB": 34.1,
+       "spec_att_min_dB": 30
+      },
+      {
+       "band_MHz": [
+        50.0,
+        62.0
+       ],
+       "att_nom_dB": 60.6,
+       "att_mc_dB": 50.8,
+       "spec_att_min_dB": 55
+      },
+      {
+       "band_MHz": [
+        62.0,
+        120.0
+       ],
+       "att_nom_dB": 34.7,
+       "att_mc_dB": 34.4,
+       "spec_att_min_dB": 30
+      }
+     ]
+    },
+    "fmt": "sC:300p pLC:820n/390p sC:180p pLC:750n/820p sC:240p pC:12p sLC:180n/56p pC:56p sLC:220n/39p pC:100p sLC:270n/24p pC:51p",
+    "seconds": 48.4
    }
   ],
   "spec": {
    "fam": "LQW2UAS",
    "lmin": 3.3e-08,
    "lmax": 5.6e-06,
+   "lp_orders": [
+    7
+   ],
+   "lp_rs": [
+    65
+   ],
+   "lp_sl": [
+    1.0,
+    1.04,
+    1.08,
+    1.12
+   ],
    "mask": {
     "pass": [
      [
@@ -10723,13 +14387,19 @@
       30
      ],
      [
-      59000000.0,
+      50000000.0,
+      62000000.0,
+      55
+     ],
+     [
+      62000000.0,
       120000000.0,
       30
      ]
     ]
    }
-  }
+  },
+  "note": "selection limited to the rs 65 candidates of the 2026-12-10 run (SPECS comment); all 48 candidates of that run are kept in 'candidates'"
  },
  "bpf_6m": {
   "selected": {

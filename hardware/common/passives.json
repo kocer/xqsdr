@@ -244,6 +244,13 @@
   "on_board": true,
   "desc": "-55℃~+155℃ 120Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface "
  },
+ "R|1500|0402|1": {
+  "LCSC": "C25867",
+  "MPN": "0402WGF1501TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 1.5kΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface"
+ },
  "R|1e+06|0402|1": {
   "LCSC": "C26083",
   "MPN": "0402WGF1004TCE",

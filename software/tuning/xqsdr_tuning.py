@@ -20,11 +20,11 @@ Sources of the rules:
     ARMS_TX, LC_DESIGNS (lo_side), wb_filters.json lo_side_centre and
     tx_bank RF8 image table (best side low).
   - IF windows: firmware/NOTES.md 3.2 (IF 60 path 50-70 MHz; IF 140 path
-    140-155 MHz; the 1525-1635 MHz arm needs 140-155 MHz, wb_filters.py).
+    130-150 MHz; the 1525-1635 MHz arm 140-150 MHz, wb_filters.py).
   - TX IQ baseband offset 5-50 MHz: calc/lo_loop.py; the largest offset
     gives the most filter rejection of the sideband and the LO
     (wb_filters.json tx_iq).
-  - MAX2871: data sheet 19-7106 rev 4 tables 3-8; R = 2..5
+  - MAX2871: data sheet 19-7106 rev 4 tables 3-8; R = 2..5, N <= 150
     (firmware/NOTES.md 3.1); CP rule calc/lo_loop.py.
   - HF filters: calc/hf_filters.py (RX band-pass), calc/pa_lpf.py (PA LPF,
     code k = k-th filter, 74HC237 output Yk, hardware/pa/gen_05_lpf.py).
@@ -37,6 +37,10 @@ ADC_FS = 80e6
 DAC_FS = 160e6
 F_REF = 160e6
 R_SET = (2, 3, 4, 5)
+# Loop filter limit (calc/lo_loop.py, review round 3 m8): N <= 150. N = 187.5
+# (R = 5, VCO 6 GHz) gives a phase margin of only 37 deg with the fixed loop
+# filter; N <= 150 keeps it >= 40 deg (KVCO 60-140 MHz/V).
+N_LOOP_MAX = 150
 VCO_MIN, VCO_MAX = 3000e6, 6000e6
 DIVS = (1, 2, 4, 8, 16, 32, 64, 128)
 N_MIN, N_MAX = 16, 65535
@@ -58,14 +62,13 @@ PA_BANDS = [(1, 1.8e6, 2.0e6), (2, 3.5e6, 4.0e6), (3, 5.25e6, 7.3e6),
             (7, 50e6, 54e6)]
 
 # IF windows: (min, max, preferred centre, register value WBRX_IF).
-# IF 140: firmware/NOTES.md 3.2 gives 140-155 MHz for all three IF 140 arms.
-# With 140-155 MHz some 1670-1710 MHz frequencies have no integer-N LO
-# (example 1675.05 MHz: LO 1520.05-1535.05 MHz, divider 2, grid steps 16-40
-# MHz). calc/lo_loop.py uses 130-150 MHz (100 % coverage). This planner uses
-# 130-155 MHz for RF4 and RF5 (wb_filters.json: image rejection at IF 125
-# MHz is 56.9 / 54.7 dB) and 140-155 MHz for RF3 (side map below: 48.9 dB
-# at IF 125 MHz, wb_filters.py rule).
-IF_WIN = {60: (50e6, 70e6, 60e6, 0), 140: (130e6, 155e6, 145e6, 1)}
+# IF 140 (review round 3, firmware/NOTES.md 3.2, calc/lo_loop.py): 130-150
+# MHz, 5 MHz inside the 125-155 MHz band-pass edges for a 10 MHz channel
+# (the window was 130-155 MHz: a centre at 155 MHz put half of the channel
+# outside the band-pass). RF3 (1525-1635 MHz) starts at 140 MHz (side map
+# below: 48.9 dB image rejection at IF 125 MHz). Coverage of all three IF
+# 140 arms stays 100 % (N <= 150 included).
+IF_WIN = {60: (50e6, 70e6, 60e6, 0), 140: (130e6, 150e6, 140e6, 1)}
 
 # LO side: +1 = LO below the RF (low side), -1 = LO above the RF (high side).
 LOW, HIGH = 1, -1
@@ -164,7 +167,8 @@ def lo_candidates(lo_min, lo_max):
         pfd = F_REF / r
         for div in DIVS:
             n_lo = max(math.ceil(lo_min * div / pfd - 1e-9), math.ceil(VCO_MIN / pfd - 1e-9), N_MIN)
-            n_hi = min(math.floor(lo_max * div / pfd + 1e-9), math.floor(VCO_MAX / pfd + 1e-9), N_MAX)
+            n_hi = min(math.floor(lo_max * div / pfd + 1e-9), math.floor(VCO_MAX / pfd + 1e-9), N_MAX,
+                       N_LOOP_MAX)
             for n in range(n_lo, n_hi + 1):
                 out.append((r, div, n, n * pfd / div))
     return out

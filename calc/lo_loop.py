@@ -107,7 +107,18 @@ def margins(v, icp, kvco, n):
     return fc, pm, spur
 
 
-def freq_plan(bands, rdivs=(2, 3, 4, 5), if_lo=50e6, if_hi=70e6):
+# R divider set and N limit (review round 3 m8): R = 5 (fPFD 32 MHz) at a
+# 6 GHz VCO is N = 187.5 and a phase margin of 37 deg with the fixed loop
+# filter (KVCO 60 MHz/V). Rule: N <= 150 for every R (phase margin >= 40
+# deg). R = 5 stays for the VCO range where N <= 150 (VCO <= 4.8 GHz): the
+# TX IQ plan needs its 16 MHz LO grid for large baseband offsets (example
+# 2350.25 MHz: offset 46.25 MHz with R = 5, 30.25 MHz with R = 2-4, 51 dB
+# in place of >= 60 dB of sideband rejection, software/tuning test).
+R_SET = (2, 3, 4, 5)
+N_LOOP_MAX = 150
+
+
+def freq_plan(bands, rdivs=R_SET, if_lo=50e6, if_hi=70e6):
     """Share of each band for which an integer-N LO exists with the IF in
     [if_lo, if_hi] (either side), for R = 2 only and for the R set."""
     out = {}
@@ -124,6 +135,8 @@ def freq_plan(bands, rdivs=(2, 3, 4, 5), if_lo=50e6, if_hi=70e6):
                         if not 3000e6 <= vco <= 6000e6:
                             continue
                         nn = round(vco / step)
+                        if nn + 1 > N_LOOP_MAX:
+                            continue
                         lo_r = nn * step / div
                         ifr = abs(f - lo_r)
                         if if_lo <= ifr <= if_hi and np.sign(lo_r - f) == side:
@@ -148,7 +161,8 @@ def main():
     print("E-series:", {k: f"{x:.4g}" for k, x in vr.items()})
     checks = []
     worst_pm = 999
-    for n in (37.5, 50, 60, 75, 112.5, 150, 187.5):
+    # N = VCO / fPFD: 37.5 (3 GHz / 80 MHz) to the planner limit N_LOOP_MAX = 150
+    for n in (37.5, 50, 60, 75, 112.5, 150):
         for kv in (60e6, 100e6, 140e6):
             for scaled in (False, True):
                 cp = CP

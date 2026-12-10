@@ -15,7 +15,15 @@ Checks (limits from the data sheets and DECISIONS.md):
    the band (bypass below 1 GHz). SAW arms are the data sheet pass-band loss
    in SPICE; the rejection is in calc/wb_filters.py.
 4. LNA1 bypass: gain change at 435 MHz.
-5. IF chain: response from IF_RX to IF_RX_AMP (IF band-pass + amplifier).
+5. IF chain: response from IF_RX to IF_RX_AMP (review round 3 M1: IF
+   amplifier PHA-13LN+, then the IF band-pass, then IF_RX_AMP; M2: the
+   mixer output is a 4:1 TC4-1W-7ALN+, so IF_RX is a 50 ohm node).
+   Pass-band edges: IF 60 45-75 MHz, IF 140 130-150 MHz (the IF window of
+   calc/lo_loop.py and software/tuning; the band-pass is 125-155 MHz).
+6. TX -> RX loop-back (review round 3 M5): WBRX_LOOP_SEL high, AC source at
+   RF_WB_TX_OUT (sheet 07 tap 2.2 kohm / 49.9 ohm, PE42420 on sheet 06)
+   to RF_WB_SB_IN: 28-42 dB below the TX output at 145 / 435 / 2441 MHz;
+   select low: >= 60 dB.
 
 The mixer itself is a load in .ac (no conversion). Conversion gain, image
 rejection and the complete cascade: calc/wb_filters.py.
@@ -35,7 +43,7 @@ BANDS = {
     "b1580": (1580e6, (0, 1, 0), True),     # RF3
     "b1690": (1690e6, (0, 1, 1), True),     # RF4
     "b1270": (1270e6, (1, 0, 0), True),     # RF5
-    "b435": (435e6, (1, 1, 0), False),      # RF7
+    "b435": (435e6, (1, 1, 0), True),       # RF7 (LNA2 on, review round 3 M7)
     "b145": (141.5e6, (1, 1, 1), False),    # RF8
 }
 
@@ -78,7 +86,8 @@ Vdmy int_dmy 0 dc 0
     ok &= sim.check(r, {
         "vd_l1": (4.7, 5.05), "vd_l2": (4.7, 5.05), "vd_ifa": (4.7, 5.05),
         "v_mixen": (4.5, 5.05),
-        "i_l1": (0.085, 0.120), "i_l2": (0.055, 0.080), "i_ifa": (0.085, 0.120)}, "WB RX DC bias and supply currents")
+        "i_l1": (0.085, 0.120), "i_l2": (0.055, 0.080), "i_ifa": (0.120, 0.165)},
+        "WB RX DC bias and supply currents (IF amplifier PHA-13LN+: 139 mA typ, 162 max)")
 
     # ---------------------------------------------------------------- 2. bias-tee
     cases = {
@@ -128,7 +137,7 @@ print nf
         # GHz bands: LNA1 + TQL9092 in front of the bank (follow-up 1)
         lim = {"b2355": ((15, 32), (0, 2.5)), "b2441": ((15, 32), (0, 2.5)),
                "b1580": None, "b1690": None, "b1270": None,
-               "b435": ((14, 27), (0, 1.5)), "b145": ((17, 28), (0, 1.5))}[name]
+               "b435": ((32, 46), (0, 1.5)), "b145": ((17, 28), (0, 1.5))}[name]
         if lim is None:
             print(f"== front end {name} ({f/1e6:.1f} MHz): INFO g = {r.get('g')}, "
                   f"nf = {r.get('nf')} (ideal-part LC arm, see calc/wb_filters.py)")
@@ -156,7 +165,7 @@ print g_byp
     # relative to the IF centre. And the level at the ADC pins (sheet 04
     # network, ADC_VINB_P - ADC_VINB_N) relative to IF_RX_AMP.
     for name, sel, fc, fl, fh, alias in (("if60", 1, 60e6, 45e6, 75e6, (20e6, 100e6)),
-                                         ("if140", 0, 140e6, 125e6, 155e6, (100e6, 180e6))):
+                                         ("if140", 0, 140e6, 130e6, 150e6, (100e6, 180e6))):
         lets = []
         for tag, f in (("c", fc), ("l", fl), ("h", fh), ("a1", alias[0]), ("a2", alias[1])):
             lets.append(f"ac lin 1 {f} {f}\nlet g_{tag} = db(v(if_rx_amp) / 1e-3)\n"
@@ -179,6 +188,29 @@ Isrc 0 IF_RX dc 0 ac 1m
                             "adc_c": (None, None), "adc_l_rel": (-1.0, 1.0),
                             "adc_h_rel": (-1.0, 1.0)},
                         f"IF chain {name}: IF_RX -> IF_RX_AMP and ADC input flatness")
+
+    # ---------------------------------------------------------------- 6. loop-back
+    # Each frequency with its RX arm selected (the bank input is reflective
+    # outside the selected arm). 2441 MHz: SAW arm (SAW_PASS model; the GHz
+    # LC arms are ideal parts in SPICE, see 3).
+    for sel in (1, 0):
+        r = {}
+        for tag, f, code in (("145", 145e6, (1, 1, 1)), ("435", 435e6, (1, 1, 0)),
+                             ("2441", 2441e6, (0, 0, 1))):
+            bench = ctrl(code) + f"Vc_lp WBRX_LOOP_SEL 0 dc {1.8 * sel}\n" + f"""
+Vtx int_tx 0 dc 0 ac 1
+Rtx int_tx RF_WB_TX_OUT 1m
+.control
+ac lin 1 {f} {f}
+let lb_{tag} = db(v(rf_wb_sb_in) / v(rf_wb_tx_out))
+print lb_{tag}
+.endc
+"""
+            r.update(sim.run(cir, bench, f"bench_wb_rx_loop{sel}_{tag}", rails=RAILS,
+                             clocks=False))
+        lim = (-42, -28) if sel else (None, -60)
+        ok &= sim.check(r, {"lb_145": lim, "lb_435": lim, "lb_2441": lim},
+                        "TX -> RX loop-back " + ("selected" if sel else "off (receive)"))
     return ok
 
 

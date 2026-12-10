@@ -3,24 +3,30 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 """Sheet 06: wideband receive converter.
 
-Signal path (CONNECTIONS.md section 5):
-  RF_WB_RX_IN (SMA, bias-tee) - DC block - ESD + limiter (WBRX_PROT)
+Signal path (CONNECTIONS.md section 5; review round 3 changes marked R3):
+  RF_WB_RX_IN (SMA, bias-tee) - DC block - ESD (WBRX_PROT) - 0 ohm
+  compensation position (R3 m3) - limiter (WBRX_LIM)
   - LNA1 PGA-103+ with PE42420 bypass pair - RF_WB_LNA1_OUT
-  - LNA2 (0.9 GHz high-pass + TQL9092) with PE42420 bypass pair - RF_WB_LNA2_OUT
+  - LNA2 (330 MHz 5th-order high-pass + TQL9092, R3 M7) with PE42420
+    bypass pair - RF_WB_LNA2_OUT
+  - loop-back select PE42420 (R3 M5; RF2 = RF_WB_LOOP from the sheet 07 tap)
   - RF_WB_SB_IN - SKY13418 - 8 arms - SKY13418 - RF_WB_SB_OUT
   - limiter (2 x BAT15-04W) - 3 dB pi pad (300 / 18 / 300 ohm)
   - RF_WB_MIX_RF - TCM1-83X+ balun - LTC5510 (LO from RF_LO1)
-  - TCM1-83X+ - IF_RX - PE42420 - IF band-pass 45-75 MHz (IF 60) or
-    125-155 MHz (IF 140, DECISIONS.md 14) - PE42420 - IF_RX_BPF
-  - IF amplifier PGA-103+ - pi-pad position - IF_RX_AMP
+  - TC4-1W-7ALN+ 4:1 (R3 M2) - IF_RX - IF amplifier PHA-13LN+ (R3 M1)
+    - pi-pad position - IF_RX_PRE - PE42420 - IF band-pass 45-75 MHz (IF 60)
+    or 125-155 MHz (IF 140, DECISIONS.md 14) - PE42420 - IF_RX_BPF - 0 ohm
+    (U.FL test port position) - IF_RX_AMP
 
-Interface to sheet 04 (ADC): IF_RX_AMP is a 50 ohm single-ended source
-(PGA-103+ output, output return loss 14 dB at 50 MHz). Sheet 04 terminates it
-in 50 ohm (ADC channel B full scale +10.0 dBm at IF_RX_AMP) and makes
-ADC_VINB_P/N. PGA-103+ P1dB is +20 dBm at 50 MHz: 10 dB above full scale.
+Interface to sheet 04 (ADC): IF_RX_AMP is a 50 ohm single-ended source (the
+output of the selected IF band-pass through the PE42420). Sheet 04
+terminates it in 50 ohm (ADC channel B full scale +10.0 dBm at IF_RX_AMP)
+and makes ADC_VINB_P/N. The IF band-pass filters are the last stage before
+the ADC (R3 M1): no wideband amplifier noise folds into the 80 MSPS output.
 Gain to IF_RX_AMP (calc/wb_filters.py --cascade-only, with the 3 dB mixer
-pad): 39.2 dB at 141.5 MHz (ADC clips at -29 dBm input), 35.3 dB at 435 MHz,
-41-44 dB at 1.2-1.7 GHz, 40-42 dB at 2.3-2.48 GHz.
+pad): 38.6 dB at 141.5 MHz (ADC clips at -28.6 dBm input); 435 MHz 58.6 dB
+with LNA1 + LNA2 (clip -48.6 dBm), 34.6 dB with LNA1 only; 42-45 dB at
+1.2-1.7 GHz, 39-41 dB at 2.3-2.48 GHz.
 
 Sources and values:
   - Bias-tee: TPS2553 (TI SLVS841) from V5P6, RILIM 86.6 kohm (271 / 306 /
@@ -41,8 +47,10 @@ Sources and values:
     network at pin 1 (data sheet Fig. 2b): 620 nH + 150 ohm + 330 pF in
     series to GND. 620 nH is not stocked at JLC (LQW2UASR62: 4 pcs): 560 nH
     LQW2UAS is used (network resonance 11.7 MHz instead of 11.1 MHz, Q 0.29:
-    no change of the damping). Bias through 68 nH LQW18AN_80 (SRF 2.38 GHz)
-    plus a 600 ohm ferrite bead (BLM15PX601SN1D, 900 mA) from 5V0_LNA.
+    no change of the damping). Bias (LNA1) through 68 nH LQW18AN_80 (SRF
+    2.38 GHz) and 330 nH LQW2UAS (R3 m2: 68 nH alone is 61 ohm at 143 MHz;
+    330 nH: 450 mA, 1.05 ohm) plus a 600 ohm ferrite bead
+    (BLM15PX601SN1D, 900 mA) from 5V0_LNA.
   - PE42420 (DOC-89737-6.02): one FPGA line per pair (1.8 V bank 6) gives
     CTRL1; a 74LVC1G04 on 1V8_D gives CTRL2 = NOT CTRL1, so the unsupported
     state "both high" cannot occur. 1 kohm in series at each control pin
@@ -53,9 +61,10 @@ Sources and values:
   - Sub-band arms: calc/wb_filters.json (calc/wb_filters.py). SAW arms have
     the data sheet shunt matching inductor at each port (RSFP2312E 4.3 nH,
     KH-SAWF244A 18 nH). Port map: see ARMS_RX in calc/wb_filters.py.
-  - LTC5510 (5510fa): DC1984A circuit (Figure 2, 44 MHz IF column) with a
-    1:1 balun at the output: TCM1-83X+ in and out (30 mA DC limit: the
-    output pins get VCC through 1 uH chokes, DC blocks to the balun),
+  - LTC5510 (5510fa): DC1984A circuit (Figure 2, 44 MHz IF column):
+    TCM1-83X+ 1:1 at the input, TC4-1W-7ALN+ 4:1 at the output (DC1984A T2;
+    VCC through the secondary centre tap, 64 mA of 150 mA; R3 M2: the
+    1:1 balun gave the IF filters about 200 ohm),
     C3 0.9 pF across IN+/IN-, LGND to GND through a 0 ohm position (L3),
     IADJ open (fOUT < 1200 MHz, Table 7), TEMP open, TP to GND.
     EN to the mixer supply WBRX_MIX_VCC through 10 kohm: the 5V0_IF LDO
@@ -64,7 +73,8 @@ Sources and values:
     single-ended, RF_LO1 through 1 nF to LO+, LO- to GND through 1 nF.
   - Supply ramp (5510fa p.23 "Supply Voltage Ramping": ramp time > 1 ms
     recommended, <= 20 V/ms): Figure 17 network. WBRX_MIX_VCC (VCC pins,
-    output chokes, EN pull-up) comes from 5V0_IF through 1 ohm with
+    output transformer centre tap, EN pull-up) comes from 5V0_IF through
+    1 ohm with
     220 uF to GND (wb_common.mix_soft_start). The TPS7A2050 current limit
     (0.36-0.73 A, foldback to 0.16 A) charges 220 uF (-20 %: 176 uF)
     and the 2 x 47 uF at the LDO (about 47 uF at 5 V): 10-90 % in
@@ -76,10 +86,18 @@ Sources and values:
     bands 1240-1300, 1525-1635, 1670-1710 MHz). PE42420 (20 MHz-6 GHz) pair,
     one FPGA line WBRX_IF_SEL (bank 6) + 74LVC1G04. Note: the PE42420
     negative-voltage generator spurs are <= -110 dBm in 20-100 MHz (data
-    sheet p.7); at the IF they are 26 dB of IF gain below the ADC full
-    scale minus 110 dB, i.e. about -94 dBFS.
-  - IF amplifier: PGA-103+ (26.5 dB, NF 0.5 dB, OIP3 +36.7 dBm at 50 MHz)
-    with the TB-761 network; bias 1 uH LQW2UAS + bead from 5V0_IF.
+    sheet p.7); the switches are now after the IF amplifier: the spurs
+    are about 4 dB of loss below -110 dBm at the ADC input, about
+    -124 dBFS.
+  - IF amplifier (R3 M1): PHA-13LN+ (REV. A: 24.0 / 22.8 dB at 20 / 250
+    MHz, NF 0.9-1.2 dB, P1dB +23 / +24.4 dBm, OIP3 +40.2 dBm) in front of
+    the IF filters, TB-969 circuit (1500 ohm + 1 nF feedback), bias 1 uH
+    LQW2UAS (370 mA, 1.75 ohm) + bead from 5V0_IF. Full scale needs
+    +12.4 dBm (IF 60) / +14.5 dBm (IF 140) at its output (filter and switch
+    loss), 8.5-11.6 dB below P1dB; two tones at -6 dBFS: IM3 about -63 to
+    -68 dBc (PGA-103+ at IF 140: P1dB +20 dBm, about -56 dBc). 5V0_IF
+    load: LTC5510 113 + PHA-13LN+ 162 = 275 mA max, 92 % of the TPS7A2050
+    rating (CONNECTIONS.md section 2).
 """
 import json
 import os
@@ -117,8 +135,10 @@ def bypass_pair(tag, rf_in, rf_out, sel, amp_in, amp_out, rf2_in=None, rf2_out=N
         W.r(b, "1k", f"{tag}_SELN", f"{tag}_C2{x}")
 
 
-def pga103_stage(tag, rf_in, rf_out, rail, choke):
-    """PGA-103+ with input/output DC blocks, TB-761 network, bias choke."""
+def pga103_stage(tag, rf_in, rf_out, rail, choke, choke2=None):
+    """PGA-103+ with input/output DC blocks, TB-761 network, bias choke.
+    choke2: second choke section between the first choke and the bead
+    (review round 3 m2: 68 nH is only 61 ohm at 143 MHz)."""
     g, d = f"{tag}_G", f"{tag}_D"
     W.c(b, "1nF", rf_in, g)
     W.ic(b, "PGA103", {"1": g, "3": d, "2": "GND"})
@@ -127,7 +147,29 @@ def pga103_stage(tag, rf_in, rf_out, rail, choke):
     W.r(b, "150", f"{tag}_S1", f"{tag}_S2")
     W.c(b, "330pF", f"{tag}_S2", "GND")
     # bias feed: RF choke, then bead, then the decoupled rail
-    W.lpart(b, choke, d, f"{tag}_B")
+    if choke2:
+        W.lpart(b, choke, d, f"{tag}_D2")
+        W.lpart(b, choke2, f"{tag}_D2", f"{tag}_B")
+    else:
+        W.lpart(b, choke, d, f"{tag}_B")
+    W.fb(b, f"{tag}_B", f"{tag}_V")
+    W.c(b, "100pF", f"{tag}_B", "GND")
+    W.c(b, "100nF", f"{tag}_V", "GND")
+    W.c(b, "1uF", f"{tag}_V", "GND")
+    W.r(b, "0", f"{tag}_V", rail)
+    W.c(b, "1nF", d, rf_out)
+
+
+def pha13_stage(tag, rf_in, rf_out, rail):
+    """PHA-13LN+ (REV. A, TB-969-13LN+ circuit, page 4) as the IF amplifier:
+    1500 ohm + DC block feedback from pin 3 to pin 1, bias choke 1 uH, bead,
+    1 nF DC blocks (3.5 ohm at 45 MHz; the TB-969 2.2 uF are for 1 MHz)."""
+    g, d = f"{tag}_G", f"{tag}_D"
+    W.c(b, "1nF", rf_in, g)
+    W.ic(b, "PHA13", {"1": g, "3": d, "2": "GND"})
+    b.two("R", "1.5k", d, f"{tag}_FB")
+    W.c(b, "1nF", f"{tag}_FB", g)
+    W.lpart(b, "1uH_1008", d, f"{tag}_B", value="1uH")
     W.fb(b, f"{tag}_B", f"{tag}_V")
     W.c(b, "100pF", f"{tag}_B", "GND")
     W.c(b, "100nF", f"{tag}_V", "GND")
@@ -167,34 +209,58 @@ W.c(b, "1nF", "RF_WB_RX_IN", "WBRX_PROT")
 b.ic("Device:D_TVS", "PESD5V0C1BSF", {"1": "WBRX_PROT", "2": "GND"}, prefix="D",
      fp="Diode_SMD:Nexperia_DSN0603-2_0.6x0.3mm_P0.4mm",
      fields={"LCSC": "C477955", "MPN": "PESD5V0C1BSFYL"}, sim=False)
-b.ic("Device:D_Dual_Series_AKC", "BAT15-04W", {"1": "GND", "2": "GND", "3": "WBRX_PROT"},
+# Input shunt capacitance (review round 3 m3): ESD 0.2 pF, limiter about
+# 0.3-0.6 pF, PE42420 RFC, pads: about 0.8 pF at the input, RL 10.8 dB and
+# 0.37 dB mismatch loss at 2.4 GHz. Compensation: a series inductance
+# L = Z0^2 x C = 2 nH between the ESD diode and the limiter makes a 50 ohm
+# C-L-C section (cut-off near 8 GHz). The 0402 position below is 0 ohm
+# (fitted); the openEMS model of the input layout (calc/em) sets the value:
+# a 2.0-2.4 nH LQW15AN (2.4 nH C412266 is on the board) or a narrow trace.
+W.r(b, "0", "WBRX_PROT", "WBRX_LIM")
+b.ic("Device:D_Dual_Series_AKC", "BAT15-04W", {"1": "GND", "2": "GND", "3": "WBRX_LIM"},
      prefix="D", fp="Package_TO_SOT_SMD:SOT-323_SC-70",
      fields={"LCSC": "C5380972", "MPN": "BAT1504WH6327XTSA1"}, sim=False)
 
 # ---------------------------------------------------------------- LNA1 + bypass
-bypass_pair("WBRX_L1", "WBRX_PROT", "RF_WB_LNA1_OUT", "WBRX_L1_SEL", "WBRX_L1_IN", "WBRX_L1_O")
-pga103_stage("WBRX_L1", "WBRX_L1_IN", "WBRX_L1_O", "5V0_LNA", "68nH_0603")
+bypass_pair("WBRX_L1", "WBRX_LIM", "RF_WB_LNA1_OUT", "WBRX_L1_SEL", "WBRX_L1_IN", "WBRX_L1_O")
+pga103_stage("WBRX_L1", "WBRX_L1_IN", "WBRX_L1_O", "5V0_LNA", "68nH_0603", "330nH_1008")
 W.c(b, "10uF", "5V0_LNA", "GND")
 
 # ---------------------------------------------------------------- LNA2 + bypass
 # Follow-up to DECISIONS.md 14: LNA2 is a Qorvo TQL9092 (20.4-21.2 dB from
 # 1.0 to 2.6 GHz, NF 0.65 dB typ, OIP3 +37 dBm, P1dB +19 dBm, 5 V 65 mA)
 # IN FRONT of the sub-band switch, so the sub-band loss (up to 8.6 dB for
-# the SAW pairs) no longer adds to the noise figure. Bypassed below 1 GHz
-# (WBRX_L2_SEL low). A 3rd-order 0.9 GHz Butterworth high-pass (3.5 pF /
-# 4.3 nH / 3.5 pF, 0.6 dB at 1.24 GHz, about 60 dB at 100 MHz) in front of
-# it keeps FM broadcast and VHF/UHF out of the TQL9092 (linearity: LNA1 has
-# 25 dB gain at 100 MHz). Its last capacitor is the TQL9092 input DC block.
+# the SAW pairs) no longer adds to the noise figure.
+# Review round 3 M7: LNA2 also runs at 430-440 MHz (WBRX_L2_SEL high for
+# RF7 and the GHz arms, low = bypass for 135-148 MHz). The high-pass in
+# front of it is now a 5th-order 330 MHz Butterworth (C-L-C-L-C: 15 pF /
+# 15 nH / 5.1 pF / 15 nH / 15 pF; calc/wb_filters.py HP_IL with the part
+# models and parasitics: 0.50 dB at 435 MHz, 0.10 dB at 1.24-2.48 GHz,
+# 35 dB at 145 MHz, 52 dB at 100 MHz). The 0.9 GHz 3rd-order filter gave
+# 19 dB loss at 435 MHz. Its last capacitor is the TQL9092 input DC block.
+# 435 MHz is below the 0.6-4.2 GHz range of the TQL9092 data sheet (Rev E:
+# "can operate down to 600 MHz", "unconditionally stable"; S21 23.2 dB at
+# 0.6 GHz and rising, estimate 24.5 dB at 435 MHz): bring-up check.
 # Evaluation board circuit: 18 nH choke (0603) to VDD at RF Out, 100 pF
-# output DC block, 5.1 kohm VDD to Vbias (65 mA), Shut Down to GND.
+# output DC block, 5.1 kohm VDD to Vbias (65 mA), Shut Down to GND. 18 nH
+# alone is 49 ohm at 435 MHz (1 dB loss): a second section 220 nH
+# LQW18AN (SRF 1.2 GHz min; 692 ohm at 435 MHz; above its SRF it is
+# capacitive, -j1100 ohm at 2.4 GHz, in series with the 18 nH: no series
+# resonance below 4 GHz).
 bypass_pair("WBRX_L2", "RF_WB_LNA1_OUT", "RF_WB_LNA2_OUT", "WBRX_L2_SEL", "WBRX_L2_IN",
             "WBRX_L2_O")
-b.two("C", "3.5pF", "WBRX_L2_IN", "WBRX_L2_HP", fp=FP_C,
-      fields={"LCSC": "C2220904", "MPN": "GJM1555C1H3R5WB01D"})
-b.two("L", "4.3nH", "WBRX_L2_HP", "GND", fp=W.FP_L0402,
-      fields={"LCSC": "C412333", "MPN": "LQW15AN4N3G80D"})
-b.two("C", "3.5pF", "WBRX_L2_HP", "WBRX_L2_G", fp=FP_C,
-      fields={"LCSC": "C2220904", "MPN": "GJM1555C1H3R5WB01D"})
+HP5 = [("C", "15pF", "GJM1555C1H150FB01D", "C441742"), ("L", "15nH", "LQW15AN15NG80D", "C668460"),
+       ("C", "5.1pF", "GJM1555C1H5R1WB01D", "C437506"), ("L", "15nH", "LQW15AN15NG80D", "C668460"),
+       ("C", "15pF", "GJM1555C1H150FB01D", "C441742")]
+node, k = "WBRX_L2_IN", 0
+for kind, val, mpn, code in HP5:
+    if kind == "C":
+        k += 1
+        nxt = "WBRX_L2_G" if k == 3 else f"WBRX_L2_HP{k}"
+        b.two("C", val, node, nxt, fp=FP_C, fields={"LCSC": code, "MPN": mpn})
+        node = nxt
+    else:
+        b.two("L", val, node, "GND", fp=W.FP_L0402, fields={"LCSC": code, "MPN": mpn})
 b.ic("xqsdr:TQL9092", "TQL9092", {"2": "WBRX_L2_G", "7": "WBRX_L2_D", "1": "WBRX_L2_VB",
                                   "6": "GND", "3": "NC", "4": "NC", "5": "NC", "8": "NC",
                                   "9": "GND"},
@@ -203,8 +269,8 @@ b.ic("xqsdr:TQL9092", "TQL9092", {"2": "WBRX_L2_G", "7": "WBRX_L2_D", "1": "WBRX
              "Sim.Library": W.LIB, "Sim.Name": "TQL9092",
              "Sim.Pins": "2=RFIN 7=RFOUT 1=VBIAS 6=SD 9=GND"})
 W.r(b, "5.1k", "WBRX_L2_V", "WBRX_L2_VB")
-b.two("L", "18nH", "WBRX_L2_D", "WBRX_L2_B", fp=FP_L0603,
-      fields={"LCSC": "C1330613", "MPN": "LQW18AN18NG80D"})
+W.lpart(b, "18nH_0603", "WBRX_L2_D", "WBRX_L2_D2", value="18nH")
+W.lpart(b, "220nH_0603", "WBRX_L2_D2", "WBRX_L2_B", value="220nH")
 W.fb(b, "WBRX_L2_B", "WBRX_L2_V")
 W.c(b, "100pF", "WBRX_L2_B", "GND")
 W.dec(b, "WBRX_L2_V", ["100nF", "1uF"])
@@ -212,7 +278,23 @@ W.r(b, "0", "WBRX_L2_V", "5V0_LNA")
 W.c(b, "100pF", "WBRX_L2_D", "WBRX_L2_O")
 
 # ---------------------------------------------------------------- sub-band bank
-W.r(b, "0", "RF_WB_LNA2_OUT", "RF_WB_SB_IN")
+# Loop-back select (review round 3 M5): PE42420, RFC = RF_WB_SB_IN, RF1 =
+# RF_WB_LNA2_OUT (receive), RF2 = RF_WB_LOOP (resistive tap at the WB TX
+# output, sheet 07, about 30-39 dB below RF_WB_TX_OUT). WBRX_LOOP_SEL high =
+# loop-back (TX -> sub-band bank -> mixer -> ADC: IQ and DAC calibration,
+# DECISIONS.md 14, TIMING.md G2); low (100 kohm pull-down) = receive.
+# CTRL1 = NOT sel (74LVC1G04), CTRL2 = sel. The switch is after both LNAs
+# (gain >= 22 dB), so its 0.35-0.8 dB adds about 0.05 dB of noise figure;
+# off-state isolation plus the tap gives more than 80 dB from the TX output
+# to the bank (the antenna-to-antenna isolation of the full-duplex mode is
+# far lower).
+pe42420("RF_WB_SB_IN", "RF_WB_LNA2_OUT", "RF_WB_LOOP", "WBRX_LP_C1", "WBRX_LP_C2")
+W.ic(b, "INV", {"1": "NC", "2": "WBRX_LOOP_SEL", "3": "GND", "4": "WBRX_LOOP_SELN",
+                "5": "1V8_D"})
+W.c(b, "100nF", "1V8_D", "GND")
+W.r(b, "100k", "WBRX_LOOP_SEL", "GND")
+W.r(b, "1k", "WBRX_LOOP_SELN", "WBRX_LP_C1")
+W.r(b, "1k", "WBRX_LOOP_SEL", "WBRX_LP_C2")
 ports = ["RF1", "RF2", "RF3", "RF4", "RF5", "RF6", "RF7", "RF8"]
 PIN = {"RF1": "3", "RF2": "9", "RF3": "2", "RF4": "10", "RF5": "1", "RF6": "11",
        "RF7": "14", "RF8": "12"}
@@ -301,18 +383,37 @@ W.dec(b, "WBRX_MIX_VCC", ["10nF", "10nF", "1uF", "10uF"])
 W.mix_soft_start(b, "5V0_IF", "WBRX_MIX_VCC")
 W.c(b, "1nF", "RF_LO1", "WBRX_MIX_LOP")
 W.c(b, "1nF", "WBRX_MIX_LON", "GND")
-for x in ("P", "N"):
-    W.lpart(b, "1uH_1008", f"WBRX_MIX_O{x}", "WBRX_MIX_VCC", value="1uH")
-    W.c(b, "1nF", f"WBRX_MIX_O{x}", f"WBRX_IF_S{x}")
-W.ic(b, "TCM1", {"5": "WBRX_IF_SP", "4": "WBRX_IF_SN", "3": "IF_RX", "2": "GND",
-                 "1": "NC", "6": "NC"})
+# Output (review round 3 M2): DC1984A T2 = TC4-1W-7ALN+ 4:1 (C7498649).
+# The LTC5510 output is 201 ohm differential (5510fa p.2); the 1:1 balun
+# gave the IF filters about 200 ohm in place of 50 ohm. OUT+ / OUT- to the
+# secondary, VCC through the centre tap (64 mA, rating 150 mA; the windings
+# replace the 1 uH chokes and the DC blocks), primary pin 6 to GND, pin 4 =
+# IF_RX (50 ohm). 10 nF at the centre tap (DC1984A C8).
+W.ic(b, "TC4", {"3": "WBRX_MIX_OP", "1": "WBRX_MIX_ON", "2": "WBRX_MIX_VCC", "4": "IF_RX",
+                "6": "GND"})
+W.c(b, "10nF", "WBRX_MIX_VCC", "GND")
+
+# ---------------------------------------------------------------- IF amplifier
+# Review round 3 M1: the IF amplifier is now in front of the IF band-pass
+# filters, so the filters are the last stage before the ADC: the wideband
+# noise of the amplifier (and its harmonics) no longer folds into the ADC
+# output band. PHA-13LN+ (P1dB +23 to +24.4 dBm, OIP3 +40 dBm): full scale
+# needs +12.4 dBm (IF 60) / +14.5 dBm (IF 140) at its output
+# (calc/wb_filters.py ifamp_out_at_fs_dBm). Its input
+# sees the mixer through the TC4-1W-7ALN+ (about 50 ohm resistive over
+# 5-500 MHz). With a matched source its output reflection is about S22
+# (-17 to -19 dB, reverse isolation 26 dB), so the reflective stop band of
+# the filters (|Gamma_L| = 1) gives |Gamma_L x Gamma_out| < 0.2: no
+# oscillation. (Before, the amplifier input saw the filter stop band.)
+pha13_stage("WBRX_IFA", "IF_RX", "WBRX_IFA_O", "5V0_IF")
+pi_pad("WBRX_IFA_O", "IF_RX_PRE")
 
 # ---------------------------------------------------------------- IF band-pass x 2
 # DECISIONS.md 14: IF 60 MHz (45-75 MHz band-pass, filters_final.json
 # "if_rx_bpf") or IF 140 MHz (125-155 MHz band-pass, wb_filters.json
 # "if_rx_bpf140"). A PE42420 pair selects the path: WBRX_IF_SEL high =
 # IF 60 (RF1), low = IF 140 (RF2). Default (pull-up) = IF 60.
-bypass_pair("WBRX_IFS", "IF_RX", "IF_RX_BPF", "WBRX_IF_SEL", "WBRX_IF60_I", "WBRX_IF60_O",
+bypass_pair("WBRX_IFS", "IF_RX_PRE", "IF_RX_BPF", "WBRX_IF_SEL", "WBRX_IF60_I", "WBRX_IF60_O",
             "WBRX_IF140_I", "WBRX_IF140_O")
 ent, draft = W.load_if_bpf("if_rx_bpf")
 lp, cp = W.if_pickers(ent, draft)
@@ -323,9 +424,10 @@ lp, cp = W.wb_pickers(d140)
 W.place_ladder(b, [tuple(x) for x in d140["ladder"]], "WBRX_IF140_I", "WBRX_IF140_O",
                "WBRX_IFC", lp, cp)
 
-# ---------------------------------------------------------------- IF amplifier
-pga103_stage("WBRX_IFA", "IF_RX_BPF", "WBRX_IFA_O", "5V0_IF", "1uH_1008")
-pi_pad("WBRX_IFA_O", "IF_RX_AMP")
+# Output to sheet 04: 0 ohm select (series) and the U.FL test port
+# (BRINGUP.md M6, wb_common.ufl_port).
+W.r(b, "0", "IF_RX_BPF", "IF_RX_AMP")
+W.ufl_port(b, "IF_RX_BPF", "WBRX_IF_TP")
 
 write(s)
 
@@ -340,9 +442,13 @@ NETS = [
     {"net": "WBRX_L1_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
      "note": "LNA1 path select: high = PGA-103+, low = bypass; 100 kohm pull-up"},
     {"net": "WBRX_L2_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
-     "note": "LNA2 path select: high = PGA-103+, low = bypass (VHF/UHF); 100 kohm pull-up"},
+     "note": "LNA2 path select: high = TQL9092 (430 MHz and up), low = bypass "
+             "(135-148 MHz); 100 kohm pull-up"},
     {"net": "WBRX_IF_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
      "note": "IF path select: high = IF 60 MHz band-pass, low = IF 140 MHz; 100 kohm pull-up"},
+    {"net": "WBRX_LOOP_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
+     "note": "TX -> RX loop-back select (PE42420 at RF_WB_SB_IN): high = loop-back from "
+             "the WB TX output tap, low = receive; 100 kohm pull-down"},
     {"net": "WBRX_BT_EN", "dir": "out", "bank_v": 3.3, "clock": False, "group": "biastee",
      "note": "TPS2553 EN, active high, 100 kohm pull-down; must be low during WB TX"},
     {"net": "WBRX_BT_FAULT_N", "dir": "in", "bank_v": 3.3, "clock": False, "group": "biastee",

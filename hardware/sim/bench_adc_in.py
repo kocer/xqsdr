@@ -19,7 +19,10 @@ Checks:
    1.8-54 MHz (the anti-alias filter is designed for a 50 ohm load).
 3. SMA (RF_HF_RX_IN) full-scale level for each band centre, PE4312 at 0,
    10, 20, 31.5 dB, preamp on and off. Checks: the attenuator shifts the
-   level by its setting (+- 0.2 dB); preamp on/off difference 21-26 dB.
+   level by its setting within the data sheet attenuation error
+   (DOC-81482-5, 1 MHz-1 GHz: +-(0.10 dB + 1 % of the setting)) plus the
+   filter / preamp mismatch term (mismatch_db); preamp on/off difference
+   21-26 dB.
    The table is printed.
 4. Channel B: IF_RX_AMP (relay released) at 45/60/75 MHz and RF_CPL_IN
    (relay energised) at 1.8/14/30/54 MHz: full-scale level and flatness;
@@ -34,6 +37,26 @@ import conv_bench as C
 
 OUT = sim.OUT
 BAND_FC = {1: 1.9e6, 2: 3.75e6, 3: 6.2e6, 4: 12.0e6, 5: 23.5e6, 6: 52.0e6, None: 14e6}
+
+
+# Nominal return losses for the attenuator mismatch term: band filter
+# output (calc/filters_final.json report RL_nom_dB), PHA-13LN+ input
+# (REV. A: 10.3 / 15.4 / 17.5 dB at 1 / 20 / 250 MHz), anti-alias filter
+# input in bypass (aaf_54m RL_nom_dB).
+BPF_KEY = {1: "bpf_160m", 2: "bpf_80m", 3: "bpf_60_40m", 4: "bpf_30_20m", 5: "bpf_17_10m",
+           6: "bpf_6m"}
+
+
+def mismatch_db(k, f, pre):
+    import json
+    d = json.load(open(os.path.join(sim.HW, "..", "calc", "filters_final.json")))["main_board"]
+    g_f = 10 ** (-d[BPF_KEY[k]]["report"]["pass"][0]["RL_nom_dB"] / 20) if k else 0.0
+    if pre:
+        rl = float(__import__("numpy").interp(math.log10(f), [6.0, math.log10(20e6), 8.4],
+                                              [10.3, 15.4, 17.5]))
+    else:
+        rl = d["aaf_54m"]["report"]["pass"][0]["RL_nom_dB"]
+    return 20 * math.log10(1 + g_f * 10 ** (-rl / 20))
 
 
 def ac_points(text, ctrl, src_net, freqs, name, extra="", probe=("adc_vina_p", "adc_vina_n")):
@@ -121,7 +144,15 @@ print cm_ap cm_an cm_bp cm_bn vref vclkn i_1v8a
             for att in (10, 20, 31.5):
                 d = table[(pre, att, k)] - table[(pre, 0, k)]
                 res[f"step_{k or 'byp'}_{'on' if pre else 'off'}_{att}"] = d
-                tol = 0.1 + 0.01 * att      # model only; PE4312 accuracy is +-(0.15 + 3 %)
+                # PE4312 attenuation error, DOC-81482-5 (10/2026) electrical
+                # table, 1 MHz-1 GHz: +-(0.10 + 1 % of the setting); +-(0.15
+                # + 2 %) applies only at 1-2.2 GHz. Plus the mismatch term:
+                # at 0 dB the band filter output and the preamp input (or the
+                # AAF in bypass) see each other, at 10 dB and more they do not:
+                # +- 20 log(1 + |G_filter| |G_load|) with the nominal return
+                # losses (review round 3 m5: the limit was the attenuator
+                # error only, and the 80 m band failed by 0.02 dB).
+                tol = 0.10 + 0.01 * att + mismatch_db(k, BAND_FC[k], pre)
                 lim[f"step_{k or 'byp'}_{'on' if pre else 'off'}_{att}"] = (att - tol, att + tol)
         d = table[(False, 0, k)] - table[(True, 0, k)]
         res[f"preamp_gain_{k or 'byp'}"] = d

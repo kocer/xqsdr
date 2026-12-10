@@ -368,8 +368,8 @@ General rules:
   DAC bank. Start phases in section 4.2. Calibrate each DAC after each
   PLL lock (or once at the first start and store it): send a test tone,
   measure the spurs and the noise floor with the wideband receiver that
-  listens to the transmitter (the same loop as the IQ calibration,
-  firmware/NOTES.md 2.5), sweep the phase over one period, use the
+  listens to the transmitter (the TX -> RX loop-back, WBRX_LOOP_SEL,
+  firmware/NOTES.md 2.5 and 3.9), sweep the phase over one period, use the
   centre of the good range. A phase step is 1/8 VCO period = 156 ps
   (FPGA-TN-02200, not verified).
 - G3, GPIF write: PCLK = ODDRX1F (D0 = 1, D1 = 0) on clk100. Data and
@@ -396,6 +396,20 @@ General rules:
 - G9, start order: CLK_BUF_OE high, then PLL reset release, wait for
   LOCK, then the ADC delay training (G1), the GPIF read training (G4) and
   the DAC calibration (G2).
+- G10, I/Q baseband equaliser (review round 3 M5): the I baseband path
+  (AD9744 #1, relay K502 on sheet 05, route to sheet 07) and the Q path
+  (AD9744 #2 on sheet 07) are not symmetric, and the dac_lpf_54m filters
+  of the two legs differ by their part tolerances (L 2 %, C 1 %). Before
+  calibration this gives an I/Q gain and phase error that changes with the
+  baseband frequency (bench_wb_tx.py: 0.0005 dB / 0.08 deg at 20 MHz with
+  nominal parts; ESTIMATE, not simulated: the tolerances give up to about
+  0.1 dB / 1-2 deg near 50 MHz). A single gain/phase correction calibrates one frequency only.
+  Put a short real FIR (8-16 taps, at 160 MSPS) on the Q channel (or I)
+  before the DAC, plus the gain/phase/DC correction. Measure with the TX
+  -> RX loop-back (WBRX_LOOP_SEL high, firmware/NOTES.md 3.9): sweep a
+  tone over the baseband offset range (5-50 MHz), measure the image at
+  each offset, fit the FIR. A dummy relay in the Q path would not remove
+  the filter mismatch, so the hardware stays as it is.
 - FX3 firmware: set the GPIF drive strength to half
   (CyU3PSetPportDriveStrength); the SI bracket with the strong FX3 driver
   (25 ohm) gives 0.35 V overshoot at the FPGA.

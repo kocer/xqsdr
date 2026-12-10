@@ -453,6 +453,7 @@ WO = write only (reads 0).
 | 0x0046 | WBRX_IF | RW | 0 = IF 60 MHz path, 1 = IF 140 MHz path (WBRX_IF_SEL low) |
 | 0x0047 | WBRX_BIAS_TEE | RW | bit 0 = bias-tee on (the FPGA turns it off during WB TX and at a fault) |
 | 0x0048 | ADCB_SRC | RW | 0 = wideband IF, 1 = coupler sample (K401) |
+| 0x0049 | WBRX_LOOP | RW | bit 0 = TX -> RX loop-back (WBRX_LOOP_SEL high: the RF_WB_TX_OUT tap into the RX sub-band bank, for the IQ and DAC calibration; review round 3, firmware/NOTES.md 3.9). Default 0 |
 
 The gateware converts the arm number into the SKY13418 V1-V3 code (data
 sheet truth table) and drives both switches of the pair.
@@ -461,7 +462,7 @@ sheet truth table) and drives both switches of the pair.
 
 | Addr | Name | Access | Content |
 |---|---|---|---|
-| 0x0050 | TX_PATH | RW | 0 none, 1 HF (K501 released, HF TX OUT), 2 WB mixer (K501 energised, IF_TX to the LTC5510, 144-146 MHz), 3 WB IQ (K502, ADL5375) |
+| 0x0050 | TX_PATH | RW | 0 none, 1 HF (K501 released, HF TX OUT), 2 WB mixer (K501 energised, IF_TX to the LTC5510, 144-146 MHz; WBTX_MOD_SEL low also selects the 2 m harmonic low-pass after the driver), 3 WB IQ (K502, ADL5375; output switch on the through path) |
 | 0x0051 | WBTX_ARM | RW | TX sub-band arm 1-8, 0 = none |
 | 0x0052 | WBTX_PRE | RW | bit 0 = TX pre-driver in the path (else bypass) |
 | 0x0053 | PA_BAND | RW | PA filter code 0-7 (0 = no filter: the PA keeps the bias off) |
@@ -523,12 +524,12 @@ Rules (calc/wb_filters.py, calc/lo_loop.py, firmware/NOTES.md 3):
 1. The arm table comes from `calc/wb_filters.json` (ARMS_RX). Where two
    arms cover a frequency, the planner uses the arm with more image
    rejection (GNSS 1559.1-1605.9 MHz: the SAW arm RF6).
-2. IF window: 50-70 MHz for the IF 60 arms. IF 140 arms: 140-155 MHz for
-   1525-1635 MHz (calc/wb_filters.py rule), 130-155 MHz for 1240-1300 and
-   1670-1710 MHz. firmware/NOTES.md 3.2 gives 140-155 MHz for all three,
-   but then some 1670-1710 MHz frequencies have no integer-N LO (example
-   1675.05 MHz); the image rejection at IF 130 MHz is still above 54 dB
-   (calc/wb_filters.json).
+2. IF window: 50-70 MHz for the IF 60 arms. IF 140 arms (review round 3,
+   firmware/NOTES.md 3.2 and calc/lo_loop.py aligned): 140-150 MHz for
+   1525-1635 MHz (calc/wb_filters.py rule), 130-150 MHz for 1240-1300 and
+   1670-1710 MHz (5 MHz inside the 125-155 MHz band-pass for a 10 MHz
+   channel). Coverage 100 % with R = 2-5 and N <= 150; the image rejection
+   at IF 130 MHz is still above 54 dB (calc/wb_filters.json).
 3. High-side LO for 135-148 MHz. Low-side LO for 430-440 MHz and for the
    three IF 140 arms. The SAW arms (RF1, RF2, RF6) use a side map: for each
    frequency segment the LO side and the lowest IF with the largest
@@ -569,7 +570,8 @@ Rules (calc/wb_filters.py, calc/lo_loop.py, firmware/NOTES.md 3):
 
 - Reference 160 MHz, R = 2-5 (PFD 80-32 MHz), integer mode, fundamental
   feedback (FB = 1): f_VCO = N x f_PFD, 3000 MHz <= f_VCO <= 6000 MHz,
-  f_LO = f_VCO / DIVA, DIVA = 1, 2, 4, ..., 128.
+  f_LO = f_VCO / DIVA, DIVA = 1, 2, 4, ..., 128. N <= 150 (loop filter
+  phase margin >= 40 deg, calc/lo_loop.py N_LOOP_MAX; review round 3).
 - Selection: LO grid points with the IF in its window. Preference: lowest R
   (highest PFD, lowest in-band phase noise), then the IF nearest to the
   window centre. TX IQ path: the offset nearest to 50 MHz first (1 MHz
@@ -842,5 +844,5 @@ and counts the lost ones (status offset 28).
    (target 50 dB; B40 SAW guarantee). TX RF5 sideband 50.9 dB total
    (target 60 dB). TX LO leakage 50 dB (calibration only) where the LO is
    inside the arm: RF1, RF2, RF5.
-10. firmware/NOTES.md 3.2 IF 140 window (140-155 MHz) leaves gaps in
-   1670-1710 MHz (9.1 rule 2).
+10. Resolved (review round 3): firmware/NOTES.md 3.2, the planner and
+   calc/lo_loop.py use the same IF 140 windows (9.1 rule 2).

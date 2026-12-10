@@ -17,6 +17,8 @@ constexpr double kAdcFs = 80e6;
 constexpr double kDacFs = 160e6;
 constexpr double kRef = 160e6;
 constexpr int kRSet[] = {2, 3, 4, 5};
+// Loop filter limit (calc/lo_loop.py): N <= 150 keeps the phase margin >= 40 deg.
+constexpr long long kNLoopMax = 150;
 constexpr double kVcoMin = 3000e6;
 constexpr double kVcoMax = 6000e6;
 constexpr int kDivs[] = {1, 2, 4, 8, 16, 32, 64, 128};
@@ -37,7 +39,7 @@ const Band kPaBands[] = {{1, 1.8e6, 2.0e6}, {2, 3.5e6, 4.0e6}, {3, 5.25e6, 7.3e6
 
 struct IfWindow { double min, max, centre; int reg; };
 const IfWindow kIf60 = {50e6, 70e6, 60e6, 0};
-const IfWindow kIf140 = {130e6, 155e6, 145e6, 1};
+const IfWindow kIf140 = {130e6, 150e6, 140e6, 1};   // firmware/NOTES.md 3.2, calc/lo_loop.py
 
 // Side map entry: from frequency, side, lowest IF (0 = none).
 struct SideEntry { double from; int side; double if_min; };
@@ -128,7 +130,8 @@ bool pickLo(double f, int sign, double wmin, double wmax, double centre, bool pr
             long long nLo = std::max({(long long)std::ceil(loMin * div / pfd - 1e-9),
                                       (long long)std::ceil(kVcoMin / pfd - 1e-9), kNMin});
             long long nHi = std::min({(long long)std::floor(loMax * div / pfd + 1e-9),
-                                      (long long)std::floor(kVcoMax / pfd + 1e-9), kNMax});
+                                      (long long)std::floor(kVcoMax / pfd + 1e-9), kNMax,
+                                      kNLoopMax});
             for (long long n = nLo; n <= nHi; n++) {
                 const double lo = n * pfd / div;
                 const double off = sign * (f - lo);

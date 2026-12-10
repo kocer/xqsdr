@@ -104,13 +104,18 @@ def export(board):
     d, proj = sim.BOARDS[board]
     sch = os.path.join(sim.HW, d, proj + ".kicad_sch")
     os.makedirs(WORK, exist_ok=True)
-    tmp = os.path.join(WORK, f"{proj}.{os.getpid()}.cir")
-    r = subprocess.run(["kicad-cli", "sch", "export", "netlist", "--format", "spice", sch,
-                        "-o", tmp], capture_output=True, text=True, timeout=120)
-    if r.returncode != 0:
-        raise SystemExit(r.stdout + r.stderr)
-    raw = open(tmp).read()
-    os.replace(tmp, os.path.join(WORK, proj + ".cir"))
+    keep = os.path.join(WORK, proj + ".cir")
+    if os.environ.get("XQSDR_SYS_REUSE") and os.path.exists(keep):
+        # one export for a set of runs (the schematics change while they run)
+        raw = open(keep).read()
+    else:
+        tmp = os.path.join(WORK, f"{proj}.{os.getpid()}.cir")
+        r = subprocess.run(["kicad-cli", "sch", "export", "netlist", "--format", "spice", sch,
+                            "-o", tmp], capture_output=True, text=True, timeout=120)
+        if r.returncode != 0:
+            raise SystemExit(r.stdout + r.stderr)
+        raw = open(tmp).read()
+        os.replace(tmp, keep)
     text, unmod = sim.fix(raw, board)
     dnp = dnp_refs(sch)
     body, inc, removed = [], [], []

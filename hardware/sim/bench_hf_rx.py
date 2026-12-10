@@ -17,7 +17,8 @@ Checks:
    at the mask frequencies of calc/filters_final.json (relay contact and
    pole-to-pole capacitance included). Limit: mask value - 3 dB (the mask
    is for the filter alone in 50 ohm; this is the full chain). Bypass
-   path: flatness 1.8-54 MHz.
+   path: flatness 1.8-54 MHz. bpf_17_10m: alias band 50.3 / 55 / 62 MHz
+   (folds onto 18-29.7 MHz at 80 MSPS) >= 55 dB below the centre.
 3. Attenuator steps at 14 MHz: gain change = setting +- 0.1 dB.
 4. Limiters (transient, worst case: filter bypass, PE4312 0 dB, preamp
    path selected): +20 dBm and +25 dBm CW at the SMA, 2 MHz and 14 MHz;
@@ -149,6 +150,14 @@ print vd i_hf v_coil v_coil_off i_v5p6 v_bpf_in v_att_in
         fm = max(db(h[i]) for i in range(len(f)) if 88e6 <= f[i] <= 108e6)
         res[f"b{k}_fm_88_108"] = g_c - fm
         lim[f"b{k}_fm_88_108"] = (60.0, None)
+        if FILTERS[k] == "bpf_17_10m":
+            # Alias check (review round 3, M3): at 80 MSPS 50.3-62 MHz folds
+            # onto 18-29.7 MHz and passes the 54 MHz AAF. Full chain to the
+            # ADC pins (relay coupling, AAF and ADC network included):
+            # >= 55 dB below the centre gain, no -3 dB relaxation.
+            for fa in (50.3e6, 55e6, 62e6):
+                res[f"b{k}_alias_{fa / 1e6:g}MHz"] = g_c - db(at(cur, fa))
+                lim[f"b{k}_alias_{fa / 1e6:g}MHz"] = (55.0, None)
         ok &= C.check(res, lim, f"band K30{k} {FILTERS[k]} ({f1 / 1e6:g}-{f2 / 1e6:g} MHz), "
                                   "preamp on, PE4312 0 dB; stop = dB below the centre gain")
 

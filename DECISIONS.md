@@ -52,13 +52,16 @@ There is no second board revision. The first order must contain all features.
 
 HF RX IN (SMA) - protection - 6-band BPF + bypass - step attenuator - preamp (bypass)
               - 54 MHz anti-alias LPF - transformer - AD9251 channel A
-WB RX IN (SMA, bias-tee) - LNA PGA-103+ (bypass) - sub-band filter (7) - 2nd LNA (GHz only)
-              - LTC5510 (LO1) - IF BPF 45-75 MHz - IF amplifier - AD9251 channel B (2nd Nyquist)
+WB RX IN (SMA, bias-tee) - LNA1 PGA-103+ (bypass) - LNA2 TQL9092 (430 MHz and up, bypass)
+              - loop-back select - sub-band filter (8 arms) - LTC5510 (LO1) - 4:1
+              - IF amplifier PHA-13LN+ - IF BPF 45-75 or 125-155 MHz - AD9251 channel B
 PA coupler sample (SMA) - (during HF TX) - AD9251 channel B   [DPD and SWR]
 
 AD9744 (14 bit, 160 MSPS) - reconstruction LPF -+- HF TX OUT (SMA) -> PA board
-                                                +- LTC5510 (LO2) - sub-band filter
-                                                   - MMIC driver - WB TX OUT (SMA, about +10 dBm)
+                                                +- IF BPF - LTC5510 (LO2) - 4:1 (144-146 MHz)
+AD9744 I (K502) + AD9744 Q - LPF - ADL5375 (LO2 B) (430-2450 MHz)
+     - sub-band filter - PHA-1+ driver - through / 2 m LPF - WB TX OUT (SMA, about +10 dBm)
+                                                             - 2.2 kohm tap -> RX loop-back
 
 AD9251 + AD9744 + 2x MAX2871 + control -- ECP5 LFE5U-25F -- GPIF II -- FX3 -- USB-C (USB 3)
 PA control (RJ45: RS-485 + PTT + interlock) -- ECP5
@@ -545,9 +548,25 @@ Selected: A+.
 - The second LNA (PGA-103+ or an LNA optimised for 2.4 GHz) operates only in the
   GHz bands. At VHF and UHF it is bypassed. Without the bypass the gain is
   61–68 dB, the ADC clips at −51 to −58 dBm and the SFDR is 77–82 dB.
+  Review round 3 (section 14.1): the second LNA is the TQL9092 and also
+  runs at 430–440 MHz (gain 58.6 dB, ADC clip −48.6 dBm, for weak
+  signals); the firmware bypasses it (or LNA1) for strong signals.
 - Calculated with conservative 5-pole assumptions: NF 0.5 / 0.5 / 2.1 / 5.5 dB
   (145 / 435 / 1575 / 2440 MHz), image rejection in the GHz bands 52–61 dB
-  (7 poles).
+  (7 poles). Superseded: these numbers left out the losses after LNA1, the
+  mixer noise and the ADC. Real values (calc/wb_filters.py --cascade-only,
+  review round 3, part models, ADC noise and noise folding at 80 MSPS
+  included), band centre, total NF / gain to IF_RX_AMP:
+  - 135–148 MHz (LNA2 bypassed): 3.5 dB / 38.6 dB (front end alone 2.1 dB).
+    Before review round 3: 3.9 dB (3.2 dB without the noise folding).
+  - 430–440 MHz, LNA1 + LNA2: 1.5 dB / 58.6 dB (ADC clips at −48.6 dBm);
+    LNA1 only: 5.5 dB / 34.6 dB (−24.6 dBm). Before: 6.2 dB (5.1 dB without
+    folding) with LNA2 bypassed below 0.9 GHz.
+  - 1240–1710 MHz (IF 140): 2.6–3.5 dB; 1559–1606 MHz (GNSS SAW): 2.8 dB;
+    2300–2483 MHz: 3.6–4.1 dB.
+  - 0.5 dB is not reachable at 145 MHz with this chain: LNA1 has 0.5 dB NF
+    behind 0.6 dB of input loss, and after it come about 19 dB of losses
+    and mixer noise. For weak-signal VHF work use a mast LNA on the bias-tee.
 - Jitter cost: ADC SNR decreases from 73.4 to 70.3 dB (0.5 ps, 75 MHz IF). The
   front-end noise is dominant, so the effect on sensitivity is small.
 - Rejected: option (c), because 0 % of the wide bands is usable. Option (b),
@@ -586,6 +605,54 @@ Transmit, decided: IQ modulator for the bands at and above 400 MHz.
   least 60 dB in total.
 - 144–146 MHz transmit stays on the LTC5510 mixer path: there the image is
   120 MHz away and the LC filter removes it.
+
+### 14.1 Review round 3 changes (2026-12-10)
+
+- IF order (M1): mixer - 4:1 - PHA-13LN+ - PE42420 - IF BPF - PE42420 -
+  ADC. The IF band-pass is the last stage before the ADC, so the wideband
+  noise and the harmonics of the IF amplifier no longer fold into the
+  80 MSPS output (this cost 0.3–1.1 dB of NF). PHA-13LN+ (part of the HF
+  preamp, OIP3 +40 dBm, P1dB +23–24 dBm) gives the +12.4 dBm (IF 60) /
+  +14.5 dBm (IF 140) at full scale with 8.5–11.6 dB to P1dB; PGA-103+
+  would have 5.5 dB at IF 140.
+- Mixer output (M2): 4:1 TC4-1W-7ALN+ (JLC C7498649, the DC1984A part) on
+  both LTC5510, VCC through the centre tap. The 1:1 balun loaded the IF and
+  2 m filters with about 200 ohm.
+- LNA2 at 430–440 MHz (M7): 5th-order 330 MHz high-pass in front of the
+  TQL9092 (0.5 dB at 435 MHz, 0.1 dB at 1.2–2.5 GHz). 435 MHz is below the
+  TQL9092 data sheet range (0.6–4.2 GHz): bring-up check of gain and
+  stability. The firmware selects LNA1 + LNA2 (sensitivity) or LNA1 only
+  (strong signals) at 435 MHz.
+- TX harmonics (M4): PE42420 pair after the PHA-1+ with a 2 m low-pass
+  (calc/tx_lpf.py) in the mixer mode, controlled by WBTX_MOD_SEL. 145 MHz
+  H2/H3 at the output: about −83 / below −140 dBc (estimate from OIP3;
+  −35 / −72 dBc without the filter). The IQ bands keep the through path:
+  435 MHz H2 (870 MHz) about −35 dBc is not filtered on the main board
+  (an external filter or the PA board filter is needed for 70 cm). The
+  pair costs 2 x 0.4–0.8 dB in the IQ bands: 430–440 MHz gives +9.7 dBm
+  at full scale (target +10 dBm, pre-driver bypassed); the 3 dB
+  pre-driver pad (was 6 dB) gives 2.3–2.45 GHz +10.9 dBm (was 9.5).
+- TX to RX loop-back (M5): 2.2 kohm / 49.9 ohm tap at RF_WB_TX_OUT (−39 dB
+  at 145 MHz, about −33 dB at 2.4 GHz) into a PE42420 at RF_WB_SB_IN
+  (WBRX_LOOP_SEL, the last free ball of bank 6). The IQ calibration of this
+  section and the DAC phase calibration (TIMING.md G2) use it. I and Q
+  baseband paths are not made symmetric (a dummy relay in Q would not remove
+  the LPF part tolerance mismatch); the gateware equalises (TIMING.md G10).
+- LO level (M6): the 3 dB LO pads are now 0 ohm series, shunts not fitted.
+- Other: two-section bias chokes (68 nH + 330 nH) on LNA1 and the PHA-1+;
+  TX pre-driver pad 3 dB; LO planner rule N ≤ 150; U.FL test ports at
+  RF_LO1, RF_LO2B, IF_RX_AMP, IF_TX; HF 17-10 m filter ≥ 55 dB at 50-62 MHz
+  (alias onto 18-29.7 MHz at 80 MSPS), HF bypass valid for 0-40 MHz only.
+- OPEN (found in review round 3): at board level the 50-62 MHz alias
+  rejection of the 17-10 m band is only 39-40 dB (bench_hf_rx.py), not the
+  55 dB of the filter: the G6K pole-to-pole coupling of the band relay
+  (filter input on pole 1, output on pole 2; model 0.16 pF, an estimate,
+  no data sheet value) bypasses the filter. With that coupling set to 0 the
+  chain gives 59-85 dB. Measure the G6K pole-to-pole coupling; if it is
+  near 0.16 pF, a separate input and output relay for this band (as for
+  the HF preamp, K307/K308) is the fix.
+- Not changed: lc_1580 low-side LO (high side gives 3.6–8.9 dB image
+  rejection in the bank model against 48.9–57.7 dB low side).
 
 ## 15. FPGA configuration from its own flash (2026-12-10)
 

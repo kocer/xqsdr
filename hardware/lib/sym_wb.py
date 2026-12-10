@@ -114,4 +114,28 @@ def tql9092():
                  "Ultra low noise flat gain LNA 0.6-4.2 GHz, DFN-8 2x2", "TQL9092", P)
 
 
-SYMBOLS = [saw5, tcm1_83x, adl5375, tql9092]
+# ====================================================================
+# TC4-1W-7ALN+ - Mini-Circuits 4:1 RF transformer, 5-500 MHz, case AT224-1A.
+# Source: TC4-1W-7ALN+ data sheet REV. D (ECO-025349), "Pin Connections":
+#   PRIMARY DOT 6, PRIMARY 4, SECONDARY DOT 1, SECONDARY 3, SECONDARY CT 2,
+#   NOT USED 5 (no pad in the land pattern). Config. A: primary and
+#   secondary are separate windings (DC isolated); impedance ratio
+#   secondary / primary = 4.
+# ELECTRICAL FACTS: DC current 150 mA max through the centre tap, equal
+# into secondary dot and secondary (DC imbalance up to 7.5 mA: < 1 dB more
+# loss). RF power 0.25 W. Insertion loss 0.33 / 0.43 / 0.49 dB at 40 / 140
+# / 200 MHz. LTC5510 DC1984A uses it at the mixer output (T2, Figure 2):
+# OUT+ and OUT- to the secondary, VCC to the centre tap.
+# ====================================================================
+def tc4_1w_7aln():
+    P = [pin("6", "PRI_DOT", "passive", "L", 0, 1),
+         pin("4", "PRI", "passive", "L", 2, 1),
+         pin("1", "SEC_DOT", "passive", "R", 0, 1),
+         pin("2", "SEC_CT", "passive", "R", 1, 1),
+         pin("3", "SEC", "passive", "R", 2, 1)]
+    return build("TC4-1W-7ALN", "T", "xqsdr:Transformer_MiniCircuits_AT224-1A",
+                 "4:1 RF transformer 5-500 MHz, secondary centre tap, DC 150 mA, case AT224-1A",
+                 "TC4-1W-7ALN+", P)
+
+
+SYMBOLS = [saw5, tcm1_83x, adl5375, tql9092, tc4_1w_7aln]

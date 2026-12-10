@@ -224,14 +224,16 @@ lifecycle not "normal". Need of 5 sets without attrition.
 
 | Part (LCSC) | Board | Need 5 sets | JLC stock | Problem | Proposed action / alternate |
 |---|---|---:|---:|---|---|
-| LQW18AN4N3G80D 4.3 nH 0603 (C7216857) | main (L6020, L6021, L6027, L6028, L7024, L7025) | 30 | 3 | **Blocks the order** (2 + 2 needs 12) | LQW18AN4N3C00D (C113127, 1,381 in stock): same 0603 size and pads. Tolerance ±0.2 nH (G80D: ±2 % = ±0.09 nH), SRF 6.0 GHz min (G80D: 11.6 GHz), Rdc 59 mΩ (36 mΩ), Q min 35 (same). Run the WB filter Monte Carlo with these values. The layout is not started, so a change to LQW15AN4N3G80D (C412333, 0402, already on the board) is also possible: one code less. |
-| GJM1555C1H2R0WB01D 2 pF 0402 (C88885) | main (C6044, C6086, C6087, C7102, C7103) | 25 | 3 | **Blocks the order** (2 + 2 needs 10) | GJM1555C1H2R0BB01D (C161316, 231,584 in stock): same series and size, tolerance ±0.1 pF (WB: ±0.05 pF). Run the WB filter Monte Carlo. |
+| LQW18AN4N3G80D 4.3 nH 0603 (C7216857) | main (L6020, L6021, L6027, L6028, L7024, L7025) | 30 | 3 | **Resolved (review round 3)** | Changed to LQW15AN4N3G80D (C412333, 0402, +-2 %, already on the board; new references L6059-L6062, L7041, L7042). Monte Carlo (calc/wb_filters.py): image band worst case lc_1270 53.3 -> 52.7 dB, lc_1690 56.6 -> 56.3 dB. LQW18AN4N3C00D (+-0.2 nH) was checked and rejected: 47.0 / 45.0 dB (the 4.3 nH are the image traps). |
+| GJM1555C1H2R0WB01D 2 pF 0402 (C88885) | main (C6044, C6086, C6087, C7102, C7103) | 25 | 3 | **Resolved (review round 3)** | Changed to GJM1555C1H2R0BB01D (C161316, +-0.1 pF). Monte Carlo: lc_145 image 56.6 -> 55.7 dB (255-268 MHz), lc_1580 38.8 -> 38.7 dB. Note: the same run now uses the real LQW2UAS grade per value (J = +-5 % for some values; it was +-2 % for all). |
 | ADT4-6T+ (C3304892) | main T501, PA T2001 | 10 | 12 | 5 + 5 takes all stock | Buy 12 into the JLC private parts library now. ADT4-6WT+ (8 in stock) has another case (not pin-compatible). H3-ADT4-6T+ (C55549385, 23 in stock) is a copy with other body dimensions and no verified data: do not use. Fallback: Mini-Circuits direct, hand-fit (CD637 gull-wing, easy to solder). |
 | LTC5510IUF#TRPBF (C688646) | main | 10 | 15 | Tight | Same part in tubes: LTC5510IUF#PBF (C459909, 19 in stock, 18.68). No pin-compatible other mixer. Buy into the private library now. |
 | 1812SMS-56NGLC (C20417004) | PA LPF | 70 | 100 | Tight | Buy now. Coilcraft genuine. The ±5 % version 1812SMS-56NJLC has 0 in stock. |
 | 1812SMS-22NJLC (C19191646) | PA LPF | 50 | 112 | Tight | Buy now. 1812SMS-22NGLC (±2 %, 21 in stock). |
 | 1812SMS-68NGLC (C20417023) | PA LPF | 35 | 93 | Tight | Buy now. 1812SMS-68NJLC (±5 %, 78 in stock) only after the PA LPF Monte Carlo. |
-| PE42420F-Z (C3303823) | main (9 per board) | 45 | 86 | Tight | Buy now. PE42420E-Z (C500476) has 0 in stock. |
+| PE42420F-Z (C3303823) | main (12 per board since review round 3: loop-back switch, 2 m output filter pair) | 60 | 86 | Tight | Buy now. PE42420E-Z (C500476) has 0 in stock. |
+| CC0603FRNPO9BN430 43 pF 0603 (C519493) | main (9 per board since review round 3: bpf_17_10m now uses two) | 45 | 184 | Below the 5 x rule (225) | Option: GJM1555C1H430FB01D (C415393, 1 %, 0402, 3578 in stock) in all filters; changes the 0603 footprints in dac_lpf_54m and if_tx_bpf (new references on sheets 05 and 07). Not done. |
+| TC4-1W-7ALN+ (C7498649) | main (2 per board, review round 3) | 10 | 2990 | OK | Replaces two of the four TCM1-83X+ (13.0-13.6 each) per board. |
 | G6K-2F-Y DC5 (C2982926) | main | 55 | 17,193 | LCSC lifecycle "sold_out" | No action for this order. |
 | RSFP2312E (C336170) | main | 15 | 4,625 | LCSC lifecycle "sold_out" | No action for this order. |
 | IHLP2525CZER6R8M01 (C506575), IHLP2525CZER1R5M01 (C845020) | main | 10, 5 | 7,679, 5,783 | LCSC lifecycle "stop_product" (Vishay EOL) | No action for this order. Successor series IHLP2525CZER...M11 (same footprint, C845028: 0 in stock at JLC) for later builds. |
@@ -255,7 +257,7 @@ Saving at 2 + 2 / 5 + 5, ex-works. "No loss" means no performance loss.
 | 4 | More value merges with `calc/merge.py` for extended passives used once or twice (main: 45 capacitors, 19 inductors, 16 resistors; PA: 17). Estimate: 25-40 codes removed | 77-123 / same | No loss if the merge.py Monte Carlo gate passes (the gate keeps each mask segment). |
 | 5 | Basic substitution of the remaining extended passives | about 0 | Checked: of 128 extended R and C codes, 14 have a basic part of the same value and size, but all have a wider tolerance, X7R in place of C0G, or a lower voltage rating. Not recommended. |
 | 6 | GPS module U207 MAX-M10S DNP, fit later by hand | 26 / 59 | GPS discipline absent until it is fitted. The TCXO stays. LGA module: hot air necessary. |
-| 7 | TCM1-83X+ (4 per main board, 13.0-13.6 at LCSC): buy elsewhere and hand-fit | JLC side 112 / 263; net saving = this minus source price, shipping and import | No loss with genuine parts. DB1627 has pads under the body: paste and hot air. Copies (H2TCM1-83X+ 5.25, HT-TCM1-83X+ 5.52) have no verified RF data: not for the one-run order. |
+| 7 | TCM1-83X+ (2 per main board since review round 3, was 4; 13.0-13.6 at LCSC): buy elsewhere and hand-fit | JLC side about half of 112 / 263; net saving = this minus source price, shipping and import | No loss with genuine parts. DB1627 has pads under the body: paste and hot air. Copies (H2TCM1-83X+ 5.25, HT-TCM1-83X+ 5.52) have no verified RF data: not for the one-run order. |
 | 8 | WB TX path (sheet 07) DNP, fit later | 216 / 490 | No wideband transmit (no satellite uplink) until the rework. The rework has QFN, LFCSP, TQFN and LGA parts (LTC5510, ADL5375, MAX2871, PE42420): hot air and stencil necessary, high risk. Against DECISIONS.md section 0 (the first order has all features). |
 | 9 | HF-only main board: WB RX, WB TX and LO (sheets 06, 07, 08) DNP | 709 / 1,244 | All of the wideband converter is absent. Against DECISIONS.md section 0. Only if the budget is the hard limit. |
 | 10 | Standard PCBA in place of Economic | negative | Standard is always at least 14.93 more (handling rule). Use Standard only if the cart sets a part as "Standard only". |
@@ -271,8 +273,8 @@ about 2,400 ex-works and 3,000 landed; 5 + 5 about 4,170 ex-works and
 
 ## 7. Open items before the order
 
-1. Change the two blocking parts (section 5) and run the WB filter Monte
-   Carlo.
+1. Done (review round 3): the two blocking parts are changed and the WB
+   filter Monte Carlo is run again (section 5).
 2. Buy the tight-stock parts into the JLC private parts library.
 3. Get the real PCB quotes with the settings of section 3.1. Replace the
    estimates in `tools/cost/assumptions.json`.

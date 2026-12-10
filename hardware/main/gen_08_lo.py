@@ -22,11 +22,14 @@ Loop filter (calc/lo_loop.json): fPFD 80 MHz (R = 2), CP = 15 (5.12 mA with
   SW (fast-lock) is not used: no connection.
 
 RF output:
-  RFOUTA+ : 49.9 ohm pull-up to VCC_RF, 1 nF DC block, 3 dB pi pad
-  (300 / 18 / 300 ohm), RF_LOx. LTC5510 LO input: -6 to +6 dBm, 0 dBm typ,
-  50 ohm per pin (5510fa p.2). MAX2871 output power -4 to +5 dBm (APWR,
-  p.3) gives -7 to +2 dBm at the mixer. The pad also isolates the mixer LO
-  port from the open-collector output.
+  RFOUTA+ : 49.9 ohm pull-up to VCC_RF, 1 nF DC block, pi-pad position
+  (series 0 ohm fitted, 300 ohm shunts not fitted; review round 3 M6),
+  RF_LOx. LTC5510 LO input: -6 to +6 dBm, 0 dBm typ, 50 ohm per pin
+  (5510fa p.2). MAX2871 single-ended output power -7 to +2 dBm over APWR
+  0-3 (rev 4 p.18; the -4 to +5 dBm of p.3 is differential). With the
+  former 3 dB pad the mixers saw -10 to -1 dBm. Firmware: APWR = 3.
+  U.FL test ports (not connected: 0 ohm link not fitted) at RF_LO1 and
+  RF_LO2B (BRINGUP.md M6, wb_common.ufl_port).
   RFOUTA- : same pull-up, 1 nF, 49.9 ohm to GND (equal load, sym_rf.py).
   RFOUTB: LO1 not used (both pins to VCC_RF, data sheet). LO2 output B
   drives the ADL5375 IQ modulator (RF_LO2B, same network as output A;
@@ -78,6 +81,19 @@ MAX_FIELDS = {"LCSC": "C7458627", "MPN": "MAX2871ETJ+T", "Sim.Device": "SUBCKT",
                           "10=VCC_PLL 16=VCC_RF 17=VCC_VCO 28=VCC_DIG 32=VCC_SD 33=GND"}
 
 
+def pad(n1, n2):
+    """LO output pad position (review round 3 M6): series 0 ohm fitted, the
+    two 300 ohm shunts not fitted (footprints kept: a 3 dB pad is 300 / 18 /
+    300 ohm). MAX2871 rev 4 p.18: single-ended RFOUT -7 to +2 dBm over the
+    APWR range (the -4 to +5 dBm of p.3 is the differential power); with the
+    3 dB pad the mixer saw -10 to -1 dBm, below the LTC5510 / ADL5375 LO
+    range (-6 to +6 dBm, 0 dBm typ). Without the pad: -7 to +2 dBm; the
+    firmware uses APWR = 3 (+2 dBm, firmware/NOTES.md 3)."""
+    W.r(b, "300", n1, "GND", dnp=True)
+    W.r(b, "0", n1, n2)
+    W.r(b, "300", n2, "GND", dnp=True)
+
+
 def lo(k):
     t = f"LO{k}"
     rail = f"3V3_LO{k}"
@@ -121,9 +137,9 @@ def lo(k):
     W.r(b, "49.9", f"{t}_OA_P", vrf)
     W.r(b, "49.9", f"{t}_OA_N", vrf)
     W.c(b, "1nF", f"{t}_OA_P", f"{t}_PAD")
-    W.r(b, "300", f"{t}_PAD", "GND")
-    W.r(b, "18", f"{t}_PAD", f"RF_LO{k}")
-    W.r(b, "300", f"RF_LO{k}", "GND")
+    pad(f"{t}_PAD", f"RF_LO{k}")
+    if k == 1:
+        W.ufl_port(b, f"{t}_PAD", "LO1_TP")       # BRINGUP.md M6 test port
     W.c(b, "1nF", f"{t}_OA_N", f"{t}_DUMMY")
     W.r(b, "49.9", f"{t}_DUMMY", "GND")
     if k == 2:
@@ -132,9 +148,8 @@ def lo(k):
         W.r(b, "49.9", f"{t}_OB_P", vrf)
         W.r(b, "49.9", f"{t}_OB_N", vrf)
         W.c(b, "1nF", f"{t}_OB_P", f"{t}_PADB")
-        W.r(b, "300", f"{t}_PADB", "GND")
-        W.r(b, "18", f"{t}_PADB", "RF_LO2B")
-        W.r(b, "300", "RF_LO2B", "GND")
+        pad(f"{t}_PADB", "RF_LO2B")
+        W.ufl_port(b, f"{t}_PADB", "LO2B_TP")    # BRINGUP.md M6 test port
         W.c(b, "1nF", f"{t}_OB_N", f"{t}_DUMMYB")
         W.r(b, "49.9", f"{t}_DUMMYB", "GND")
     # logic, 1 kohm at each pin

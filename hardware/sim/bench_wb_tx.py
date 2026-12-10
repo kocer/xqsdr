@@ -19,6 +19,13 @@ Calculation (calc/wb_filters.json "tx_bank", from calc/wb_filters.py):
    and the PHA-1+ gain.
 4. Sideband and LO suppression after calibration plus the sub-band filter
    at the best baseband offset: >= 60 dBc (DECISIONS.md 14).
+5. 2 m harmonics at RF_WB_TX_OUT (review round 3 M4, calc/tx_lpf.json):
+   PHA-1+ H2 / H3 estimate at +10 dBm minus the 2 m low-pass after the
+   driver: <= -60 dBc. SPICE: the output switch selects the low-pass in
+   the mixer mode (WBTX_MOD_SEL low): |S21| at 290 and 435 MHz relative to
+   145 MHz from WBTX_DRV_O to RF_WB_TX_OUT >= 30 dB (ideal-part SPICE
+   model of the filter) and the through path in the IQ mode within 1.5 dB
+   of 0 dB at 435 MHz.
 """
 import json
 import math
@@ -127,6 +134,36 @@ print vpp110
                               "sideband_cal_dbc": (None, -60), "lo_cal_dbc": (None, -60),
                               "sideband_uncal_dbc": (None, None), "lo_uncal_dbc": (None, None),
                               "pout_max_dbm": (None, None)})
+
+    # ---------------------------------------------------------------- 5. 2 m harmonics
+    lpf = json.load(open(os.path.join(CALC, "tx_lpf.json")))["selected"]
+    res = {f"h{h['harmonic']}_out_dbc": h["out_dBc"] for h in lpf["harmonics_145"]}
+    res.update({f"h{h['harmonic']}_driver_dbc": h["driver_dBc"] for h in lpf["harmonics_145"]})
+    ok &= sim.check(res, {"h2_out_dbc": (None, -60), "h3_out_dbc": (None, -60),
+                          "h2_driver_dbc": (None, None), "h3_driver_dbc": (None, None)},
+                    "2 m harmonics at RF_WB_TX_OUT (calc/tx_lpf.py, PHA-1+ estimate)")
+    for name, sel in (("lpf", 0.0), ("thru", 1.8)):
+        lets = []
+        for tag, f in (("145", 145e6), ("290", 290e6), ("435", 435e6)):
+            lets.append(f"ac lin 1 {f} {f}\nlet g{tag} = db(v(rf_wb_tx_out) / v(wbtx_drv_o))\n"
+                        f"print g{tag}")
+        # drive() sets WBTX_MOD_SEL high: replace that source
+        bench = drive().replace("Vc_WBTX_MOD_SEL ", "* Vc_WBTX_MOD_SEL ") + f"""
+Vmods WBTX_MOD_SEL 0 dc {sel}
+Vdrv int_d 0 dc 0 ac 1
+Rdrv int_d WBTX_DRV_O 1m
+.control
+""" + "\n".join(lets) + "\n.endc\n"
+        r = sim.run(cir, bench, f"bench_wb_tx_out_{name}", rails=RAILS, clocks=False)
+        if name == "lpf":
+            if r.get("g145") is not None:
+                for k in ("290", "435"):
+                    if r.get(f"g{k}") is not None:
+                        r[f"rej{k}"] = r["g145"] - r[f"g{k}"]
+            ok &= sim.check(r, {"g145": (-3.0, 0.0), "rej290": (30, None), "rej435": (30, None)},
+                            "output switch, 2 m low-pass selected (WBTX_MOD_SEL low)")
+        else:
+            ok &= sim.check(r, {"g435": (-1.5, 0.0)}, "output switch, through (WBTX_MOD_SEL high)")
     return ok
 
 

@@ -225,11 +225,18 @@ def run(cir, bench, name, timeout=600, rails=None, clocks=True):
                 res[m.group(1).lower()] = float(m.group(2))
             except ValueError:
                 pass
-    errs = [l.strip() for l in open(log, errors="replace")
+    lines = list(open(log, errors="replace"))
+    errs = [l.strip() for l in lines
             if re.search(r"error|fatal|timestep too small|source stepping failed", l, re.I)]
     # "source stepping failed" comes after "gmin stepping failed": the DC
     # operating point did not converge and the printed values are not a
     # solution (seen in bench_pa_power, reverse polarity, 2026-12-10).
+    # In a .tran, ngspice then runs the transient operating point; when the
+    # log says it finished successfully, the initial solution is valid and
+    # the stepping warning is not an error (bench_wb_rx bt_load, review
+    # round 3, 2026-12-10).
+    if any("Transient op finished successfully" in l for l in lines):
+        errs = [e for e in errs if "stepping failed" not in e]
     res["_errors"] = errs
     res["_log"] = log
     return res

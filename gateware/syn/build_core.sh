@@ -20,8 +20,20 @@ fi
 mkdir -p "$out"
 cd "$out"
 files=$(ls "$rtl"/*.v | tr '\n' ' ')
-yosys -q -l yosys.log -p "read_verilog -D XQ_NCO_LUT=\"$rtl/nco_qlut.hex\" $files; \
-  synth_ecp5 -top xqsdr_core -json core.json; stat -top xqsdr_core" > /dev/null
+# The DUC NCO tables (160 MHz) use the block RAM output register: a DP16KD
+# read without it has a 5 ns clock-to-out (yosys maps with REGMODE NOREG).
+# xq_nco #(.OREG(1)) adds the matching pipeline stage in synthesis.
+{
+  echo "read_verilog $files"
+  echo "synth_ecp5 -top xqsdr_core"
+  echo "select -set nco_oreg t:DP16KD */u_duc.u_nco.* %i"
+  echo "select -count @nco_oreg"
+  echo 'setparam -set REGMODE_A "OUTREG" -set REGMODE_B "OUTREG" @nco_oreg'
+  echo "write_json core.json"
+  echo "stat -top xqsdr_core"
+} > core.ys
+yosys -q -l yosys.log core.ys > /dev/null
+echo "DUC NCO block RAMs with OUTREG: $(grep -oE '[0-9]+ objects' yosys.log | tail -1)"
 nextpnr-ecp5 --25k --package CABGA256 --speed 7 --json core.json --lpf "$lpf" \
   --textcfg core.config --seed "$seed" --timing-allow-fail --report report.json \
   --log nextpnr.log > /dev/null 2>&1 || { grep -E "ERROR" nextpnr.log | head -20; exit 1; }

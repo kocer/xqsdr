@@ -13,8 +13,9 @@ Checks:
 3. Disabled state: CE low -> supply current below 10 mA.
 4. Loop filter: the R and C values are read from the netlist (not from the
    calculation), then the linear PLL model of calc/lo_loop.py gives the
-   phase margin: >= 45 deg at the design point, >= 30 deg over N 37.5-187.5
-   and KVCO 60-140 MHz/V.
+   phase margin: >= 45 deg at the design point, >= 30 deg over N 37.5-150
+   and KVCO 60-140 MHz/V (the planner limits N to 150, calc/lo_loop.py
+   N_LOOP_MAX, review round 3 m8: N 187.5 gave 37 deg).
 """
 import os
 import re
@@ -115,7 +116,7 @@ print i_off1 i_off2
             continue
         _, pm0, spur0 = lo_loop.margins(v, lo_loop.ICP, lo_loop.KVCO, lo_loop.N_DESIGN)
         worst = 999.0
-        for n in (37.5, 60, 75, 112.5, 150, 187.5):
+        for n in (37.5, 60, 75, 112.5, 150):
             for kv in (60e6, 100e6, 140e6):
                 worst = min(worst, lo_loop.margins(v, lo_loop.ICP, kv, n)[1])
         res = {"pm_design": pm0, "pm_worst": worst, "g_fpfd": spur0}

@@ -38,7 +38,7 @@
    "bank_v": 1.8,
    "clock": false,
    "group": "wb_sw",
-   "note": "LNA2 path select: high = PGA-103+, low = bypass (VHF/UHF); 100 kohm pull-up"
+   "note": "LNA2 path select: high = TQL9092 (430 MHz and up), low = bypass (135-148 MHz); 100 kohm pull-up"
   },
   {
    "net": "WBRX_IF_SEL",
@@ -47,6 +47,14 @@
    "clock": false,
    "group": "wb_sw",
    "note": "IF path select: high = IF 60 MHz band-pass, low = IF 140 MHz; 100 kohm pull-up"
+  },
+  {
+   "net": "WBRX_LOOP_SEL",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "wb_sw",
+   "note": "TX -> RX loop-back select (PE42420 at RF_WB_SB_IN): high = loop-back from the WB TX output tap, low = receive; 100 kohm pull-down"
   },
   {
    "net": "WBRX_BT_EN",

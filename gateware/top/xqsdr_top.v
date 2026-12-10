@@ -134,6 +134,7 @@ module xqsdr_top (
     output wire WBRX_IF_SEL,
     output wire WBRX_L1_SEL,
     output wire WBRX_L2_SEL,
+    output wire WBRX_LOOP_SEL,
     output wire WBRX_SB_V1,
     output wire WBRX_SB_V2,
     output wire WBRX_SB_V3,
@@ -476,29 +477,32 @@ module xqsdr_top (
     reg r_WBRX_L2_SEL = 1'b0;
     always @(posedge clk_main) r_WBRX_L2_SEL <= lfsr[22] ^ acc[3] ^ s2b;
     assign WBRX_L2_SEL = r_WBRX_L2_SEL;
+    reg r_WBRX_LOOP_SEL = 1'b0;
+    always @(posedge clk_main) r_WBRX_LOOP_SEL <= lfsr[23] ^ acc[4] ^ s3b;
+    assign WBRX_LOOP_SEL = r_WBRX_LOOP_SEL;
     reg r_WBRX_SB_V1 = 1'b0;
-    always @(posedge clk_main) r_WBRX_SB_V1 <= lfsr[23] ^ acc[4] ^ s3b;
+    always @(posedge clk_main) r_WBRX_SB_V1 <= lfsr[24] ^ acc[5] ^ s0b;
     assign WBRX_SB_V1 = r_WBRX_SB_V1;
     reg r_WBRX_SB_V2 = 1'b0;
-    always @(posedge clk_main) r_WBRX_SB_V2 <= lfsr[24] ^ acc[5] ^ s0b;
+    always @(posedge clk_main) r_WBRX_SB_V2 <= lfsr[25] ^ acc[6] ^ s1b;
     assign WBRX_SB_V2 = r_WBRX_SB_V2;
     reg r_WBRX_SB_V3 = 1'b0;
-    always @(posedge clk_main) r_WBRX_SB_V3 <= lfsr[25] ^ acc[6] ^ s1b;
+    always @(posedge clk_main) r_WBRX_SB_V3 <= lfsr[26] ^ acc[7] ^ s2b;
     assign WBRX_SB_V3 = r_WBRX_SB_V3;
     reg r_WBTX_MOD_SEL = 1'b0;
-    always @(posedge clk_main) r_WBTX_MOD_SEL <= lfsr[26] ^ acc[7] ^ s2b;
+    always @(posedge clk_main) r_WBTX_MOD_SEL <= lfsr[27] ^ acc[8] ^ s3b;
     assign WBTX_MOD_SEL = r_WBTX_MOD_SEL;
     reg r_WBTX_PRE_SEL = 1'b0;
-    always @(posedge clk_main) r_WBTX_PRE_SEL <= lfsr[27] ^ acc[8] ^ s3b;
+    always @(posedge clk_main) r_WBTX_PRE_SEL <= lfsr[28] ^ acc[9] ^ s0b;
     assign WBTX_PRE_SEL = r_WBTX_PRE_SEL;
     reg r_WBTX_SB_V1 = 1'b0;
-    always @(posedge clk_main) r_WBTX_SB_V1 <= lfsr[28] ^ acc[9] ^ s0b;
+    always @(posedge clk_main) r_WBTX_SB_V1 <= lfsr[29] ^ acc[10] ^ s1b;
     assign WBTX_SB_V1 = r_WBTX_SB_V1;
     reg r_WBTX_SB_V2 = 1'b0;
-    always @(posedge clk_main) r_WBTX_SB_V2 <= lfsr[29] ^ acc[10] ^ s1b;
+    always @(posedge clk_main) r_WBTX_SB_V2 <= lfsr[30] ^ acc[11] ^ s2b;
     assign WBTX_SB_V2 = r_WBTX_SB_V2;
     reg r_WBTX_SB_V3 = 1'b0;
-    always @(posedge clk_main) r_WBTX_SB_V3 <= lfsr[30] ^ acc[11] ^ s2b;
+    always @(posedge clk_main) r_WBTX_SB_V3 <= lfsr[31] ^ acc[12] ^ s3b;
     assign WBTX_SB_V3 = r_WBTX_SB_V3;
     reg t_ADC_SDIO = 1'b0, d_ADC_SDIO = 1'b0;
     always @(posedge clk_main) begin t_ADC_SDIO <= lfsr[7]; d_ADC_SDIO <= acc[3]; end

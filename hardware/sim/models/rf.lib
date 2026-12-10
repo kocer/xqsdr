@@ -274,6 +274,30 @@ Rgs S P 1e9
 .ends TCM1_83X
 
 * ---------------------------------------------------------------------------
+* TC4-1W-7ALN+ 4:1 RF transformer with secondary centre tap (Mini-Circuits
+*   data sheet REV. D, 5-500 MHz, config. A: separate windings). Impedance
+*   ratio secondary / primary 4: Ls = 4 x Lp (turns 1:2), each secondary
+*   half = Lp (coupled halves). Magnetising inductance of the primary 4 uH
+*   (estimate: 3 dB low edge near 1 MHz for 50 ohm, the data sheet starts
+*   at 5 MHz with 0.38 dB), k = 0.9995 (insertion loss 0.43 dB at 140 MHz,
+*   1.62 dB at 500 MHz: the leakage is not modelled in detail). Winding
+*   resistance 0.5 ohm per secondary half (estimate; DC 150 mA max through
+*   the centre tap). Pins: PRI_DOT PRI SEC_DOT SEC CT
+.subckt TC4_1W PD P SD S CT
+Lp PD int_p 4u
+Rp int_p P 0.3
+Ls1 SD int_s1 4u
+Rs1 int_s1 CT 0.5
+Ls2 CT int_s2 4u
+Rs2 int_s2 S 0.5
+K1 Lp Ls1 0.9995
+K2 Lp Ls2 0.9995
+K3 Ls1 Ls2 0.9995
+Rpd PD P 1e7
+Rgs CT P 1e9
+.ends TC4_1W
+
+* ---------------------------------------------------------------------------
 * SAW filter, 5 pads: for .ac it is a two-port with the data sheet maximum
 *   pass-band loss (resistive pi pad, il in dB) and the port capacitance that
 *   the data sheet matching inductor resonates (cp, per port):

@@ -36,6 +36,7 @@ removes part codes from the filters without a loss of verified margin:
 
 Usage:
   python3 merge.py --search-main      main board filters -> part_merges.json
+  python3 merge.py --search-main --only bpf_17_10m   only codes used by that filter
   python3 merge.py --search-pa        PA filters -> part_merges.json
   python3 merge.py --search-wb        wideband LC filters -> part_merges.json
   python3 merge.py --write-pa         apply the PA merges to pa_lpf_real.json
@@ -407,8 +408,15 @@ def search_main():
     if not base_ok:
         raise SystemExit("main-board filters do not pass before the search")
     pos = positions()
+    # --only a,b: try only the part codes whose positions are all in these
+    # filters (the other filters keep their parts; a redesigned filter can
+    # be merged without a new search over the whole board)
+    only = (sys.argv[sys.argv.index("--only") + 1].split(",")
+            if "--only" in sys.argv else None)
     for kind, code in sorted(pos, key=lambda kc: (len(pos[kc]), str(kc))):
         if (kind, code) not in pos or code is None or code in outside:
+            continue
+        if only and any(n not in only for n, *_ in pos[(kind, code)]):
             continue
         if kind == "C" and cands_c.get(code, {}).get("lib") == "base":
             continue
@@ -473,7 +481,7 @@ def search_main():
                                  for n, r in reps.items()}})
         pos = positions()
     state["main"] = {"values": accepted, "log": log,
-                     "prefer": {str(k): v for k, v in prefer.items()}}
+                     "prefer": {f"{float(k):g}": v for k, v in prefer.items()}}
     json.dump(state, open(PATH, "w"), indent=1)
     print(f"main: {len(log)} code(s) removed by value merges")
 

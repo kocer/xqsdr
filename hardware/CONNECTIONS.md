@@ -15,8 +15,8 @@ Status: draft. Items marked OPEN wait for datasheet data from the symbol work.
 | 03_hf_rx | Protection, 6-band BPF with relays, limiters, PE4312, PHA-13LN+ with relay bypass, 54 MHz anti-alias LPF |
 | 04_adc | AD9251, input transformers (ADT1-1WT+) and RC networks, references, coupler-sample relay on channel B |
 | 05_dac | AD9744, output transformer, reconstruction LPF, HF TX OUT, split to WB TX |
-| 06_wb_rx | Bias-tee, LNA1 with bypass, 8 sub-band arms (incl. GNSS SAW), LNA2 with bypass, LTC5510 RX, IF BPF 45-75 MHz or 125-155 MHz (PE42420 pair, DECISIONS 14), IF amplifier |
-| 07_wb_tx | ADL5375-05 IQ modulator (I from the sheet 05 DAC via K502, Q from a second AD9744 here), 5V0_IQ LDO, LTC5510 TX (144-146 MHz), PE42420 source select, sub-band filters, PHA-1+ driver, WB TX OUT |
+| 06_wb_rx | Bias-tee, LNA1 with bypass, LNA2 (330 MHz high-pass, 430 MHz and up) with bypass, TX loop-back select, 8 sub-band arms (incl. GNSS SAW), LTC5510 RX with 4:1 output, IF amplifier PHA-13LN+, IF BPF 45-75 MHz or 125-155 MHz (PE42420 pair, DECISIONS 14) as the last stage before the ADC, U.FL test port |
+| 07_wb_tx | ADL5375-05 IQ modulator (I from the sheet 05 DAC via K502, Q from a second AD9744 here), 5V0_IQ LDO, LTC5510 TX (144-146 MHz, 4:1 output), PE42420 source select, sub-band filters, PHA-1+ driver, PE42420 pair with the 2 m harmonic LPF, loop-back tap, WB TX OUT, U.FL test port at IF_TX |
 | 08_lo | 2x MAX2871 with loop filters and output networks (LO2 output B to the ADL5375) |
 | 09_fpga | ECP5 banks, VCC/VCCAUX decoupling, configuration straps, JTAG, LEDs, expansion headers P1 (2x20) and P2 (2x8) with their power switches (section 3.3) |
 | 10_usb | FX3, USB-C receptacle, 19.2 MHz crystal, boot SPI flash, PMODE straps |
@@ -51,13 +51,13 @@ Rail loads:
 | Rail | Loads (max mA, use of the regulator rating) |
 |---|---|
 | 5V0_LNA | PGA-103+ (LNA1) 120, TQL9092 (LNA2) 85: 205 mA, 68 % |
-| 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ) 113, PGA-103+ IF amplifier 120: 233 mA, 78 % |
+| 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ) 113, PHA-13LN+ IF amplifier 162 (review round 3 M1; was PGA-103+ 120): 275 mA, 92 % |
 | 5V0_HF | PHA-13LN+ HF preamp: 162 mA, 54 %. The preamp bypass relays K307/K308 are on V5P6 |
 | 5V0_TX | PHA-1+ driver: 180 mA, 60 %. Input V5P6_TX |
 | 5V0_TXMIX | LTC5510 TX (EN = rail through 10 kΩ): 113 mA, 38 %. TPS7A2050 on sheet 01 from V5P6_TX, EN_5V0_TXMIX from the FPGA |
 | 5V0_IQ | ADL5375-05: 203 mA, 68 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ from the FPGA |
 | 5V0_IQ2 | PGA-103+ TX pre-driver: 120 mA, 40 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ |
-| V5P6 | 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_USBC, 5V0_EXP (P1, 300 mA, +15 % of the TPS63070) LDOs; TPS2553 bias-tee 347; relay coils through TPL7407LA (6 on at most: 147): 1095 mA, TPS63070 55 % |
+| V5P6 | 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_USBC, 5V0_EXP (P1, 300 mA, +15 % of the TPS63070) LDOs; TPS2553 bias-tee 347; relay coils through TPL7407LA (6 on at most: 147): 1137 mA, TPS63070 57 % |
 | V5P6_TX | 5V0_TX, 5V0_TXMIX, 5V0_IQ, 5V0_IQ2 LDOs: 616 mA, TPS62933F 21 % |
 | 3V3_LO1, 3V3_LO2 | MAX2871 #1, #2 |
 | 3V3_CLK | SiT9365, LMK00105, TCXO, 1V8_CLK LDO (sheet 02) |
@@ -91,7 +91,9 @@ Rail loads:
 - USB-only mode (bench_power.py): digital base 3.35 W, with HF receive
   4.25 W (in the Type-C 1.5 A case, 7.5 W; also fits a USB 3 default port,
   4.5 W, with little margin), with WB receive 5.71 W (needs a Type-C 1.5 A
-  source). No transmit on USB only. The HD3SS3220 reports the advertised
+  source; review round 3: the PHA-13LN+ IF amplifier adds 42 mA at 5 V,
+  about +0.24 W, so about 5.95 W; bench_power.py not run again). No
+  transmit on USB only. The HD3SS3220 reports the advertised
   current over I2C (USBC_SCL/SDA).
 - Relay coils (G6K-2F-Y, 5 V) operate from V5P6 through TPL7407LA drivers
   (sheets 03, 04, 05; COM = V5P6). Eleven relays; at most six are on at the
@@ -154,7 +156,7 @@ is correct.
 
 | Bank | IO used | VCCIO | Connected to |
 |---|---|---|---|
-| 6 | 31 | 1.8 V | AD9251 data D0–D13 + DCO + OR (16), AD9251 SPI (3), FPGA sample clock CLK_FPGA from LMK bank A (1, clock pin), RF switch controls (11): SKY13418 RX pair (WBRX_SB_V1–V3) and TX pair (WBTX_SB_V1–V3), PE42420 pairs (WBRX_L1_SEL, WBRX_L2_SEL, WBRX_IF_SEL, WBTX_MOD_SEL, WBTX_PRE_SEL) |
+| 6 | 32 | 1.8 V | AD9251 data D0–D13 + DCO + OR (16), AD9251 SPI (3), FPGA sample clock CLK_FPGA from LMK bank A (1, clock pin), RF switch controls (12): SKY13418 RX pair (WBRX_SB_V1–V3) and TX pair (WBTX_SB_V1–V3), PE42420 pairs (WBRX_L1_SEL, WBRX_L2_SEL, WBRX_IF_SEL, WBTX_MOD_SEL, WBTX_PRE_SEL), loop-back PE42420 WBRX_LOOP_SEL (review round 3 M5, ball P5 = PL47D, the complement ball of the CLK_FPGA PLL input P6: a static control line, it changes only at a mode change). Bank 6 is full. |
 | 7 | 31 | 1.8 V | FX3 GPIF II, 16 bit: DQ0–DQ15, PCLK, SLCS (1 kΩ pull-up), SLWR, SLRD, SLOE, PKTEND, A0, A1, FLAGA–FLAGD, FX3 GPIO to FPGA (reset, mode); AD9251 OEB (ADC_OEB, ball K1, 1 kΩ pull-up) |
 | 0 | 24 | 3.3 V | LEDs (3), expansion P1 GPIO EXP_IO0–8, P1 I2C (2), EXP_PTT_OUT, EXP_PWR_EN, EXP_PWR_FAULT_N, debug UART (2), I2C temperature sensor (3, with ALERT), TPS2121 status PWR_ST_DC, LMK00105 output enable CLK_BUF_OE (ball A7, 10 kΩ pull-down) |
 | 1 | 32 | 3.3 V | AD9744 #2 data TXQ_D0–TXQ_D13 (Q channel, sheet 07), regulator enables EN_5V0_LNA / IF / HF / TX / TXMIX / IQ, power-good PG_V5P6 and PG_3V3_A, PWR_SYNC_V5P6, HD3SS3220 interrupt and I2C (3), P2 inputs and outputs (EXP_REF_IN on C8 PCLKT1_0, EXP_TRIG_IN, EXP_PTT_IN_N, EXP_UART_TX/RX, EXP_PPS_N) |
@@ -302,6 +304,10 @@ P2 (2x8):
   mixer supply has the Figure 17 network: 1 Ω from the rail, 220 µF to GND
   (sheets 06 and 07). IADJ is open on both mixers (5 V, fOUT < 1200 MHz,
   Table 7).
+- LTC5510 output: 201 Ω differential (5510fa p.2). Both mixers use the
+  DC1984A 4:1 transformer TC4-1W-7ALN+ (VCC through the secondary centre
+  tap, 64 mA of 150 mA; config. A, primary DC isolated). A 1:1 balun
+  presents about 200 Ω to the 50 Ω filters (review round 3 M2).
 - LTC5510 RX input: absolute maximum +15 dBm. A limiter (two BAT15-04W,
   two diodes in series per polarity) and a 3 dB pad between RF_WB_SB_OUT
   and RF_WB_MIX_RF keep a saturated LNA below +11 dBm at the mixer
@@ -373,10 +379,12 @@ with `CLK_`, control nets with the block name.
 | Path | Nets |
 |---|---|
 | HF receive | `RF_HF_RX_IN` (GDT, ESD, DC block) → `RF_HF_BPF_IN` / `RF_HF_BPF_OUT` (limiter 1) → `RF_HF_ATT_OUT` → `RF_HF_PRE_OUT` (limiter 2 at the preamp input) → `RF_HF_AAF_OUT` (50 Ω, sheet 03 → 04) → `ADC_VINA_P`, `ADC_VINA_N` |
-| WB receive | `RF_WB_RX_IN` → `RF_WB_LNA1_OUT` → `RF_WB_LNA2_OUT` (TQL9092, GHz bands) → `RF_WB_SB_IN` / `RF_WB_SB_OUT` → `RF_WB_MIX_RF` → `IF_RX` → (`WBRX_IF60_*` or `WBRX_IF140_*`) → `IF_RX_BPF` → `IF_RX_AMP` → `ADC_VINB_P`, `ADC_VINB_N` |
+| WB receive | `RF_WB_RX_IN` → `WBRX_PROT` → `WBRX_LIM` → `RF_WB_LNA1_OUT` → `RF_WB_LNA2_OUT` (TQL9092, 430 MHz and up) → loop-back PE42420 → `RF_WB_SB_IN` / `RF_WB_SB_OUT` → `RF_WB_MIX_RF` → LTC5510 → TC4-1W-7ALN+ → `IF_RX` → PHA-13LN+ → `IF_RX_PRE` → (`WBRX_IF60_*` or `WBRX_IF140_*`) → `IF_RX_BPF` → `IF_RX_AMP` → `ADC_VINB_P`, `ADC_VINB_N` (review round 3: the IF amplifier is before the band-pass) |
+| TX → RX loop-back | `RF_WB_TX_OUT` → 2.2 kΩ (sheet 07) → `RF_WB_LOOP` (49.9 Ω to GND) → PE42420 RF2 at `RF_WB_SB_IN` (sheet 06), `WBRX_LOOP_SEL` high |
 | Coupler sample | `RF_CPL_IN` → relay K401 → `ADC_VINB_*` (during HF TX; released = `IF_RX_AMP`, `RF_CPL_IN` terminated in 49.9 Ω) |
 | DAC | `DAC_IOUTA`, `DAC_IOUTB` → ADT4-6T+ 1:4 → `RF_DAC_OUT` → relay K501 split before the filters: released `RF_DAC_HF` → dac_lpf_54m → `RF_HF_TX_OUT`; energised `DACS_IF_IN` → if_tx_bpf → `IF_TX` (a direct LPF → BPF cascade loses 10 dB of 90 MHz image rejection, sheet 05) |
-| WB transmit | 144-146 MHz: `IF_TX` → `RF_WB_TX_MIX`; 430 MHz and up: `TXI_P/N` (sheet 05 K502), `TXQ_IOUTA/B` → `TXI_BB*`, `TXQ_BB*` → ADL5375 → `WBTX_MOD_O`; PE42420 → `RF_WB_TX_SB_IN` / `RF_WB_TX_SB_OUT` → `RF_WB_TX_OUT` |
+| WB transmit | 144-146 MHz: `IF_TX` → LTC5510 → TC4-1W-7ALN+ → `RF_WB_TX_MIX`; 430 MHz and up: `TXI_P/N` (sheet 05 K502), `TXQ_IOUTA/B` → `TXI_BB*`, `TXQ_BB*` → ADL5375 → `WBTX_MOD_O`; PE42420 → `RF_WB_TX_SB_IN` / `RF_WB_TX_SB_OUT` → PHA-1+ → `WBTX_DRV_O` → PE42420 pair (through `WBTX_OSW_THR`, or 2 m LPF `WBTX_LPF_*` when `WBTX_MOD_SEL` is low) → `WBTX_OSW_O` → `RF_WB_TX_OUT` |
+| Test ports (U.FL, 0 Ω link not fitted) | `LO1_TP` (at `LO1_PAD` → `RF_LO1`), `LO2B_TP` (at `LO2_PADB` → `RF_LO2B`), `WBRX_IF_TP` (at `IF_RX_BPF` → `IF_RX_AMP`), `WBTX_IF_TP` (at `IF_TX`) |
 | LO | `RF_LO1` (to RX mixer), `RF_LO2` (to TX mixer), `RF_LO2B` (LO2 output B, to the ADL5375) |
 | Clocks | `CLK_160_LVDS_P/N`, `CLK_ADC`, `CLK_FPGA`, `CLK_DAC`, `CLK_DACQ`, `CLK_REF_LO1`, `CLK_REF_LO2`, `CLK_TCXO`, `CLK_TCXO_SQ`, `GPS_PPS` |
 

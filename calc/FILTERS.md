@@ -104,7 +104,7 @@ The masks are in `calc/hf_filters.py` (`SPECS`) and `calc/pa_lpf.py`.
 | bpf_80m | 3.5-4.0 MHz, IL ≤ 3.5 dB, RL ≥ 10 dB | ≤ 1.8 MHz: 30 dB; 7.5-60 MHz: 30 dB | None |
 | bpf_60_40m | 5.25-7.3 MHz, IL ≤ 2.5 dB, RL ≥ 12 dB | ≤ 2.6 MHz: 30 dB; 14.6-60 MHz: 30 dB | None |
 | bpf_30_20m | 10.1-14.35 MHz, IL ≤ 2.5 dB, RL ≥ 12 dB | ≤ 5.0 MHz: 30 dB; 28.7-60 MHz: 30 dB | None |
-| bpf_17_10m | 18-29.7 MHz, IL ≤ 2.5 dB, RL ≥ 12 dB | ≤ 9.0 MHz: 30 dB; 59-120 MHz: 30 dB | None |
+| bpf_17_10m | 18-29.7 MHz, IL ≤ 2.5 dB, RL ≥ 12 dB | ≤ 9.0 MHz: 30 dB; 50-62 MHz: 55 dB; 62-120 MHz: 30 dB | Was 59-120 MHz: 30 dB. See note 4. |
 | bpf_6m | 50-54 MHz, IL ≤ 3.0 dB, RL ≥ 10 dB | ≤ 30 MHz: 45 dB; 106-110 MHz: 45 dB; 80-400 MHz: 30 dB | Was 80-200 MHz: 45 dB. See note 1. |
 | aaf_54m | 1-54 MHz, IL ≤ 1.5 dB, RL ≥ 15 dB | 80-400 MHz: 50 dB | IL was 1.2 dB. Only 1-2 % inductors. See note 2. |
 | dac_lpf_54m | 1-54 MHz, IL ≤ 1.2 dB, RL ≥ 15 dB | 106-400 MHz: 50 dB | None |
@@ -131,6 +131,19 @@ attenuation of 29.9 dB. A four-inductor design (elliptic HP 5 + elliptic
 LP 5) meets the original mask with 0.5 dB margin and has a lower loss
 (2.7 dB nominal).
 
+Note 4 (17-10 m, review round 3 M3, 2026-12-10). At 80 MSPS 50.3-62 MHz
+aliases onto 18-29.7 MHz (80 MHz - f). The anti-alias LPF passes up to
+54 MHz and stops only from 80 MHz, so this filter alone must stop
+50-62 MHz. The first design gave 20.5 dB at 50.3 MHz. New mask: 50-62 MHz
+55 dB. An elliptic LP of order 5 (0.1 dB ripple) needs 1.86 x the
+pass-band edge for 55 dB (here 1.68 x): HP3e + LP7e, one inductor more
+(4). Of the 48 candidates (rs 60/65/70) the rs 70 design passed the
+400-sample selection run but gave 54.9 dB in the final 1000-sample check;
+rs 65 is used (55.6 dB worst case). Two value merges (merge.py --only
+bpf_17_10m): 120 -> 130 pF (code of bpf_6m), 6.2 pF to the GJM part. The
+worst-case return loss is 12.1 dB (limit 12 dB). The 98-110 MHz alias band
+gets 37 dB here plus >= 50 dB from the anti-alias LPF.
+
 ## 4. Main board filters
 
 All main-board filters use Murata LQW2UAS (1008, ceramic core) inductors and
@@ -156,14 +169,14 @@ minimum from 60 to 400 MHz.
 | bpf_80m | HP3e+LP5e rs40 x0.92 | 3 | 2.39 / 2.93 dB (≤ 3.5) | 13.7 / 10.4 dB (≥ 10) | 0.1-1.8 MHz: 33.2 / 30.4 dB (≥ 30)<br>7.5-60 MHz: 33.5 / 31.8 dB (≥ 30) | PASS | 0.0000 dB |
 | bpf_60_40m | HP5e+LP3e rs30 x0.85 | 3 | 1.62 / 2.0 dB (≤ 2.5) | 14.7 / 12.5 dB (≥ 12) | 0.1-2.6 MHz: 34.9 / 30.5 dB (≥ 30)<br>14.6-60 MHz: 33.3 / 31.3 dB (≥ 30) | PASS | 0.0000 dB |
 | bpf_30_20m | HP5e+LP3e rs30 x0.85 | 3 | 1.45 / 1.77 dB (≤ 2.5) | 15.1 / 13.2 dB (≥ 12) | 0.1-5 MHz: 34.3 / 32.3 dB (≥ 30)<br>28.7-60 MHz: 34.0 / 33.6 dB (≥ 30) | PASS | 0.0000 dB |
-| bpf_17_10m | HP3e+LP5e rs30 x0.92 | 3 | 0.94 / 1.19 dB (≤ 2.5) | 15.0 / 13.2 dB (≥ 12) | 0.1-9 MHz: 31.9 / 31.4 dB (≥ 30)<br>59-120 MHz: 36.6 / 36.0 dB (≥ 30) | PASS | 0.0000 dB |
+| bpf_17_10m | HP3e+LP7e rs65 x0.92 xl1.04 | 4 | 1.37 / 1.67 dB (≤ 2.5) | 14.9 / 12.1 dB (≥ 12) | 0.1-9 MHz: 33.7 / 33.1 dB (≥ 30)<br>50-62 MHz: 59.5 / 55.6 dB (≥ 55)<br>62-120 MHz: 36.4 / 35.5 dB (≥ 30) | PASS | 0.0000 dB |
 | bpf_6m | HP5e+LP3e rs30 x0.85 | 3 | 1.59 / 2.11 dB (≤ 3) | 17.9 / 11.4 dB (≥ 10) | 0.1-30 MHz: 49.3 / 47.1 dB (≥ 45)<br>106-110 MHz: 51.6 / 48.6 dB (≥ 45)<br>80-400 MHz: 33.9 / 31.9 dB (≥ 30) | PASS | 0.0000 dB |
 | aaf_54m | LP7e rp0.02 rs70 x1.02 | 3 | 1.02 / 1.24 dB (≤ 1.5) | 20.5 / 17.7 dB (≥ 15) | 80-400 MHz: 53.8 / 52.1 dB (≥ 50) | PASS | 0.0000 dB |
 | dac_lpf_54m | LP7e rp0.02 rs50 x1.06 | 3 | 0.43 / 0.53 dB (≤ 1.2) | 26.0 / 23.3 dB (≥ 15) | 106-400 MHz: 53.8 / 50.2 dB (≥ 50) | PASS | 0.0000 dB |
 | if_rx_bpf | HP5e+LP5e rs35 x0.9 | 4 | 1.67 / 2.35 dB (≤ 3) | 17.2 / 12.8 dB (≥ 12) | 1-33 MHz: 29.2 / 25.2 dB (≥ 25)<br>88-400 MHz: 29.7 / 28.2 dB (≥ 25) | PASS | 0.0000 dB |
 | if_tx_bpf | HP5e+LP5e rs45 x0.9 | 4 | 1.79 / 2.48 dB (≤ 3) | 16.7 / 13.2 dB (≥ 12) | 1-30 MHz: 36.8 / 35.4 dB (≥ 30)<br>90-400 MHz: 44.7 / 40.4 dB (≥ 40) | PASS | 0.0000 dB |
 
-Total inductors on the main board: 33.
+Total inductors on the main board: 34.
 
 ### 4.2 Components (from the input port to the output port)
 
@@ -244,14 +257,17 @@ pLC shunt arm L in series with C; pLpC shunt arm L parallel C.
 | 0 | sC | C | 130 pF | CC0402JRNPO9BN131 | C576705 |
 | 1 | pLC | L | 560 nH | LQW2UASR56G00L | C1333056 |
 | 1 | pLC | C | 680 pF | CC0402FRNPO9BN681 | C5182457 |
-| 2 | sC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
-| 3 | pC | C | 3.7 pF | GJM1555C1H3R7WB01D | C2220873 |
-| 4 | sLC | L | 330 nH | LQW2UASR33G0CL | C6584871 |
-| 4 | sLC | C | 20 pF | 0402CG200J500NT | C1554 |
-| 5 | pC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
-| 6 | sLC | L | 330 nH | LQW2UASR33G0CL | C6584871 |
-| 6 | sLC | C | 12 pF | GJM1555C1H120FB01D | C161304 |
-| 7 | pC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
+| 2 | sC | C | 68 pF | CC0402FRNPO9BN680 | C389103 |
+| 3 | pC | C | 6.2 pF | GJM1555C1H6R2BB01D | C161331 |
+| 4 | sLC | L | 220 nH | LQW2UASR22F0CL | C3223998 |
+| 4 | sLC | C | 43 pF | CC0603FRNPO9BN430 | C519493 |
+| 5 | pC | C | 27 pF | CC0402FRNPO9BN270 | C277506 |
+| 6 | sLC | L | 220 nH | LQW2UASR22F0CL | C3223998 |
+| 6 | sLC | C | 43 pF | CC0603FRNPO9BN430 | C519493 |
+| 7 | pC | C | 110 pF | CC0603JRNPO9BN111 | C327208 |
+| 8 | sLC | L | 270 nH | LQW2UASR27J00L | C703705 |
+| 8 | sLC | C | 27 pF | CC0402FRNPO9BN270 | C277506 |
+| 9 | pC | C | 100 pF | 0402CG101J500NT | C1546 |
 
 **bpf_6m** (LQW2UAS):
 

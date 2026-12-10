@@ -42,9 +42,24 @@ SPECS = {
     "bpf_30_20m": dict(fam="LQW2UAS", lmin=0.056e-6, lmax=5.6e-6, mask={
         "pass": [(10.1 * M, 14.35 * M, 2.5, 12)],
         "stop": [(0.1 * M, 5.0 * M, 30), (28.7 * M, 60 * M, 30)]}),
-    "bpf_17_10m": dict(fam="LQW2UAS", lmin=0.033e-6, lmax=5.6e-6, mask={
+    # Review round 3 M3: at 80 MSPS 50.3-62 MHz folds onto 18-29.7 MHz
+    # (80 - f). The anti-alias LPF passes up to 54 MHz and has its stop band
+    # from 80 MHz only, so this filter alone must stop 50-62 MHz: 55 dB
+    # (the old 59-120 MHz / 30 dB mask gave 20.5 dB at 50.3 MHz). 62-120 MHz
+    # keeps 30 dB (98-110 MHz also folds onto the band, the AAF adds 50 dB
+    # there). An LP5e cannot give 55 dB at 1.68 x the pass-band edge
+    # (elliptic order 5, 0.1 dB ripple: 55 dB needs 1.86 x): LP7e
+    # candidates (lp_* keys, used only by this filter). Run of 2026-12-10
+    # with rs 60/65/70: the 4-inductor rs 70 design passes this Monte Carlo
+    # (400 samples) but gives 54.9 dB at 50-62 MHz in the final.py check
+    # (1000 samples, seed 11, merge.py part tolerances); rs 60 fails. rs 65
+    # passes both (55.6 dB worst case): only rs 65 is kept, so a new run
+    # gives the same selection.
+    "bpf_17_10m": dict(fam="LQW2UAS", lmin=0.033e-6, lmax=5.6e-6,
+                       lp_orders=(7,), lp_rs=(65,), lp_sl=(1.0, 1.04, 1.08, 1.12),
+                       mask={
         "pass": [(18.0 * M, 29.7 * M, 2.5, 12)],
-        "stop": [(0.1 * M, 9.0 * M, 30), (59 * M, 120 * M, 30)]}),
+        "stop": [(0.1 * M, 9.0 * M, 30), (50 * M, 62 * M, 55), (62 * M, 120 * M, 30)]}),
     "bpf_6m": dict(fam="LQW2UAS", lmin=0.033e-6, lmax=1.0e-6, mask={
         "pass": [(50 * M, 54 * M, 3.0, 10)],
         # 26-30 MHz and 106-110 MHz alias onto 50-54 MHz at 80 MSPS
@@ -83,7 +98,17 @@ def candidates(name):
     f1, f2 = edges(s["mask"])
     out = []
     lowstop = [x for x in s["mask"]["stop"] if x[1] <= f1]
-    if name.startswith("bpf"):
+    if name.startswith("bpf") and "lp_orders" in s:
+        # high stop-band LP candidates (bpf_17_10m, alias band 50-62 MHz)
+        for nh in (3, 5):
+            for nl in s["lp_orders"]:
+                for rs in s["lp_rs"]:
+                    for sl in s["lp_sl"]:
+                        for sh in (0.92, 0.85):
+                            hp = hp_ladder(ellip_proto(nh, 0.1, 40), f1 * sh) if lowstop else []
+                            lp = lp_ladder(ellip_proto(nl, 0.1, rs), f2 * sl)
+                            out.append((f"HP{nh}e+LP{nl}e rs{rs} x{sh} xl{sl}", hp + lp))
+    elif name.startswith("bpf"):
         for nh in (3, 5):
             for nl in (3, 5):
                 for rs in (30, 40):
@@ -203,7 +228,7 @@ if __name__ == "__main__":
     jobs = [(n, lab, lad) for n in names for lab, lad in candidates(n)]
     print(f"{len(jobs)} candidates", flush=True)
     res = []
-    with Pool(min(24, os.cpu_count() or 4)) as pool:
+    with Pool(min(6, os.cpu_count() or 4)) as pool:      # machine limit: 6 workers
         for i, r in enumerate(pool.imap_unordered(run_candidate, jobs, chunksize=1)):
             res.append(r)
             print(f"  [{i + 1}/{len(jobs)}] {r['name']} {r['label']} "

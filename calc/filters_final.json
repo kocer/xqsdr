@@ -1411,9 +1411,9 @@
    }
   },
   "bpf_17_10m": {
-   "topology": "HP3e+LP5e rs30 x0.92",
+   "topology": "HP3e+LP7e rs65 x0.92 xl1.04",
    "inductor_family": "LQW2UAS",
-   "inductors": 3,
+   "inductors": 4,
    "mask": {
     "pass": [
      [
@@ -1430,7 +1430,12 @@
       30
      ],
      [
-      59000000.0,
+      50000000.0,
+      62000000.0,
+      55
+     ],
+     [
+      62000000.0,
       120000000.0,
       30
      ]
@@ -1445,10 +1450,10 @@
        18.0,
        29.7
       ],
-      "IL_nom_dB": 0.94,
-      "IL_mc_dB": 1.19,
-      "RL_nom_dB": 15.0,
-      "RL_mc_dB": 13.2,
+      "IL_nom_dB": 1.37,
+      "IL_mc_dB": 1.67,
+      "RL_nom_dB": 14.9,
+      "RL_mc_dB": 12.1,
       "spec_IL_max_dB": 2.5,
       "spec_RL_min_dB": 12
      }
@@ -1459,24 +1464,33 @@
        0.1,
        9.0
       ],
-      "att_nom_dB": 31.9,
-      "att_mc_dB": 31.4,
+      "att_nom_dB": 33.7,
+      "att_mc_dB": 33.1,
       "spec_att_min_dB": 30
      },
      {
       "band_MHz": [
-       59.0,
+       50.0,
+       62.0
+      ],
+      "att_nom_dB": 59.5,
+      "att_mc_dB": 55.6,
+      "spec_att_min_dB": 55
+     },
+     {
+      "band_MHz": [
+       62.0,
        120.0
       ],
-      "att_nom_dB": 36.6,
-      "att_mc_dB": 36.0,
+      "att_nom_dB": 36.4,
+      "att_mc_dB": 35.5,
       "spec_att_min_dB": 30
      }
     ]
    },
    "info_attenuation_dB": {
-    "att_88_108_MHz": 38.5,
-    "att_60_400_MHz": 34.3
+    "att_88_108_MHz": 36.9,
+    "att_60_400_MHz": 36.0
    },
    "components": [
     {
@@ -1522,12 +1536,12 @@
      "arm": 2,
      "pos": "sC",
      "type": "C",
-     "value_pF": 82.0,
+     "value_pF": 68.0,
      "count": 1,
-     "part_value_pF": 82,
-     "mpn": "CC0402FRNPO9BN820",
-     "jlc": "C526982",
-     "stock": 43387,
+     "part_value_pF": 68,
+     "mpn": "CC0402FRNPO9BN680",
+     "jlc": "C389103",
+     "stock": 160805,
      "pkg": "0402",
      "volt": 50,
      "tol": 0.01
@@ -1536,51 +1550,51 @@
      "arm": 3,
      "pos": "pC",
      "type": "C",
-     "value_pF": 3.7,
+     "value_pF": 6.2,
      "count": 1,
-     "part_value_pF": 3.7,
-     "mpn": "GJM1555C1H3R7WB01D",
-     "jlc": "C2220873",
-     "stock": null,
+     "part_value_pF": 6.2,
+     "mpn": "GJM1555C1H6R2BB01D",
+     "jlc": "C161331",
+     "stock": 8577,
      "pkg": "0402",
      "volt": 50,
-     "tol": 0.013513513513513514
+     "tol": 0.016129032258064516
     },
     {
      "arm": 4,
      "pos": "sLC",
      "type": "L",
-     "value_nH": 330.0,
+     "value_nH": 220.0,
      "count": 1,
-     "mpn": "LQW2UASR33G0CL",
-     "jlc": "C6584871",
-     "stock": 1945,
-     "tol": 0.02
+     "mpn": "LQW2UASR22F0CL",
+     "jlc": "C3223998",
+     "stock": 1694,
+     "tol": 0.01
     },
     {
      "arm": 4,
      "pos": "sLC",
      "type": "C",
-     "value_pF": 20.0,
+     "value_pF": 43.0,
      "count": 1,
-     "part_value_pF": 20,
-     "mpn": "0402CG200J500NT",
-     "jlc": "C1554",
-     "stock": null,
-     "pkg": "0402",
+     "part_value_pF": 43,
+     "mpn": "CC0603FRNPO9BN430",
+     "jlc": "C519493",
+     "stock": 354,
+     "pkg": "0603",
      "volt": 50,
-     "tol": 0.05
+     "tol": 0.01
     },
     {
      "arm": 5,
      "pos": "pC",
      "type": "C",
-     "value_pF": 82.0,
+     "value_pF": 27.0,
      "count": 1,
-     "part_value_pF": 82,
-     "mpn": "CC0402FRNPO9BN820",
-     "jlc": "C526982",
-     "stock": 43387,
+     "part_value_pF": 27,
+     "mpn": "CC0402FRNPO9BN270",
+     "jlc": "C277506",
+     "stock": 31027,
      "pkg": "0402",
      "volt": 50,
      "tol": 0.01
@@ -1589,24 +1603,24 @@
      "arm": 6,
      "pos": "sLC",
      "type": "L",
-     "value_nH": 330.0,
+     "value_nH": 220.0,
      "count": 1,
-     "mpn": "LQW2UASR33G0CL",
-     "jlc": "C6584871",
-     "stock": 1945,
-     "tol": 0.02
+     "mpn": "LQW2UASR22F0CL",
+     "jlc": "C3223998",
+     "stock": 1694,
+     "tol": 0.01
     },
     {
      "arm": 6,
      "pos": "sLC",
      "type": "C",
-     "value_pF": 12.0,
+     "value_pF": 43.0,
      "count": 1,
-     "part_value_pF": 12.0,
-     "mpn": "GJM1555C1H120FB01D",
-     "jlc": "C161304",
-     "stock": null,
-     "pkg": "0402",
+     "part_value_pF": 43,
+     "mpn": "CC0603FRNPO9BN430",
+     "jlc": "C519493",
+     "stock": 354,
+     "pkg": "0603",
      "volt": 50,
      "tol": 0.01
     },
@@ -1614,15 +1628,54 @@
      "arm": 7,
      "pos": "pC",
      "type": "C",
-     "value_pF": 82.0,
+     "value_pF": 110.0,
      "count": 1,
-     "part_value_pF": 82,
-     "mpn": "CC0402FRNPO9BN820",
-     "jlc": "C526982",
-     "stock": 43387,
+     "part_value_pF": 110,
+     "mpn": "CC0603JRNPO9BN111",
+     "jlc": "C327208",
+     "stock": 7406,
+     "pkg": "0603",
+     "volt": 50,
+     "tol": 0.05
+    },
+    {
+     "arm": 8,
+     "pos": "sLC",
+     "type": "L",
+     "value_nH": 270.0,
+     "count": 1,
+     "mpn": "LQW2UASR27J00L",
+     "jlc": "C703705",
+     "stock": 1310,
+     "tol": 0.05
+    },
+    {
+     "arm": 8,
+     "pos": "sLC",
+     "type": "C",
+     "value_pF": 27.0,
+     "count": 1,
+     "part_value_pF": 27,
+     "mpn": "CC0402FRNPO9BN270",
+     "jlc": "C277506",
+     "stock": 31027,
      "pkg": "0402",
      "volt": 50,
      "tol": 0.01
+    },
+    {
+     "arm": 9,
+     "pos": "pC",
+     "type": "C",
+     "value_pF": 100.0,
+     "count": 1,
+     "part_value_pF": 100,
+     "mpn": "0402CG101J500NT",
+     "jlc": "C1546",
+     "stock": null,
+     "pkg": "0402",
+     "volt": 50,
+     "tol": 0.05
     }
    ],
    "ladder": [
@@ -1637,115 +1690,140 @@
     ],
     [
      "sC",
-     8.2e-11
+     6.8e-11
     ],
     [
      "pC",
-     3.7e-12
+     6.2e-12
     ],
     [
      "sLC",
-     3.2999999999999986e-07,
-     2e-11
+     2.2000000000000006e-07,
+     4.3e-11
     ],
     [
      "pC",
-     8.2e-11
+     2.7e-11
     ],
     [
      "sLC",
-     3.2999999999999986e-07,
-     1.2e-11
+     2.2000000000000006e-07,
+     4.3e-11
     ],
     [
      "pC",
-     8.2e-11
+     1.1e-10
+    ],
+    [
+     "sLC",
+     2.7e-07,
+     2.7e-11
+    ],
+    [
+     "pC",
+     1e-10
     ]
    ],
-   "summary": "sC:130p pLC:560n/680p sC:82p pC:3.7p sLC:330n/20p pC:82p sLC:330n/12p pC:82p",
+   "summary": "sC:130p pLC:560n/680p sC:68p pC:6.2p sLC:220n/43p pC:27p sLC:220n/43p pC:110p sLC:270n/27p pC:100p",
    "ngspice": {
     "points": [
      {
       "f_MHz": 18.0,
-      "S21_python_dB": -0.944,
-      "S21_ngspice_dB": -0.944,
-      "S11_python_dB": -18.39,
-      "S11_ngspice_dB": -18.39,
+      "S21_python_dB": -1.371,
+      "S21_ngspice_dB": -1.371,
+      "S11_python_dB": -15.59,
+      "S11_ngspice_dB": -15.59,
       "band": "pass"
      },
      {
       "f_MHz": 20.925,
-      "S21_python_dB": -0.765,
-      "S21_ngspice_dB": -0.765,
-      "S11_python_dB": -15.42,
-      "S11_ngspice_dB": -15.42,
+      "S21_python_dB": -0.933,
+      "S21_ngspice_dB": -0.933,
+      "S11_python_dB": -17.93,
+      "S11_ngspice_dB": -17.93,
       "band": "pass"
      },
      {
       "f_MHz": 23.85,
-      "S21_python_dB": -0.687,
-      "S21_ngspice_dB": -0.687,
-      "S11_python_dB": -16.46,
-      "S11_ngspice_dB": -16.46,
+      "S21_python_dB": -0.831,
+      "S21_ngspice_dB": -0.831,
+      "S11_python_dB": -20.93,
+      "S11_ngspice_dB": -20.93,
       "band": "pass"
      },
      {
       "f_MHz": 26.775,
-      "S21_python_dB": -0.62,
-      "S21_ngspice_dB": -0.62,
-      "S11_python_dB": -25.85,
-      "S11_ngspice_dB": -25.85,
+      "S21_python_dB": -0.864,
+      "S21_ngspice_dB": -0.864,
+      "S11_python_dB": -23.29,
+      "S11_ngspice_dB": -23.29,
       "band": "pass"
      },
      {
       "f_MHz": 29.7,
-      "S21_python_dB": -0.723,
-      "S21_ngspice_dB": -0.723,
-      "S11_python_dB": -18.25,
-      "S11_ngspice_dB": -18.25,
+      "S21_python_dB": -1.097,
+      "S21_ngspice_dB": -1.097,
+      "S11_python_dB": -14.91,
+      "S11_ngspice_dB": -14.91,
       "band": "pass"
      },
      {
       "f_MHz": 0.1,
-      "S21_python_dB": -62.49,
-      "S21_ngspice_dB": -62.49,
+      "S21_python_dB": -63.979,
+      "S21_ngspice_dB": -63.979,
       "S11_python_dB": -0.0,
       "S11_ngspice_dB": -0.0,
       "band": "stop"
      },
      {
       "f_MHz": 9.0,
-      "S21_python_dB": -33.618,
-      "S21_ngspice_dB": -33.618,
+      "S21_python_dB": -35.84,
+      "S21_ngspice_dB": -35.84,
       "S11_python_dB": -0.1,
       "S11_ngspice_dB": -0.1,
       "band": "stop"
      },
      {
-      "f_MHz": 59.0,
-      "S21_python_dB": -44.186,
-      "S21_ngspice_dB": -44.186,
-      "S11_python_dB": -0.3,
-      "S11_ngspice_dB": -0.3,
+      "f_MHz": 50.0,
+      "S21_python_dB": -61.607,
+      "S21_ngspice_dB": -61.607,
+      "S11_python_dB": -0.61,
+      "S11_ngspice_dB": -0.61,
+      "band": "stop"
+     },
+     {
+      "f_MHz": 62.0,
+      "S21_python_dB": -59.491,
+      "S21_ngspice_dB": -59.491,
+      "S11_python_dB": -0.19,
+      "S11_ngspice_dB": -0.19,
+      "band": "stop"
+     },
+     {
+      "f_MHz": 62.0,
+      "S21_python_dB": -59.491,
+      "S21_ngspice_dB": -59.491,
+      "S11_python_dB": -0.19,
+      "S11_ngspice_dB": -0.19,
       "band": "stop"
      },
      {
       "f_MHz": 120.0,
-      "S21_python_dB": -36.579,
-      "S21_ngspice_dB": -36.579,
-      "S11_python_dB": -0.07,
-      "S11_ngspice_dB": -0.07,
+      "S21_python_dB": -36.359,
+      "S21_ngspice_dB": -36.359,
+      "S11_python_dB": -0.05,
+      "S11_ngspice_dB": -0.05,
       "band": "stop"
      }
     ],
     "max_dS21_pass_dB": 0.0,
     "max_dS21_stop_dB": 0.0,
     "accept_pass_0p2dB": true,
-    "netlist": ".subckt DUT in out\nCc1 in c1_ma 1.300000e-10\nRc1q c1_ma c1_mb R='1/(6.283185307*max(hertz,1)*1.300000e-10*500.0)'\nLc1e c1_mb n1 5.000000e-10\nRx2s n1 x2_ma 1.330000e+00\nRx2a x2_ma x2_mb R='5.185896e-08*pow(max(hertz,1),1.0)'\nLx2 x2_mb m2 5.600000e-07\nCx2p x2_ma m2 1.680877e-13\nCc2 m2 c2_ma 6.800000e-10\nRc2q c2_ma c2_mb R='1/(6.283185307*max(hertz,1)*6.800000e-10*500.0)'\nLc2e c2_mb 0 5.000000e-10\nCc3 n1 c3_ma 8.200000e-11\nRc3q c3_ma c3_mb R='1/(6.283185307*max(hertz,1)*8.200000e-11*500.0)'\nLc3e c3_mb n3 5.000000e-10\nCc4 n3 c4_ma 3.700000e-12\nRc4q c4_ma c4_mb R='1/(6.283185307*max(hertz,1)*3.700000e-12*500.0)'\nLc4e c4_mb 0 5.000000e-10\nRx5s n3 x5_ma 1.050000e+00\nRx5a x5_ma x5_mb R='2.789724e-08*pow(max(hertz,1),1.0)'\nLx5 x5_mb n5 3.300000e-07\nCx5p x5_ma n5 1.512017e-13\nCc5 n3 c5_ma 2.000000e-11\nRc5q c5_ma c5_mb R='1/(6.283185307*max(hertz,1)*2.000000e-11*500.0)'\nLc5e c5_mb n5 5.000000e-10\nCc6 n5 c6_ma 8.200000e-11\nRc6q c6_ma c6_mb R='1/(6.283185307*max(hertz,1)*8.200000e-11*500.0)'\nLc6e c6_mb 0 5.000000e-10\nRx7s n5 x7_ma 1.050000e+00\nRx7a x7_ma x7_mb R='2.789724e-08*pow(max(hertz,1),1.0)'\nLx7 x7_mb n7 3.300000e-07\nCx7p x7_ma n7 1.512017e-13\nCc7 n5 c7_ma 1.200000e-11\nRc7q c7_ma c7_mb R='1/(6.283185307*max(hertz,1)*1.200000e-11*500.0)'\nLc7e c7_mb n7 5.000000e-10\nCc8 n7 c8_ma 8.200000e-11\nRc8q c8_ma c8_mb R='1/(6.283185307*max(hertz,1)*8.200000e-11*500.0)'\nLc8e c8_mb 0 5.000000e-10\nVlink n7 out 0\n.ends DUT",
+    "netlist": ".subckt DUT in out\nCc1 in c1_ma 1.300000e-10\nRc1q c1_ma c1_mb R='1/(6.283185307*max(hertz,1)*1.300000e-10*500.0)'\nLc1e c1_mb n1 5.000000e-10\nRx2s n1 x2_ma 1.330000e+00\nRx2a x2_ma x2_mb R='5.185896e-08*pow(max(hertz,1),1.0)'\nLx2 x2_mb m2 5.600000e-07\nCx2p x2_ma m2 1.680877e-13\nCc2 m2 c2_ma 6.800000e-10\nRc2q c2_ma c2_mb R='1/(6.283185307*max(hertz,1)*6.800000e-10*500.0)'\nLc2e c2_mb 0 5.000000e-10\nCc3 n1 c3_ma 6.800000e-11\nRc3q c3_ma c3_mb R='1/(6.283185307*max(hertz,1)*6.800000e-11*500.0)'\nLc3e c3_mb n3 5.000000e-10\nCc4 n3 c4_ma 6.200000e-12\nRc4q c4_ma c4_mb R='1/(6.283185307*max(hertz,1)*6.200000e-12*500.0)'\nLc4e c4_mb 0 5.000000e-10\nRx5s n3 x5_ma 8.400000e-01\nRx5a x5_ma x5_mb R='1.719816e-08*pow(max(hertz,1),1.0)'\nLx5 x5_mb n5 2.200000e-07\nCx5p x5_ma n5 1.503839e-13\nCc5 n3 c5_ma 4.300000e-11\nRc5q c5_ma c5_mb R='1/(6.283185307*max(hertz,1)*4.300000e-11*500.0)'\nLc5e c5_mb n5 5.000000e-10\nCc6 n5 c6_ma 2.700000e-11\nRc6q c6_ma c6_mb R='1/(6.283185307*max(hertz,1)*2.700000e-11*500.0)'\nLc6e c6_mb 0 5.000000e-10\nRx7s n5 x7_ma 8.400000e-01\nRx7a x7_ma x7_mb R='1.719816e-08*pow(max(hertz,1),1.0)'\nLx7 x7_mb n7 2.200000e-07\nCx7p x7_ma n7 1.503839e-13\nCc7 n5 c7_ma 4.300000e-11\nRc7q c7_ma c7_mb R='1/(6.283185307*max(hertz,1)*4.300000e-11*500.0)'\nLc7e c7_mb n7 5.000000e-10\nCc8 n7 c8_ma 1.100000e-10\nRc8q c8_ma c8_mb R='1/(6.283185307*max(hertz,1)*1.100000e-10*500.0)'\nLc8e c8_mb 0 5.000000e-10\nRx9s n7 x9_ma 9.100000e-01\nRx9a x9_ma x9_mb R='2.231593e-08*pow(max(hertz,1),1.0)'\nLx9 x9_mb n9 2.700000e-07\nCx9p x9_ma n9 1.667838e-13\nCc9 n7 c9_ma 2.700000e-11\nRc9q c9_ma c9_mb R='1/(6.283185307*max(hertz,1)*2.700000e-11*500.0)'\nLc9e c9_mb n9 5.000000e-10\nCc10 n9 c10_ma 1.000000e-10\nRc10q c10_ma c10_mb R='1/(6.283185307*max(hertz,1)*1.000000e-10*500.0)'\nLc10e c10_mb 0 5.000000e-10\nVlink n9 out 0\n.ends DUT",
     "fixed_esr_variant": {
-     "Q_at_centre": 29.6,
+     "Q_at_centre": 27.8,
      "f_centre_MHz": 23.121,
-     "max_dS21_pass_dB": 0.109
+     "max_dS21_pass_dB": 0.148
     }
    }
   },
@@ -6842,6 +6920,8 @@
   "LQW2UASR82G00L": 773,
   "XR2929SQ-331JLC": 75,
   "XR2929SQ-361JLC": 443,
-  "XR2929SQ-501JLC": 170
+  "XR2929SQ-501JLC": 170,
+  "GJM1555C1H6R2BB01D": 8577,
+  "CC0402FRNPO9BN680": 160315
  }
 }

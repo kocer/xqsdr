@@ -231,6 +231,7 @@
 #define XQ_REG_WBRX_IF              0x0046
 #define XQ_REG_WBRX_BIAS_TEE        0x0047
 #define XQ_REG_ADCB_SRC             0x0048
+#define XQ_REG_WBRX_LOOP            0x0049   /* bit 0: TX -> RX loop-back (WBRX_LOOP_SEL) */
 
 #define XQ_REG_TX_PATH              0x0050
 #define XQ_REG_WBTX_ARM             0x0051

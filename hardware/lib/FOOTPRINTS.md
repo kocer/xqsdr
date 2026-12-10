@@ -99,6 +99,7 @@ changes.
 | `L_1008_2520Metric_Murata_LQW2UA` | new copy | courtyard 3.9 x 3.2 mm, Fab body 2.62 x 2.45 mm, silkscreen outside the body |
 | `AMASS_XT60PW-M_1x02_P7.20mm_Horizontal_Drill2.9` | new copy | pin drill 2.9 (pad 4.4), slot 0.8 x 1.9 (pad 1.3 x 2.4) |
 | `SMA_Amphenol_132134_Vertical_BWSMA-KE-Z001` | new copy | leg drill 1.7 to 1.5 mm |
+| `Transformer_MiniCircuits_AT224-1A` | new (review round 3) | TC4-1W-7ALN+ (C7498649) land pattern of the data sheet REV. D: pads 0.76 x 1.65 mm, pitch 1.27 mm, 4.83 mm over the outer pad edges; pads 1 2 3 (top row), 6 and 4 below 1 and 3, no pad 5; courtyard 4.4 x 5.4 mm |
 | `L_Coilcraft_4310LC` | fixed in place | pad centres +-5.335, stagger +-1.395 (pad 2 at -y), courtyard 12.2 x 6.6 |
 | `pSemi_LGA-20-1EP_4x4mm_P0.5mm_EP2.05x2.05mm` | fixed in place | pads 0.31 x 0.60 at +-1.80 |
 | `QFN-64-1EP_9x9mm_P0.5mm_EP6.2x6.2mm_ThermalVias` | fixed in place | 25 vias moved out of the paste squares |

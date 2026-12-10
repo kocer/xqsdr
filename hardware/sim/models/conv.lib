@@ -209,7 +209,11 @@ Cp int_f GND 0.1061p
 Bvd int_vd GND V = V(RFOUT,GND)
 Rvd int_vd int_vf 1k
 Cvd int_vf GND 1u
-Bo RFOUT GND I = (V(int_vf,GND) > 2.5 ? 0.1389 + 0.0338*(V(int_vf,GND)-5) : V(int_vf,GND)*0.1389/2.5)
+* Below 2.5 V a straight line to 0 that meets the upper branch at 2.5 V
+* (0.0544 A). (Before 2026-12-10 review round 3 the lower branch ended at
+* 0.1389 A: a step of 85 mA at 2.5 V that stopped the source stepping of
+* the DC operating point once the IF amplifier of sheet 06 was this part.)
+Bo RFOUT GND I = (V(int_vf,GND) > 2.5 ? 0.1389 + 0.0338*(V(int_vf,GND)-5) : V(int_vf,GND)*0.0544/2.5)
 + + 0.13 * tanh(0.52 * V(int_f) / 0.13)
 Ro RFOUT int_o 200
 Co int_o GND 10n

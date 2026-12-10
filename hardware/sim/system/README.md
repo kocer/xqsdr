@@ -249,6 +249,41 @@ items of case tr PASS with the same values (RS-485 0 errors, PTT delay
 gate peak at the PTT edge is 1.21 V instead of 1.06 V, drain current
 0.3 mA. Run time 471 s.
 
+### 5.6 Scenario d3: antenna open / short, and 0 dBFS into 50 ohm
+
+Drive: the 15 W level of section 5.2 (first snapshot: -3.83 dBFS on 20 m,
+-2.08 dBFS on 6 m), antenna port open (1 Mohm) or short (10 mohm) from
+t = 0; 150 periods on 20 m (10.6 us), 300 periods on 6 m (5.8 us).
+"fs50": 0 dBFS into 50 ohm, same length. The main board keeps the DAC
+running (no firmware reaction in these microseconds).
+
+| Item | 20 m open | 20 m short | 6 m open | 6 m short | Limit | Status |
+|---|---|---|---|---|---|---|
+| VDS max | 35.6 V | 34.7 V | 37.4 V | 33.3 V | < 40 V (BVDSS) | PASS |
+| reflected detector max (trip threshold 0.307 V) | 1.12 V | 1.12 V | 0.67 V | 1.16 V | - | info |
+| fault latch set | 0.23 us | 0.19 us | 0.41 us | 0.11 us | - | info |
+| bias enable low | 0.35 us | 0.31 us | 0.53 us | 0.23 us | - | info |
+| gate < 1 V | 7.6 us | 7.9 us | not within 5.8 us | not within 5.8 us | - | finding P6 |
+| drain current, last 10 periods | 1.2 mA | 0.6 mA | 0.52 A | 0.72 A | - | finding P6 |
+| clamp node, last 10 periods | 25.0 V | 25.5 V | 32.1 V | 32.5 V | < 31.1 V (TVS VBR min) | finding P6 |
+| leakage at J301 | -97 dBm | -136 dBm | -31 dBm | -74 dBm | <= +15 dBm | PASS |
+| run time | 441 s | 593 s | 1068 s | 586 s | - | - |
+
+| Item (fs50) | 20 m | 6 m |
+|---|---|---|
+| power into 50 ohm | 23.3 W | 21.5 W |
+| VDS max, last 10 periods | 35.7 V | 31.8 V |
+| clamp node, last 10 periods | 34.9 V (the TVS model is at VBR max 34.4 V: it conducts) | 29.2 V |
+| clamp sense max (trip at 2.5 V) | 2.20 V: no trip in 10.6 us | 2.28 V: no trip |
+| drain current | 3.39 A | 3.28 A |
+| run time | 2796 s (machine loaded) | 288 s |
+
+The reflected-power trip acts in 0.1-0.4 us and the bias kill follows
+in 0.12 us. VDS stays below BVDSS with 2.6 V margin (6 m open). But the
+RF drive continues after the trip (P6), and at 0 dBFS the drain clamp
+can conduct before the over-voltage trip acts (P7; see the re-run
+waveform in section 7).
+
 ## 6. Found problems and fix proposals
 
 Design (owners: the generators named; this work does not change them):
@@ -318,6 +353,33 @@ Design (owners: the generators named; this work does not change them):
   1.5 mm2 and with a locking connector; never power the PA from a
   supply that shares the negative with the USB host unless the PA
   negative lead is short and heavy. Add the rule to CONNECTIONS.md 6.
+- P6 The RF drive continues after a trip (pa/gen_02_driver.py,
+  gen_01_power.py, gateware). The fault latch kills the gate bias in
+  0.1-0.5 us, but the PHA-13HLN+ keeps driving the gates: its supply
+  PA_V8_DRV is switched off by PA_TX_EN, and C2004 (10 uF) holds it for
+  about 0.3 ms (8 V x 10 uF / 0.23 A); the main board DAC runs until the
+  firmware sees the open interlock (relay release about 4 ms). On 6 m
+  with an open or shorted antenna the devices still conduct on the RF
+  peaks with the gate DC at 0 V: 0.5-0.7 A at 5.8 us after the trip,
+  VDS 37.4 V, clamp node 32 V (the SMBJ28A conducts at its minimum VBR).
+  BVDSS is not exceeded in the simulated 5.8 us, but the margin is
+  2.6 V and the TVS takes the energy. Fix: (a) mute the drive with the
+  kill: a 2N7002 from PA_KILL that shunts the driver input (PA_DRV_IN,
+  after the 3 dB pad) to GND through 10-22 ohm, or a discharge FET on
+  PA_V8_DRV driven by PA_KILL; (b) gateware: force the DUC output to
+  zero in logic when PA_INTLK_IN falls (no software in the path).
+  Re-run `scen_b_tx.py ant 6m`: the drain current at the end should be
+  below 10 mA.
+- P7 Over-voltage trip and full-scale drive (pa sheet 03/04). At 0 dBFS
+  into 50 ohm on 20 m the clamp node reaches 34.9 V on the RF peaks while
+  PA_CLAMP_SNS reaches only 2.20 V (2.5 V trip) in 10.6 us: no trip, and
+  the TVS clamps on every cycle (the condition sheet 03 wants to
+  prevent). Either the clamp node does not hold the peak in the system
+  run, or the sense filter is slower than the 1.7 us of the generator
+  comment; the waveform re-run (section 7) decides. Fix in any case:
+  P4 (no full-scale drive) and, if the node does not hold, a hold
+  capacitor at PA_CLAMP (for example 1 nF C0G 50 V: with the 218.7 kohm
+  bleed, tau 0.22 ms) so that the comparator sees the peak.
 
 Simulation models (proposals; this work does not change the models):
 

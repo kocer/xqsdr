@@ -1601,6 +1601,16 @@
    "group": "adc_spi",
    "source": "04_adc.json"
   },
+  "P5": {
+   "net": "WBRX_LOOP_SEL",
+   "bank": 6,
+   "pio": "PL47D",
+   "dual": "LLC_GPLL0C_IN",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "wb_sw",
+   "source": "06_wb_rx.json"
+  },
   "P6": {
    "net": "CLK_FPGA",
    "bank": 6,
@@ -2061,6 +2071,7 @@
   "WBRX_IF_SEL": "M1",
   "WBRX_L1_SEL": "M5",
   "WBRX_L2_SEL": "N5",
+  "WBRX_LOOP_SEL": "P5",
   "WBRX_SB_V1": "T3",
   "WBRX_SB_V2": "R5",
   "WBRX_SB_V3": "T4",

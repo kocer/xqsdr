@@ -67,6 +67,11 @@ L_PARTS = {  # (value, family) -> (MPN, LCSC, footprint)
     "1uH_1008": ("LQW2UAS1R0J00L", "C703715", FP_L1008),
     "560nH_1008": ("LQW2UASR56G00L", "C1333056", FP_L1008),
     "220nH_1008": ("LQW2UASR22F0CL", "C3223998", FP_L1008),
+    # Second section of the two-section bias chokes (review round 3 m2):
+    # 330 nH LQW2UAS (1.05 ohm, 450 mA, SRF 570 MHz min; the code of the
+    # filters, already on the board).
+    "330nH_1008": ("LQW2UASR33G0CL", "C6584871", FP_L1008),
+    "18nH_0603": ("LQW18AN18NG80D", "C1330613", FP_L0603),
 }
 FB = ("BLM15PX601SN1D", "C160977")      # 600 ohm @ 100 MHz, 900 mA, 0402
 FB_FIELDS = {"LCSC": FB[1], "MPN": FB[0], "Sim.Device": "SUBCKT",
@@ -104,6 +109,16 @@ IC = {
                             "Sim.Library": LIB, "Sim.Name": "ADL5375",
                             "Sim.Pins": "21=IBBP 22=IBBN 10=QBBP 9=QBBN 3=LOIP 4=LOIN 1=DSOP "
                                         "16=RFOUT 18=VPS1 24=VPS2 2=COMM"}),
+    # TC4-1W-7ALN+ 4:1 transformer (LTC5510 DC1984A T2, review round 3 M2).
+    "TC4": dict(lib="xqsdr:TC4-1W-7ALN", fp="xqsdr:Transformer_MiniCircuits_AT224-1A",
+                fields={"LCSC": "C7498649", "MPN": "TC4-1W-7ALN+", "Sim.Device": "SUBCKT",
+                        "Sim.Library": LIB, "Sim.Name": "TC4_1W",
+                        "Sim.Pins": "6=PD 4=P 1=SD 3=S 2=CT"}),
+    # PHA-13LN+ IF amplifier (review round 3 M1; the part of the HF preamp).
+    "PHA13": dict(lib="xqsdr:PHA-13LN", fp=FP_SOT89,
+                  fields={"LCSC": "C3008204", "MPN": "PHA-13LN+", "Sim.Device": "SUBCKT",
+                          "Sim.Library": "../sim/models/conv.lib", "Sim.Name": "PHA13LN",
+                          "Sim.Pins": "1=RFIN 3=RFOUT 2=GND"}),
     "INV": dict(lib="74xGxx:74LVC1G04", fp="Package_TO_SOT_SMD:SOT-23-5",
                 fields={"LCSC": "C7827", "MPN": "SN74LVC1G04DBVR", "Sim.Device": "SUBCKT",
                         "Sim.Library": "../sim/models/clock.lib", "Sim.Name": "LVC1G04",
@@ -246,10 +261,13 @@ def wb_pickers(design):
     """Part pickers for a calc/wb_filters.py LC design."""
     import wb_filters as W
     ind = W.IND[design["inductor_family"]]
-    fpL = {"0402": FP_L0402, "0603": FP_L0603, "1008": FP_L1008}[ind.size()]
+    fps = {"0402": FP_L0402, "0603": FP_L0603, "1008": FP_L1008}
 
     def lpick(v):
-        return _fmt_l(v), {"LCSC": ind.lcsc(v), "MPN": ind.mpn(v)}, fpL
+        # size per value: one stocked part of another size can replace a
+        # value of the family (calc/wb_filters.py LQW18AN80 4.3 nH)
+        size = ind.size(v) if ind.size.__code__.co_argcount > 1 else ind.size()
+        return _fmt_l(v), {"LCSC": ind.lcsc(v), "MPN": ind.mpn(v)}, fps[size]
 
     def cpick(v):
         pf = round(v * 1e12, 1)
@@ -323,6 +341,22 @@ def if_pickers(entry, draft):
             return _fmt_c(v), f, fp, n, _fmt_c(c0["part_value_pF"] * 1e-12)
         return _fmt_c(v), f, fp
     return lpick, cpick
+
+
+# U.FL test port (review round 3, BRINGUP.md M6): Hirose U.FL-R-SMT-1(80),
+# JLC C88374. The connector is fitted; the 0 ohm link from the line to it is
+# not fitted, so the line sees only one 0402 pad. Test: fit the link (the
+# line is then loaded by the 50 ohm instrument: -3.5 dB at both ends), or
+# move the series 0 ohm of the line to the link position (through
+# measurement into the instrument).
+FP_UFL = "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical"
+
+
+def ufl_port(b, node, tag):
+    """DNP 0 ohm link from node to a U.FL connector (net tag)."""
+    r(b, "0", node, tag, dnp=True)
+    b.ic("Connector:Conn_Coaxial", "U.FL", {"1": tag, "2": "GND"}, prefix="J", fp=FP_UFL,
+         fields={"LCSC": "C88374", "MPN": "U.FL-R-SMT-1(80)"}, sim=False)
 
 
 def flag(s, b, net):

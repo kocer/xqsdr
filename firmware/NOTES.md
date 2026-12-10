@@ -57,9 +57,11 @@ CSB has a 10 kohm pull-up to 1V8_D. The SPI is 3-wire (SDIO), SCLK period
    sheets 04 and 05) need this time to settle. Remove the RF drive before
    PA_PTT_N goes inactive.
 5. Do the IQ calibration (sideband and LO leakage, ADL5375 path) before
-   each transmission. The uncalibrated suppression is about 35-40 dBc;
-   the target after calibration is 45 dBc (sideband) and 50 dBc (LO),
-   calc/wb_filters.py tx_iq.
+   each transmission, with the TX -> RX loop-back (3.9). The uncalibrated
+   suppression is about 35-40 dBc; the target after calibration is 45 dBc
+   (sideband) and 50 dBc (LO), calc/wb_filters.py tx_iq. The I path has
+   relay K502 and the sheet 05 route, the Q path does not: equalise the
+   I/Q frequency response in the gateware (TIMING.md G10).
 6. End of transmit: set EN_5V0_TXMIX and EN_5V0_IQ low first and
    EN_5V0_TX (the V5P6_TX converter) at least 1 ms later; at the start,
    EN_5V0_TX first. If V5P6_TX stops while the other transmit LDOs are
@@ -69,18 +71,61 @@ CSB has a 10 kohm pull-up to 1V8_D. The SPI is 3-wire (SDIO), SCLK period
 
 ## 3. Frequency plan (calc/lo_loop.py, calc/wb_filters.py, DECISIONS.md 14)
 
+The host planner `software/tuning/xqsdr_tuning.py` (and its C++ port
+`software/soapy-xqsdr/src/TuningPlan.cpp`) implements these rules;
+`software/tuning/test_tuning.py` checks them.
+
 1. MAX2871 reference 160 MHz. Select the R divider for each frequency in
    the range 2 to 5 (fPFD 80 to 32 MHz) so that the IF is in its window.
-   With R = 2 only, some GNSS frequencies have no valid IF.
-2. IF window: 50-70 MHz (IF 60 path) for 135-148 MHz, 430-440 MHz,
-   1559-1606 MHz (SAW arm) and 2300-2483.5 MHz. IF 140-155 MHz (IF 140
-   path, WBRX_IF_SEL low) for the 1240-1300, 1525-1635 and 1670-1710 MHz
-   bands.
-3. Use the high-side LO for 135-148 MHz (sub-band RF8). The 3LO-2RF
+   With R = 2 only, some GNSS frequencies have no valid IF. Keep N <= 150
+   (review round 3 m8): N = 187.5 (R = 5, VCO 6 GHz) gives only 37 deg of
+   phase margin with the loop filter of sheet 08; N <= 150 keeps >= 40
+   deg (calc/lo_loop.py N_LOOP_MAX). R = 5 stays for VCO <= 4.8 GHz: the
+   TX IQ plan needs its 16 MHz LO grid for large baseband offsets. Coverage
+   of every band stays 100 %. Prefer the lowest R that gives a valid plan.
+2. IF window (centre frequency of the channel): 50-70 MHz (IF 60 path)
+   for 135-148 MHz, 430-440 MHz, 1559-1606 MHz (SAW arm) and
+   2300-2483.5 MHz. IF 140 path (WBRX_IF_SEL low): 130-150 MHz for
+   1240-1300 and 1670-1710 MHz, 140-150 MHz for 1525-1635 MHz (image
+   rejection 48.9 dB at IF 125 MHz). The windows are 5 MHz inside the
+   45-75 / 125-155 MHz band-pass edges for a 10 MHz channel. (Before review
+   round 3 this list gave 140-155 MHz: it left gaps in 1670-1710 MHz, and
+   the planner used 130-155 MHz.)
+3. Use the high-side LO for 135-148 MHz receive (sub-band RF8). The 3LO-2RF
    response then moves out of the marine VHF and pager bands, and the
    image falls on the 262 MHz trap.
 4. Use the high-side LO at the top of the 2300-2400 MHz TX arm for the
    QO-100 uplink (2400.0-2400.5 MHz).
+5. 144-146 MHz transmit (LTC5510): low-side LO with the IF at 59-61 MHz
+   (the planner centre 60 MHz on a 1.25 MHz LO grid gives 59.4-60.6 MHz).
+   Do not use IF 57.0-59.0 MHz with the low-side LO: the 3LO-2IF product
+   (order 5) falls into 144-146 MHz (review round 3 m1). The high-side LO
+   has no product up to order 10 in the band; its image (244-286 MHz) and
+   LO (194-216 MHz) are attenuated by lc_145 and the 2 m low-pass.
+6. 1525-1635 MHz: low-side LO (review round 3 m4 proposed the high side;
+   the bank model gives 3.6-8.9 dB image rejection with the high side
+   against 48.9-57.7 dB with the low side).
+7. LNA settings (review round 3 M7): WBRX_L2_SEL high (TQL9092 on) for
+   430-440 MHz and the GHz arms, low for 135-148 MHz. At 430-440 MHz:
+   LNA1 + LNA2: NF 1.5 dB, ADC full scale at -48.6 dBm (weak signals,
+   satellite downlink); LNA1 only (L2 low): NF 5.5 dB, -24.6 dBm (strong
+   signals); select by the signal level (AGC).
+8. LO output power: APWR = 3 (+2 dBm single ended, MAX2871 rev 4 p.18) on
+   both outputs of both MAX2871. The LO pads are 0 ohm now (review round 3
+   M6): the mixers and the ADL5375 see -7 to +2 dBm over APWR 0-3; they
+   need -6 dBm minimum.
+9. TX -> RX loop-back (review round 3 M5): WBRX_LOOP_SEL high connects
+   the 2.2 kohm tap of RF_WB_TX_OUT (about -39 dB at 145 MHz, -33 dB at
+   2.4 GHz) to the RX sub-band bank. Use it for the IQ calibration (2.5)
+   and the DAC phase calibration (TIMING.md G2): RX arm of the TX
+   frequency, LO1 at the TX frequency -+ IF, RX LNAs do not matter (the
+   switch is after them). The TX output still drives J7001: calibrate
+   into a load or at low level. Set it low for normal receive.
+10. HF receive (sheet 03, review round 3 M3): use the filter bypass (no
+   band relay) only for 0-40 MHz. Above 40 MHz only the 6 m filter (50-54
+   MHz) is a valid path; 40-50 MHz is not a receive range (40-54 MHz would
+   alias onto 26-40 MHz at 80 MSPS). The 17-10 m filter now gives >= 55 dB
+   at 50-62 MHz (alias onto 18-29.7 MHz).
 
 ## 4. Placeholder gateware
 
