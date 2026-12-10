@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 kocer
+# SPDX-License-Identifier: GPL-3.0-only
+"""Simulation harness: the KiCad schematic itself is the circuit.
+
+Flow:
+  1. kicad-cli exports the SPICE netlist of the complete board.
+  2. fix(): small corrections that ngspice needs (0 ohm parts, unmodelled
+     parts are reported, not silently removed).
+  3. A test bench adds sources, loads and analysis commands. A bench refers
+     to nets by their schematic names.
+  4. ngspice runs in batch mode. Lines of the form "name = value" from .meas
+     statements are parsed into a dict.
+  5. check() compares the results with limits and returns PASS/FAIL lines.
+
+A block simulation and the complete-board simulation use the same netlist.
+A block bench only drives and probes the nets of its block. Parts of other
+blocks stay in the circuit, so loading between blocks is included.
+
+Usage from a bench script:
+    import sim
+    cir = sim.netlist("main")                      # hardware/main
+    res = sim.run(cir, BENCH, "clock_ldo")
+    sim.check(res, {"v_1v8": (1.75, 1.85)})
+"""
+import os, re, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HW = os.path.dirname(HERE)
+OUT = os.path.join(HERE, "out")
+
+BOARDS = {"main": ("main", "xqsdr_main"), "pa": ("pa", "xqsdr_pa")}
+
+
+def netlist(board):
+    """Export the SPICE netlist of one board and return its text."""
+    d, proj = BOARDS[board]
+    os.makedirs(OUT, exist_ok=True)
+    path = os.path.join(OUT, f"{proj}.cir")
+    r = subprocess.run(["kicad-cli", "sch", "export", "netlist", "--format", "spice",
+                        os.path.join(HW, d, f"{proj}.kicad_sch"), "-o", path],
+                       capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        raise SystemExit(r.stdout + r.stderr)
+    return fix(open(path).read(), board)
+
+
+def fix(text, board=""):
+    """Prepare the exported netlist for ngspice."""
+    out, unmodelled = [], []
+    for line in text.splitlines():
+        t = line.strip()
+        # Placeholder line of a part without a simulation model: "U201 __U201".
+        m = re.match(r"^([A-Z]+\d+)\s+__\1$", t)
+        if m:
+            unmodelled.append(m.group(1))
+            out.append("* no model: " + t)
+            continue
+        # 0 ohm links: ngspice needs a non-zero resistance.
+        m = re.match(r"^(R\S+)\s+(\S+)\s+(\S+)\s+0$", t)
+        if m:
+            out.append(f"{m.group(1)} {m.group(2)} {m.group(3)} 1m")
+            continue
+        if t.startswith(".end") and not t.startswith(".ends"):
+            continue
+        out.append(line)
+    if unmodelled:
+        out.insert(1, "* parts without a simulation model: " + " ".join(sorted(unmodelled)))
+    return "\n".join(out) + "\n", sorted(unmodelled)
+
+
+def run(cir, bench, name, timeout=600):
+    """Run ngspice on the netlist plus bench lines. Return {meas: value}."""
+    text, _ = cir if isinstance(cir, tuple) else (cir, [])
+    os.makedirs(OUT, exist_ok=True)
+    deck = os.path.join(OUT, f"{name}.cir")
+    with open(deck, "w") as f:
+        f.write(text)
+        f.write("\n* ---- bench: " + name + "\n")
+        # Floating nodes of unmodelled parts would make the matrix singular.
+        # 1e12 ohm to ground on each node has no effect on the results.
+        f.write(".option rshunt=1e12\n")
+        f.write(bench.strip() + "\n.end\n")
+    log = os.path.join(OUT, f"{name}.log")
+    r = subprocess.run(["ngspice", "-b", deck, "-o", log], capture_output=True,
+                       text=True, timeout=timeout)
+    res = {}
+    for line in open(log, errors="replace"):
+        m = re.match(r"^\s*([A-Za-z_][\w]*)\s*=\s*([-+0-9.eE]+)", line)
+        if m:
+            try:
+                res[m.group(1).lower()] = float(m.group(2))
+            except ValueError:
+                pass
+    errs = [l.strip() for l in open(log, errors="replace")
+            if re.search(r"error|fatal|timestep too small", l, re.I)]
+    res["_errors"] = errs
+    res["_log"] = log
+    return res
+
+
+def check(res, limits, title=""):
+    """limits: {meas: (low, high)}. Print one line per item. Return True if all pass."""
+    ok = True
+    if title:
+        print(f"== {title}")
+    if res.get("_errors"):
+        print("   ngspice errors:", *res["_errors"][:5], sep="\n     ")
+        ok = False
+    for k, (lo, hi) in limits.items():
+        v = res.get(k.lower())
+        good = v is not None and (lo is None or v >= lo) and (hi is None or v <= hi)
+        ok &= good
+        print(f"   {'PASS' if good else 'FAIL'}  {k:28s} = {v!s:>14}   limits [{lo}, {hi}]")
+    return ok
+
+
+if __name__ == "__main__":
+    board = sys.argv[1] if len(sys.argv) > 1 else "main"
+    text, unmod = netlist(board)
+    print(f"{board}: {len(text.splitlines())} lines, {len(unmod)} parts without model")
+    if unmod:
+        print("  ", " ".join(unmod))

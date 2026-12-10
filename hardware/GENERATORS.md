@@ -1,0 +1,64 @@
+# Schematic generator and simulation rules
+
+All sheets follow these rules. `main/gen_02_clock.py` is the reference sheet.
+
+## Sheet generators
+
+- One file per sheet: `<board>/gen_NN_name.py`. It starts with
+  `from board import sheet, write` and `s, b = sheet("NN_name")`.
+- `b.ic(lib_id, value, {pin: net}, fp=..., fields=...)` places one unit of a
+  symbol. Every pin of the unit must be in the map: a net name, `"GND"` or
+  `"NC"`. A missing or unknown pin stops the build.
+- `b.two(kind, value, net1, net2, fp=..., fields=...)` places R, C, L, FB or D.
+  For D, net1 is the cathode (pin 1 = K).
+- `b.decouple(rail, ["100n", "10u"])` adds one capacitor per value.
+- Net names: upper case and underscores, as in `CONNECTIONS.md` section 5.
+  Nets that leave the sheet must use the names in `CONNECTIONS.md`. Local nets
+  start with the block name (for example `HFRX_`).
+- References are numbered per sheet automatically (sheet 03: R301 ...).
+- Each part has `fields={"LCSC": "...", "MPN": "..."}` when the part number is
+  known. A part without an LCSC code is a part that JLCPCB cannot assemble.
+- Each value comes from a calculation or a datasheet. Write the source in the
+  module docstring or in a comment above the block. Filter values come from
+  `calc/filters_final.json` (read the file, do not copy numbers by hand).
+- Package rules: 0402 for decoupling and signal passives, 0603 or larger for
+  1 µF and up, C0G for all capacitors in signal filters and RF paths,
+  voltage rating at least 2 x the working voltage.
+- RF connectors: `Connector:Conn_Coaxial`, footprint
+  `Connector_Coaxial:SMA_Amphenol_132289_EdgeMount`.
+- Build: `main/build.sh` (all sheets, KiCad canonical form, ERC report in
+  `main/erc.rpt`). A sheet is complete when ERC shows no error that belongs
+  to that sheet.
+
+## Simulation models
+
+- Every IC symbol gets the KiCad simulator fields, so that the netlist export
+  gives an `X` instance:
+
+      fields={"Sim.Device": "SUBCKT",
+              "Sim.Library": "../sim/models/<family>.lib",
+              "Sim.Name": "<SUBCKT_NAME>",
+              "Sim.Pins": "1=IN 2=GND 3=EN 5=OUT"}
+
+  Pins that the model does not need can be left out of `Sim.Pins`.
+- Models are behavioural ngspice subcircuits in `sim/models/<family>.lib`.
+  Each model has a header comment: the datasheet document number and
+  revision, and the table or figure that gives each parameter. Model what the
+  board-level simulation needs: input and output impedance, gain or transfer,
+  output current limit, quiescent current from each supply pin, start-up
+  delay, enable logic. Use vendor SPICE models where they exist and ngspice
+  accepts them.
+- Two-terminal parts with a non-numeric value (ferrite beads, crystals) need
+  `Sim.Device`/`Sim.Params` fields or a subcircuit.
+- Connectors and test points: `sim=False` in `b.ic(...)`.
+
+## Benches
+
+- `sim/sim.py` exports the netlist of the complete board and runs a bench.
+  A bench is a Python file `sim/bench_<block>.py` that adds sources, loads and
+  analysis lines, and calls `sim.check()` with limits from the datasheet or
+  from `DECISIONS.md`.
+- A block bench drives and probes only the nets of its block, but the netlist
+  is always the complete board. Thus the loading of other blocks is included.
+- Each bench prints PASS/FAIL lines and exits with status 1 on a failure.
+  `sim/run_all.sh` runs all benches.

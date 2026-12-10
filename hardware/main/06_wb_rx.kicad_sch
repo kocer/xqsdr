@@ -1,0 +1,27 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "73dc7f07-dd8f-457f-9bcf-f4ff58bd0b9e")
+	(paper "A3")
+	(title_block
+		(title "Wideband receive")
+		(rev "A")
+		(company "xqsdr_main")
+		(comment 1 "Bias-tee, LNAs, sub-band filters, LTC5510, IF chain")
+		(comment 3 "Copyright (c) 2026 kocer (github.com/kocer) - licence CERN-OHL-S-2.0")
+		(comment 4 "Hardware CERN-OHL-S-2.0 | HDL and software GPL-3.0-only | documentation CERN-OHL-S-2.0")
+	)
+	(lib_symbols)
+	(text "Wideband receive\n\nBias-tee, LNAs, sub-band filters, LTC5510, IF chain"
+		(exclude_from_sim no)
+		(at 30 40 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "686bfb1a-a554-4058-a770-9f9641cd671e")
+	)
+)

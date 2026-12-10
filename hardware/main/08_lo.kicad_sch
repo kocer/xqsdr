@@ -1,0 +1,27 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "768a83f9-5ed0-487b-b1bc-e23041ce858e")
+	(paper "A3")
+	(title_block
+		(title "Local oscillators")
+		(rev "A")
+		(company "xqsdr_main")
+		(comment 1 "2x MAX2871")
+		(comment 3 "Copyright (c) 2026 kocer (github.com/kocer) - licence CERN-OHL-S-2.0")
+		(comment 4 "Hardware CERN-OHL-S-2.0 | HDL and software GPL-3.0-only | documentation CERN-OHL-S-2.0")
+	)
+	(lib_symbols)
+	(text "Local oscillators\n\n2x MAX2871"
+		(exclude_from_sim no)
+		(at 30 40 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "d80a1806-8a96-4428-ab64-ed2b309af6f2")
+	)
+)

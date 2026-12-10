@@ -1,0 +1,27 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "089bd148-bea1-414b-89b8-48f8ff01862b")
+	(paper "A3")
+	(title_block
+		(title "Wideband transmit")
+		(rev "A")
+		(company "xqsdr_main")
+		(comment 1 "LTC5510, sub-band filters, PHA-1+")
+		(comment 3 "Copyright (c) 2026 kocer (github.com/kocer) - licence CERN-OHL-S-2.0")
+		(comment 4 "Hardware CERN-OHL-S-2.0 | HDL and software GPL-3.0-only | documentation CERN-OHL-S-2.0")
+	)
+	(lib_symbols)
+	(text "Wideband transmit\n\nLTC5510, sub-band filters, PHA-1+"
+		(exclude_from_sim no)
+		(at 30 40 0)
+		(effects
+			(font
+				(size 2 2)
+			)
+			(justify left top)
+		)
+		(uuid "f41de241-b7c5-49b9-9769-4977175982d3")
+	)
+)
