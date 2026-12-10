@@ -121,7 +121,7 @@ def stub_rails(text, rails, powered=True):
     return "\n".join(lines)
 
 
-def run(cir, bench, name, timeout=600, rails=None):
+def run(cir, bench, name, timeout=600, rails=None, clocks=True):
     """Run ngspice on the netlist plus bench lines. Return {meas: value}.
 
     rails: {net: volts}. Each rail without a regulator model gets an ideal
@@ -138,6 +138,10 @@ def run(cir, bench, name, timeout=600, rails=None):
         # Floating nodes of unmodelled parts would make the matrix singular.
         # 1e12 ohm to ground on each node has no effect on the results.
         f.write(".option rshunt=1e12\n")
+        # Free-running oscillator models (clock.lib) multiply their AC part by
+        # clk_en. A bench that does not need the clocks sets clocks=False:
+        # the 160 MHz source otherwise forces sub-ns steps in every transient.
+        f.write(f".param clk_en={1 if clocks else 0}\n")
         f.write(bench.strip() + "\n.end\n")
     log = os.path.join(OUT, f"{name}.log")
     r = subprocess.run(["ngspice", "-b", deck, "-o", log], capture_output=True,

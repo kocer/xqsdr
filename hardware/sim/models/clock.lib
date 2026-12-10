@@ -11,9 +11,9 @@
 *   VOD = 0.70 V * 100 / 200 = 0.35 V.
 .subckt SIT9365_160 OE OUTP OUTN VDD GND
 Bp np GND V = (V(VDD,GND) > 3.0 ? 1 : 0) * (V(OE,GND) > 0.7*V(VDD,GND) ? 1 : 0) *
-+ (1.25 + 0.35 * tanh(4 * sin(2*3.14159265*160e6*time)))
++ (1.25 + 0.35 * clk_en * tanh(4 * sin(2*3.14159265*160e6*time)))
 Bn nn GND V = (V(VDD,GND) > 3.0 ? 1 : 0) * (V(OE,GND) > 0.7*V(VDD,GND) ? 1 : 0) *
-+ (1.25 - 0.35 * tanh(4 * sin(2*3.14159265*160e6*time)))
++ (1.25 - 0.35 * clk_en * tanh(4 * sin(2*3.14159265*160e6*time)))
 Rp np OUTP 50
 Rn nn OUTN 50
 Bi VDD GND I = 0.060 * (V(VDD,GND) > 1.0 ? 1 : 0)
@@ -56,7 +56,7 @@ Deb VDDOB VDD DESD
 *   output level 0.8 Vpp min (into 10 kohm // 10 pF), ICC 1.8 mA max.
 *   Output DC level about VCC/2 (estimate); output resistance 100 ohm (estimate).
 .subckt TG2520_40M VCC OUT GND
-Bo o GND V = (V(VCC,GND) > 2.6 ? 1 : 0) * (V(VCC,GND)/2 + 0.40 * tanh(2 * sin(2*3.14159265*40e6*time)))
+Bo o GND V = (V(VCC,GND) > 2.6 ? 1 : 0) * (V(VCC,GND)/2 + 0.40 * clk_en * tanh(2 * sin(2*3.14159265*40e6*time)))
 Ro o OUT 100
 Bi VCC GND I = 0.0018 * (V(VCC,GND) > 1.0 ? 1 : 0)
 .ends TG2520_40M

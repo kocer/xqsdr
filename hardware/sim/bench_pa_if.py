@@ -90,6 +90,6 @@ LIMITS = {
 
 if __name__ == "__main__":
     cir = sim.netlist("main")
-    r = sim.run(cir, BENCH, "bench_pa_if", rails=RAILS)
+    r = sim.run(cir, BENCH, "bench_pa_if", rails=RAILS, clocks=False)
     ok = sim.check(r, LIMITS, "PA interface (PTT fail-safe, interlock)")
     sys.exit(0 if ok else 1)
