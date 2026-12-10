@@ -102,7 +102,7 @@ def metrics(f, s21, s11, mask):
     for x0, x1, att in mask["stop"]:
         sb = (f >= x0) & (f <= x1)
         m["stop"].append({"MHz": [x0 / 1e6, x1 / 1e6], "goal": att,
-                          "att": round(float(ref - a[sb].max()), 1)})
+                          "att": round(float(ref - a[sb].max()), 1) if sb.any() else None})
     return m
 
 
@@ -283,13 +283,29 @@ def main(name):
                      for p, v in zip(ports, vals) if abs(v / p["value"] - 1) > 1e-6]
     res["retuned_ladder"] = [list(a) for a in lad_from_vals(lad, ports, vals)]
     print(json.dumps(res["metrics"]["openEMS layout, retuned"]), res["retune"], flush=True)
+    # second retune with the image goal raised by 6 dB: trades pass-band
+    # match for image rejection (closer to the balance of the design)
+    m2 = dict(mask)
+    img_lo = min(a for a, b, att in mask["stop"] if a > F_EM_MIN and att > LOW_FLOOR_DB)
+    m2["stop"] = [(a, b, att + 6 if a == img_lo else att) for a, b, att in mask["stop"]]
+    vals2, _ = retune(f[hi], S[hi], ports, m2)
+    s21_r2, s11_r2 = reduce(f, S, ports, vals2)
+    s21_r2, s11_r2 = low_fill(s21_r2, s11_r2, lad_from_vals(lad, ports, vals2))
+    res["metrics"]["openEMS layout, retuned (image +6 dB)"] = metrics(f, s21_r2, s11_r2, mask)
+    res["retune_image"] = [{"arm": p["arm"], "kind": p["kind"],
+                            "old": round(p["value"] * (1e12 if p["kind"] == "C" else 1e9), 2),
+                            "new": round(v * (1e12 if p["kind"] == "C" else 1e9), 2)}
+                           for p, v in zip(ports, vals2) if abs(v / p["value"] - 1) > 1e-6]
+    res["retuned_image_ladder"] = [list(a) for a in lad_from_vals(lad, ports, vals2)]
+    print(json.dumps(res["metrics"]["openEMS layout, retuned (image +6 dB)"]), flush=True)
     json.dump(res, open(os.path.join(HERE, f"wb_{name}_cosim.json"), "w"), indent=1)
 
     fig, ax = plt.subplots(2, 1, figsize=(10, 7.5))
     for s21, s11, lab, st in ((s21_id, s11_id, "parts only (no layout)", ":"),
                               (s21_ds, s11_ds, "design model (0.06 pF / 0.2 nH)", "--"),
                               (s21_em, s11_em, "openEMS layout + parts", "-"),
-                              (s21_rt, s11_rt, "openEMS layout, retuned values", "-")):
+                              (s21_rt, s11_rt, "openEMS layout, retuned values", "-"),
+                              (s21_r2, s11_r2, "openEMS layout, retuned (image +6 dB)", "-.")):
         ax[0].plot(f / 1e9, W.db(s21), st, lw=1.2, label=lab)
         ax[1].plot(f / 1e9, W.db(s11), st, lw=1.2, label=lab)
     for x0, x1, att in mask["stop"]:

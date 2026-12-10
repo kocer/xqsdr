@@ -269,7 +269,7 @@ if __name__ == "__main__":
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle, Circle
-    for name in ("lc_1580", "lc_1690", "lc_1580_pour", "lc_1580_small", "lc_1580_void"):
+    for name in ("lc_1580", "lc_1690", "lc_1580_small"):
         lay = build_variant(name)
         fig, ax = plt.subplots(figsize=(12, 4))
         for r in lay.rects:

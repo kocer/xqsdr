@@ -25,5 +25,9 @@
   "parallel_plate_fF": 19.6
  },
  "check 0402: box 2.2 mm": 113.7,
- "check 0402: grid 0.035 mm": 115.6
+ "check 0402: grid 0.035 mm": 115.6,
+ "0402 pad, L1 pour at 0.20 mm": 116.3,
+ "0402 pad, L1 pour at 0.30 mm": 114.6,
+ "0402 pad, L1 pour at 0.50 mm": 113.9,
+ "0402 pad, L1 pour at 0.75 mm": 113.8
 }

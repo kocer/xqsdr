@@ -4,7 +4,9 @@
 """PA low-pass filters: self and mutual inductance of the air-core strings
 (1812SMS, 2929SQ) and the effect on the filter response.
 
-Usage: python3 pa_strings.py       -> pa_strings.json, pa_*.png (this folder)
+Usage: python3 pa_strings.py            -> pa_strings.json, pa_*.png (this folder)
+       python3 pa_strings.py --filters  same, pair study taken from pa_strings.json
+       python3 pa_strings.py --refit    -> pa_refit_max.json (stronger capacitor refit)
 
 Inputs: calc/pa_lpf_real.json (ladders and strings), coils.py (geometry,
 Neumann integral, PEC image plane).
@@ -482,5 +484,29 @@ def main():
     json.dump(res, open(os.path.join(HERE, "pa_strings.json"), "w"), indent=1)
 
 
+def refit_max():
+    """Capacitor refit with the stronger goals (A2 >= target + 10 dB, RL >=
+    23 dB) for three layouts with the L2 plane -> pa_refit_max.json."""
+    G = geometry()
+    lpf = {q["name"]: q for q in json.load(open(os.path.join(HERE, "..", "pa_lpf_real.json")))}
+    out = {}
+    for name in ("12-10m", "6m"):
+        q = lpf[name]
+        lad = [tuple(a) for a in q["ladder"]]
+        band = (q["band_MHz"][0] * 1e6, q["band_MHz"][1] * 1e6)
+        for kind, kw in (("rot90", {"gap": 4e-3}), ("rot90", {"gap": 8e-3}),
+                         ("inline", {"node": 3e-3})):
+            La = arm_matrix(layout(q["strings_nH"], kind, G, **kw), PLANES["L2 0.2 mm"])
+            lad_rt, _ = retune_tanks(lad, La)
+            l2, caps = refit_caps(name, lad_rt, La, band, a2_margin=10.0, rl=23.0, nfev=800)
+            tag = f"{name} {kind} {list(kw.values())[0] * 1e3:.0f} mm"
+            out[tag] = {"caps_pF_old_new": caps, "metrics": metrics(name, l2, La, band)}
+            print(tag, out[tag], flush=True)
+    json.dump(out, open(os.path.join(HERE, "pa_refit_max.json"), "w"), indent=1, default=float)
+
+
 if __name__ == "__main__":
-    main()
+    if "--refit" in sys.argv:
+        refit_max()
+    else:
+        main()

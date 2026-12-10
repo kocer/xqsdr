@@ -19,43 +19,18 @@ source into a venv: `pip install ./CSXCAD/python ./openEMS/python` with
 code, `github.com/ediloren/FastHenry2`, built with `make fasthenry`),
 numpy/scipy.
 
-## Status (work in progress, 2026-12-10)
+## Not done / open
 
-- Section 1 (PA strings): done, numbers final (`em/pa_strings.json`,
-  `em/fasthenry_check.json`, `em/pa_refit_max.json`).
-- Section 2 (GHz LC): scripts done (`em/wb_lc_layout.py`, `em/wb_lc_ems.py`,
-  `em/wb_lc_cosim.py`, `em/pad_cap.py`). openEMS columns run into
-  /var/tmp/xqsdr-build/ems/<name>/col_<k>.npz (restartable: existing
-  columns are skipped). Queue: lc_1690, lc_1580 (base) -> lc_1580_small,
-  lc_1580_pour (after lc_1690) and lc_1580_void, lc_1690 fine-mesh columns
-  0-2 (after lc_1580). Then `python3 em/wb_lc_cosim.py lc_1580 lc_1690 ...`.
-- Quasi-static pad capacitance (`em/pad_cap.py`, solid L2 / L2 opened to
-  L3): 0402 KiCad pad 113.8 / 82.2 fF, 0402 small (0.45 x 0.50) 86.5 /
-  65.2 fF, 0603 KiCad pad 230.6 / 149.9 fF, 0603 small (0.70 x 0.80) 169.3 /
-  115.1 fF (parallel plate alone: 57 / 37 / 136 / 92 fF: fringe field is
-  half of it). The design model assumes 0.06 pF per node.
-- lc_1690 base layout done (20 columns). S-matrix must be built as
-  S = B A^-1 from all port waves (the flat internal ports show incident
-  waves when not excited; b/a of the excited port alone gave column power
-  up to 1.9). With B A^-1: passivity 1.00-1.05, reciprocity error < 0.01.
-  First result: with KiCad pads on 0.22 mm to L2 the lc_1690 pass band
-  collapses (IL 20.9 dB, RL 1.9 dB; equivalent node C about 0.6 pF
-  against 0.06 pF in the design model).
-- Base results (KiCad pads, solid L2, no L1 pour), co-simulation:
-  lc_1690 as designed IL 20.9 dB / RL 1.9 dB (pass band moved down to
-  about 1.47 GHz); retuned on the EM network IL 3.2, RL 20.8, image
-  (1360-1460) 53.8 dB, 2160-3000 MHz 28.0 dB. lc_1580 as designed IL 10.8 /
-  RL 1.7; retuned IL 3.5, RL 22.0, image (1215-1385) 50.4 dB, 2085-3000 MHz
-  24.0 dB (`em/wb_lc_*_cosim.json`).
-- Section 2.3 (base results) written. Running: lc_1580_small (smaller
-  pads), lc_1690 with a coarser mesh (0.15 mm, convergence check in
-  /var/tmp/xqsdr-build/ems_coarse). Dropped for time (machine loaded,
-  8 min per column): the L2-opening and the L1-pour FDTD variants; their
-  rules come from the quasi-static solver (`em/pad_cap.py`).
-- Circuit sensitivity (wb_filters model): lc_1690 RL falls from 15.9 dB
-  (0.06 pF per node) to 7.9 / 4.4 dB at 0.15 / 0.25 pF; lc_1580 is robust to
-  the node C but its image stop band depends on the trap via L (60.8 dB at
-  0.05 nH, 52.6 dB at 0.2 nH).
+- openEMS variants with the L2 opening and with the L1 GND pour: stopped
+  for run time (machine loaded, 8 min per port); quasi-static estimates
+  in 2.4 instead. The scripts support them (`_void`, `_pour` suffix of the
+  filter name in `wb_lc_ems.py` / `wb_lc_cosim.py`).
+- Part-tolerance Monte Carlo on the EM network (GHz filters) and on the
+  coupled PA ladders: not run.
+- The routed PCB does not exist yet: all numbers are for the modelled
+  placements. Re-run the scripts on the real placement.
+- EM working data (port columns, not in the repository):
+  /var/tmp/xqsdr-build/ems/<filter>/col_<k>.npz.
 
 ## 1. PA low-pass filters: air-core strings (1812SMS, 2929SQ)
 
@@ -308,7 +283,10 @@ no 2.3-2.48 GHz LC ladder to model. Modelled instead: `lc_1580`
   at 0.03-0.3 GHz; |S - S^T| < 0.01 above 1 GHz (0.045 at the low end).
   So the EM result is good to a few 0.1 dB in and near the pass band and
   to a few dB at -60 dB; stop-band values below -55 dB from the EM
-  network are approximate. MESH_CHECK
+  network are approximate.
+  Mesh check (`em/wb_mesh_check.py`, lc_1690 with 0.15 mm instead of
+  0.10 mm near the copper): IL within 0.2 dB, RL within 1.1 dB, image
+  rejection within 0.8 dB, upper stop band within 0.2 dB.
 - Quasi-static check (`em/pad_cap.py`, 3D finite differences, grid
   0.025 mm; box and grid checks within 1.6 %): capacitance of one pad to
   GND, solid L2 at 0.2234 mm / L2 opened (L3 GND at 0.54 mm):
@@ -331,42 +309,125 @@ no 2.3-2.48 GHz LC ladder to model. Modelled instead: `lc_1580`
 
 `em/wb_lc_1580_cosim.png`, `em/wb_lc_1690_cosim.png`,
 `em/wb_lc_*_cosim.json`. Attenuation relative to the pass-band maximum
-(as in `wb_filters.py`); "floor" = 0.3 GHz to the image band (added for
-the retune: without it the retune opened a -38 dB response at 0.84 GHz).
+(as in `wb_filters.py`). "Floor" = 0.3 GHz to the image band, 50 dB: added
+to the retune mask, because without it the retune opened a -38 dB
+response at 0.84 GHz (LTE 800 / GSM 850). Retune A: mask of
+`wb_filters.py` + floor. Retune B: the same with the image goal +6 dB
+(trades some pass-band match for image rejection, the balance of the
+original design).
 
-| lc_1580 (1525-1635 MHz) | IL dB | RL dB | image 1215-1385 (goal 60) | 100-200 MHz (65) | 2085-3000 (30) | floor 0.3-1.215 GHz |
+| lc_1580 (1525-1635 MHz), KiCad pads | IL dB | RL dB | image 1215-1385 (goal 60) | 100-200 MHz (65) | 2085-3000 (30) | floor 0.3-1.215 GHz (50) |
 |---|---|---|---|---|---|---|
-| parts only | 4.54 | 9.9 | 64.1 | 62.2 | 19.0 | 53.2 |
+| parts only | 4.54 | 9.8 | 64.1 | 62.2 | 19.0 | 53.2 |
 | design model (0.06 pF, 0.2 nH) | 3.16 | 14.0 | 54.8 | 62.7 | 23.3 | 53.6 |
-| openEMS layout, values as designed | 10.84 | 1.7 | 0.3 | 61.8 | 32.5 | 55.1 |
-| openEMS layout, retuned values | 3.33 | 21.6 | 48.9 | 65.6 | 22.7 | 41.5 |
+| openEMS, values as designed | 10.84 | 1.7 | 0.3 | 61.8 | 32.5 | 55.1 |
+| openEMS, retune A (mask) | 3.33 | 21.6 | 48.9 | 65.6 | 22.7 | 41.5 |
+| openEMS, retune B (image +6 dB) | 3.70 | 16.5 | 52.9 | 66.2 | 23.3 | 46.3 |
 
-| lc_1690 (1670-1710 MHz) | IL dB | RL dB | image 1360-1460 (goal 60) | 100-200 MHz (65) | 2160-3000 (30) | floor 0.3-1.36 GHz |
+| lc_1690 (1670-1710 MHz), KiCad pads | IL dB | RL dB | image 1360-1460 (goal 60) | 100-200 MHz (65) | 2160-3000 (30) | floor 0.3-1.36 GHz (50) |
 |---|---|---|---|---|---|---|
 | parts only | 4.94 | 17.3 | 60.7 | 66.2 | 24.0 | 62.9 |
 | design model (0.06 pF, 0.2 nH) | 3.57 | 16.2 | 60.9 | 66.6 | 30.5 | 63.4 |
-| openEMS layout, values as designed | 20.88 | 1.9 | -12.6 | 52.7 | 27.3 | 17.9 |
-| openEMS layout, retuned values | 3.03 | 19.5 | 60.5 | 63.7 | 26.5 | 54.6 |
+| openEMS, values as designed | 20.88 | 1.9 | -12.6 | 52.7 | 27.3 | 17.9 |
+| openEMS, retune A (mask) | 3.03 | 19.5 | 60.5 | 63.7 | 26.5 | 54.6 |
+| openEMS, retune B (image +6 dB) | 3.46 | 24.2 | 68.3 | 66.8 | 30.7 | 55.8 |
 
 - With the values of `wb_filters.json` and this layout both filters fail:
-  the pass band moves down by about 220 MHz (lc_1690: to about 1.47
-  GHz; lc_1580: to about 1.33-1.5 GHz) and the image band falls into it.
+  the pass band moves down by about 220 MHz (lc_1690 to about 1.47 GHz,
+  lc_1580 to about 1.33-1.5 GHz) and the image band falls into it.
   Cause: the node capacitance (0.4-0.5 pF per node against 1.0-1.4 pF
-  coupling capacitors) and the trap branch inductance (pads, stubs, two
-  vias: the traps move down).
+  coupling capacitors) and the inductance of the trap branches (pads,
+  stubs, two vias: the traps move down).
 - The pad C / via L model of `wb_filters.py` does not describe the
   layout: a least-squares fit of its two parameters to the EM result
-  leaves 10.7-10.9 dB rms error (fit: 0.16-0.64 pF, 0.57-0.84 nH). Use the
-  EM network (`wb_lc_cosim.py`) for the final values, not a corrected
-  PAD_C / VIA_L.
+  leaves 10.7-10.9 dB rms error (0.16-0.64 pF, 0.57-0.84 nH). A corrected
+  PAD_C / VIA_L is not enough; the final values must come from the EM
+  network of the final layout (`em/wb_lc_cosim.py`).
 - Retune on the EM network (all values, stocked GJM1555 / LQW18AN_80):
-  lc_1690 reaches the design again (image 60.5 dB, RL 19.5 dB) except the
-  upper stop band (26.5 against 30.5 dB). lc_1580 stays 6 dB below the
-  design image rejection (48.9 dB against 54.8 dB; DECISIONS 14 goal 50
-  dB) and its floor is 41.5 dB. Retuned values (pF / nH, old -> new):
-  lc_1580: arm 0 C 2.2 -> 1.9, arm 1 C 3.3 -> 2.6, arm 2 C 1.4 -> 1, arm 3 C 2.6 -> 2.1, arm 4 C 2.6 -> 1.9, arm 5 L 8.4 -> 11, arm 5 C 6.2 -> 6, arm 6 C 3.7 -> 2.8, arm 7 C 1.4 -> 1, arm 8 C 1.2 -> 1, arm 9 C 3.3 -> 2.5, arm 10 C 2.7 -> 2.1, arm 11 C 3 -> 2.2, arm 13 C 2 -> 1.6, arm 15 C 1.9 -> 1.6.
-  lc_1690: arm 1 C 3 -> 2.8, arm 2 C 1 -> 0.7, arm 3 C 3.3 -> 2.7, arm 4 C 1.7 -> 1.6, arm 5 C 2.4 -> 1.7, arm 7 L 5.6 -> 4.7, arm 7 C 4.3 -> 3.4, arm 8 C 1 -> 1.2, arm 9 C 1.4 -> 0.7, arm 10 L 10 -> 8.4, arm 11 C 3.3 -> 2.5, arm 12 L 4.7 -> 4.3, arm 13 C 3.4 -> 2.4.
+  lc_1690 retune B is better than the original design model in every
+  band (image 68.3 dB, RL 24.2 dB, IL 3.46 dB). lc_1580 with KiCad pads:
+  retune B gives image 52.9 dB (DECISIONS 14 goal 50 dB met, mask 60 dB
+  not met, design model 54.8 dB) at RL 16.5 dB, and the floor stays at
+  46.3 dB.
 
-VARIANTS
+### 2.4 Pad size, L2 opening, L1 GND pour
 
+Reduced pads (`lc_1580_small`: 0402 0.45 x 0.50 mm, 0603 0.70 x 0.80 mm,
+same pad gaps, 0.30 mm node bridges; full openEMS run):
 
+| lc_1580, reduced pads (2.4) | IL dB | RL dB | image (60) | 100-200 MHz (65) | 2085-3000 (30) | floor (50) |
+|---|---|---|---|---|---|---|
+| openEMS, values as designed | 8.06 | 2.6 | 1.4 | 62.2 | 29.7 | 56.0 |
+| openEMS, retune A (mask) | 3.09 | 21.0 | 46.4 | 65.6 | 23.7 | 45.8 |
+| openEMS, retune B (image +6 dB) | 3.50 | 18.3 | 56.3 | 62.3 | 25.9 | 56.8 |
+
+- Reduced pads: the response as designed is less far off (IL 8.1 against
+  10.8 dB), and retune B reaches image 56.3 dB, floor 56.8 dB, upper stop
+  25.9 dB, RL 18.3 dB: better than the design model in every band
+  except 100-200 MHz (62.3 against 62.7 dB; the 65 dB goal is missed by
+  the design model too). This is the recommended layout for lc_1580.
+- L2 opening under the signal pads (L3 GND at 0.54 mm): quasi-static only
+  (the openEMS run took 8 min per port on the loaded machine and was
+  stopped). It removes 28-35 % of the pad capacitance (fringe field
+  stays), about the same as the reduced pads, but it needs a GND fill on
+  L3 under the filter and makes the trap return path longer. Not
+  recommended as a first step; reduced pads give the same gain without
+  a plane change.
+- L1 GND pour (quasi-static, 0402 pad over solid L2): 113.8 fF without
+  pour, 113.8 / 113.9 / 114.6 / 116.3 fF with the pour at 0.75 / 0.5 /
+  0.3 / 0.2 mm. With L2 at 0.22 mm the pour adds at most 2 % at the
+  RF50 clearance of 0.20 mm. The pour is not modelled in the openEMS
+  runs; its effect is below the mesh-check difference.
+
+### 2.5 Recommended values
+
+Use retune B on the EM network of the final layout. For the modelled
+layouts (ladder notation of `wb_filters.json`, values in nH / pF):
+
+- lc_1580 as designed: sC 2.2p, pLsC 5.6n/3.3p, sC 1.4p, pLsC 5.6n/2.6p, sC 2.6p, pLsC 8.4n/6.2p, sC 3.7p, pLsC 8.4n/1.4p, sC 1.2p, pLsC 5.6n/3.3p, sC 2.7p, pC 3p, sL 8.4n, pC 2p, sL 8.4n, pC 1.9p
+- lc_1580, reduced pads, retune B: sC 1.8p, pLsC 5.6n/2.4p, sC 1.4p, pLsC 5.6n/1.7p, sC 2.7p, pLsC 5.6n/6.8p, sC 3.5p, pLsC 8.4n/1.1p, sC 1p, pLsC 5.6n/3.1p, sC 2.1p, pC 2.4p, sL 8.4n, pC 1.8p, sL 8.4n, pC 1.5p
+- lc_1580, KiCad pads, retune B: sC 1.8p, pLsC 5.6n/2.5p, sC 1p, pLsC 5.6n/2p, sC 2p, pLsC 10n/6p, sC 2.7p, pLsC 8.4n/1p, sC 0.9p, pLsC 5.6n/2.6p, sC 2p, pC 2.4p, sL 8.4n, pC 1.6p, sL 8.4n, pC 1.5p
+- lc_1690 as designed: sC 1.4p, pLsC 5.6n/3p, sC 1p, pLsC 4.3n/3.3p, sC 1.7p, pLsC 4.3n/2.4p, sC 1.2p, pLsC 5.6n/4.3p, sC 1p, pC 1.4p, sL 10n, pC 3.3p, sL 4.7n, pC 3.4p
+- lc_1690, KiCad pads, retune B: sC 1.7p, pLsC 5.6n/2.7p, sC 0.8p, pLsC 4.3n/2.5p, sC 1.6p, pLsC 4.3n/1.7p, sC 0.8p, pLsC 5.6n/3.3p, sC 0.7p, pC 1p, sL 8.4n, pC 2.6p, sL 4.3n, pC 2.4p
+
+Most coupling capacitors go down by 0.2-0.5 pF (the pads add the
+difference to ground), some trap parts move by one or two E-steps. At
+0.7-1.0 pF the GJM W tolerance (+-0.05 pF) is 5-7 %: run the part
+Monte Carlo of `wb_filters.py` again on the EM network before the order
+(not done here). The values are valid only for the modelled placement:
+when the routed layout differs, run `wb_lc_ems.py` on it (about 25 min
+per filter on an idle machine) and `wb_lc_cosim.py`.
+
+### 2.6 Layout rules, GHz LC filters
+
+1. Do not use the KiCad default pads: 0402 pads 0.45 x 0.50 mm, 0603
+   pads 0.70 x 0.80 mm (gap unchanged), node bridges <= 0.30 mm wide and
+   as short as the parts allow. Each 0402 pad is about 0.09-0.11 pF and
+   each 0603 pad 0.17-0.23 pF to L2: at 1.5-1.7 GHz a node of 0.4 pF moves
+   these filters by 200 MHz.
+2. Keep the order and the orientation of the modelled layout (series
+   chain on one line, shunt branches alternately up and down); compute
+   the final values on the EM model of the routed copper.
+3. Trap branches: inductor, capacitor and GND vias in one straight line,
+   0.25 mm or less between pads, two 0.3 mm vias at the capacitor GND
+   end, within 0.3 mm of the pad (modelled). Via-in-pad (POFV) on the
+   GND pad shortens the trap loop further (not modelled; it moves the
+   traps up, so recompute).
+4. L1 GND pour at the RF50 clearance (0.20 mm) is acceptable (+2 % pad
+   capacitance); 0.3 mm makes it negligible. Keep stitching vias at the
+   pour edge (not modelled in the FDTD).
+5. Neighbour 0603 inductors: no special rule. ESTIMATE (one Neumann
+   calculation with a 5-turn, 0.5 mm model winding and the L2 image, not
+   a script in `em/`): |k| <= 0.004 at 1.5 mm or more, any orientation.
+6. Solid L2 under the filter (no opening unless the pad reduction is
+   not enough).
+
+### 2.6.1 Note on the 2.3-2.48 GHz SAW arms
+
+The SAW matching parts (RSFP2312E 4.3 nH, KH-SAWF244A 9.1 nH shunt,
+0402) see the same pad capacitance: a 0.2-0.3 pF node at 2.35-2.45 GHz is
+a susceptance of 3-4.6 mS against 15.7 mS of the 4.3 nH inductor (an
+effective 25-30 % change of the shunt L). The vendor values include the
+pads of the vendor test board, which are not known here. Use the reduced
+0402 pads, put the shunt L next to the SAW pad, and keep a DNP 0402
+position in parallel for the measured correction.
