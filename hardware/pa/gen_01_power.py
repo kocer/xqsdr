@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 kocer
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+"""Sheet 01: PA power. DC input, protection, drain supply switch, logic rails.
+
+  XT60 - fuse 7 A - reverse P-FET - SMBJ16A - PA_VIN (11-15 V, 13.6 V nominal)
+    PA_VIN - drain switch AO4407A (gate from PA_TX_EN, the hardware gate) - PA_VDRAIN
+    PA_VIN - LM317M 8.25 V - PA_V8 (servo op-amps, KILL pull-up)
+                PA_V8 - AO3401A (PA_TX_EN) - PA_V8_DRV (driver PHA-13HLN+)
+    PA_VIN - LM317M 5.0 V - PA_5V (relays, INA240, comparators, coupler amps)
+                PA_5V - TPS7A2033 - PA_3V3 (MCU, logic, RS-485, I2C)
+
+Current budget (PA_VIN): drain 2 x 1.65 A = 3.3 A (bias on), PHA-13HLN+
+0.234 A typ / 0.251 A max (data sheet p.2), relays 4 x 28.1 mA (G6S),
+fan up to 0.3 A, logic about 0.1 A: about 4.0 A in transmit, 0.25 A in
+receive (driver and drain off).
+
+Fuse: F1206FA7000V024TM, 7 A fast, 24 V: 4.0 A is 57 % of the rating
+(fast fuses: 75 % maximum continuous). The drain switch has a slow turn-on
+(below), so the inrush does not blow it.
+
+Reverse protection (same circuit as the main board sheet 01): P-FET drain
+at the input, source on PA_VIN; BZT52C12 keeps VGS at -12 V or less
+(AO4407A VGS max +-25 V, data sheet p.1). AO4407A RDS(on) 13 mohm at
+VGS -10 V: 0.2 W at 4 A.
+
+TVS SMBJ16A: VRWM 16 V (above the 15 V maximum supply), VC 26 V at 23 A.
+All parts on PA_VIN are rated 30 V or more (AO4407A -30 V, LM317M 40 V
+input-output, SMBJ28A at the drain, 50 V capacitors).
+
+Drain switch soft start: gate divider 10 k / 10 k (VGS = -VIN/2 = -6.8 V
+at 13.6 V; AO4407A RDS(on) 17 mohm max at -6 V) and 10 nF gate-drain
+(Miller) capacitor: dV/dt = (VIN/2 - 3 V) / 5 kohm / 10 nF, about
+75 V/ms: the 22 uF on PA_VDRAIN takes 1.7 A of inrush (bench_pa_power).
+PA_TX_EN low: the gate goes to the source through 10 kohm, the switch
+opens in about 1 ms. The bias is already off at this time (the KILL
+switches act in microseconds, sheet 04).
+
+Drain power-good for the bias sequence (comparator on sheet 04):
+PA_VD_SNS = PA_VDRAIN x 12/112, filtered 10.7 kohm x 470 nF = 5 ms;
+PA_VIN_REF = PA_VIN x 10/110. PG when PA_VDRAIN > 0.85 x PA_VIN and
+at least 5 ms after the switch closes: the T/R relay (G6S operate time
+4 ms max) is closed before the bias can start.
+
+LM317M: VOUT = 1.25 V x (1 + R2/R1) + 50 uA x R2 (ST LM317M data sheet):
+  PA_V8: R1 220, R2 1 k + 220 -> 8.18 + 0.06 = 8.24 V. The PHA-13HLN+ gets
+    8.24 V - 0.234 A x 0.97 ohm (LQH32DN150K53L DCR) = 8.0 V, the data
+    sheet operating voltage.
+  PA_5V: R1 220, R2 470 + 200 -> 5.06 + 0.03 = 5.09 V (TPS7A20, INA240,
+    ADA4891 maximum 5.5-6 V; G6S coil 102 %).
+  R1 = 220 ohm gives 5.7 mA minimum load (LM317M needs 3.5 mA). The
+  resistors are JLC basic parts (two in series instead of one E96 value).
+Dissipation: PA_V8 (13.6 - 8.25) x 0.25 A = 1.3 W in transmit;
+PA_5V (13.6 - 5) x 0.19 A = 1.6 W worst case. TO-252 on a copper area
+with vias to the bottom copper (heat sink side): LAYOUT NOTE, about
+15 C/W, so +25 C.
+
+TPS7A2033 (from PA_5V): 300 mA rating, load about 60 mA (MCU 5 mA,
+THVD1450 driver 35 mA into 60 ohm, logic, I2C parts).
+
+Sources: AO4407A (AOS), AO3401A (AOS), LM317M (ST), TPS7A20 SBVS338H,
+SMBJ16A/28A (Littelfuse SMBJ series), F1206FA (AEM), XT60PW-M (Amass).
+"""
+from board import sheet, write
+import pa_common as P
+
+s, b = sheet("01_power")
+
+# ====================================================================== DC input
+# XT60PW-M: same pad numbering as the XT30PW-M footprint on the main board
+# (pad 2 "+", pad 1 "-"). CHECK the polarity marks on the JLC 3D preview.
+b.ic("Connector_Generic:Conn_01x02", "XT60PW-M", {"1": "GND", "2": "PA_VIN_RAW"},
+     prefix="J", fp="Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal",
+     fields=P.fields("XT60PW-M", {"Sim.Device": "R", "Sim.Params": "r=10meg"}))
+b.two("F", "7A", "PA_VIN_RAW", "PA_VIN_F", lib_id="Device:Fuse",
+      fp="Fuse:Fuse_1206_3216Metric",
+      fields=P.fields("F1206FA7000V024TM", {"Sim.Device": "R", "Sim.Params": "r=0.01"}))
+b.ic("xqsdr:AO4407A", "AO4407A",
+     {"5": "PA_VIN_F", "6": "PA_VIN_F", "7": "PA_VIN_F", "8": "PA_VIN_F",
+      "4": "PA_REV_G", "1": "PA_VIN", "2": "PA_VIN", "3": "PA_VIN"},
+     prefix="Q", fields=P.fields("AO4407A", P.sim("AO4407A", "5=D 4=G 1=S")))
+P.r(b, "47k", "PA_REV_G", "GND")
+b.two("D", "BZT52C12", "PA_VIN", "PA_REV_G", lib_id="Device:D_Zener",
+      fp="Diode_SMD:D_SOD-123",
+      fields=P.fields("BZT52C12", P.sim("BZT52C12", "1=K 2=A", lib=P.POWER)))
+b.two("D", "SMBJ16A", "PA_VIN", "GND", lib_id="Device:D_Zener", fp="Diode_SMD:D_SMB",
+      fields=P.fields("SMBJ16A", P.sim("SMBJ16A", "1=K 2=A")))
+P.gnd_flag(b)
+P.c(b, "220uF/35V", "PA_VIN")
+P.dec(b, "PA_VIN", ["10uF/50V", "10uF/50V", "100nF"])
+P.pwr_flag(b, "PA_VIN")
+P.tp(b, "PA_VIN")
+
+# Input voltage for the MCU ADC: 100k/12k -> 1.46 V at 13.6 V, 2.79 V at 26 V.
+P.r(b, "100k", "PA_VIN", "PA_VIN_MON")
+P.r(b, "12k", "PA_VIN_MON", "GND")
+P.c(b, "100nF", "PA_VIN_MON")
+
+# ====================================================================== drain switch
+b.ic("xqsdr:AO4407A", "AO4407A",
+     {"5": "PA_VDRAIN", "6": "PA_VDRAIN", "7": "PA_VDRAIN", "8": "PA_VDRAIN",
+      "4": "PA_DSW_G", "1": "PA_VIN", "2": "PA_VIN", "3": "PA_VIN"},
+     prefix="Q", fields=P.fields("AO4407A", P.sim("AO4407A", "5=D 4=G 1=S")))
+P.r(b, "10k", "PA_DSW_G", "PA_VIN")
+P.r(b, "10k", "PA_DSW_G", "PA_DSW_PD")
+P.c(b, "10nF", "PA_DSW_G", "PA_VDRAIN")          # Miller capacitor: soft start
+P.n7002(b, "PA_TX_EN", "GND", "PA_DSW_PD")
+P.dec(b, "PA_VDRAIN", ["10uF/50V", "10uF/50V", "100nF"])
+P.pwr_flag(b, "PA_VDRAIN")
+P.tp(b, "PA_VDRAIN")
+# Drain power-good inputs (comparator on sheet 04)
+P.r(b, "100k", "PA_VDRAIN", "PA_VD_SNS")
+P.r(b, "12k", "PA_VD_SNS", "GND")
+P.c(b, "470nF", "PA_VD_SNS")
+P.r(b, "100k", "PA_VIN", "PA_VIN_REF")
+P.r(b, "10k", "PA_VIN_REF", "GND")
+P.c(b, "100nF", "PA_VIN_REF")
+
+# ====================================================================== regulators
+def lm317(out, adj, r2a, r2b):
+    b.ic("Regulator_Linear:LM317_TO-252", "LM317MDT-TR",
+         {"3": "PA_VIN", "2": out, "1": adj}, fp="Package_TO_SOT_SMD:TO-252-2",
+         fields=P.fields("LM317MDT-TR", P.sim("LM317", "3=IN 1=ADJ 2=OUT")))
+    P.r(b, "220", out, adj)
+    P.r(b, r2a, adj, adj + "2")
+    P.r(b, r2b, adj + "2", "GND")
+    P.c(b, "100nF", "PA_VIN")
+    P.dec(b, out, ["10uF/25V", "100nF"])
+    P.tp(b, out)
+
+
+lm317("PA_V8", "PA_V8_ADJ", "1k", "220")
+lm317("PA_5V", "PA_5V_ADJ", "470", "200")
+
+b.ic("Regulator_Linear:TPS7A20xxxDBV", "TPS7A2033PDBVR",
+     {"1": "PA_5V", "3": "PA_5V", "5": "PA_3V3", "2": "GND", "4": "NC"},
+     fp="Package_TO_SOT_SMD:SOT-23-5",
+     fields=P.fields("TPS7A2033PDBVR", P.sim("TPS7A20", "1=IN 3=EN 5=OUT 2=GND", "VOUT=3.3",
+                                             lib=P.POWER)))
+P.dec(b, "PA_5V", ["1uF"])
+P.dec(b, "PA_3V3", ["1uF", "100nF"])
+P.tp(b, "PA_3V3")
+
+# Driver supply switch (receive: driver off, saves 3.3 W).
+b.ic("Transistor_FET:AO3401A", "AO3401A",
+     {"1": "PA_V8SW_G", "2": "PA_V8", "3": "PA_V8_DRV"}, prefix="Q",
+     fp="Package_TO_SOT_SMD:SOT-23",
+     fields=P.fields("AO3401A", P.sim("AO3401A", "1=G 2=S 3=D")))
+P.r(b, "10k", "PA_V8SW_G", "PA_V8")
+P.r(b, "10k", "PA_V8SW_G", "PA_V8SW_PD")
+P.n7002(b, "PA_TX_EN", "GND", "PA_V8SW_PD")
+P.pwr_flag(b, "PA_V8_DRV")
+
+P.check_missing()
+write(s)
+print("01_power:", len(b.parts), "parts")

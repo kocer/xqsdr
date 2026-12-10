@@ -1,0 +1,560 @@
+{
+ "0402CG102J500NT": {
+  "lcsc": "C53547",
+  "name": "1nF ±5% 50V",
+  "stock": 353366,
+  "type": "expand"
+ },
+ "0402CG8R2C500NT": {
+  "lcsc": "C1579",
+  "name": "±0.25pF 8.2pF 50V",
+  "stock": 189596,
+  "type": "expand"
+ },
+ "0402WGF0000TCE": {
+  "lcsc": "C17168",
+  "name": "厚膜电阻 0Ω ±1% 62.5mW",
+  "stock": 9233941,
+  "type": "base"
+ },
+ "0402WGF1000TCE": {
+  "lcsc": "C25076",
+  "name": "厚膜电阻 100Ω ±1% 62.5mW",
+  "stock": 7519590,
+  "type": "base"
+ },
+ "0402WGF1001TCE": {
+  "lcsc": "C11702",
+  "name": "厚膜电阻 1kΩ ±1% 62.5mW",
+  "stock": 24516353,
+  "type": "base"
+ },
+ "0402WGF1002TCE": {
+  "lcsc": "C25744",
+  "name": "厚膜电阻 10kΩ ±1% 62.5mW",
+  "stock": 30869578,
+  "type": "base"
+ },
+ "0402WGF1003TCE": {
+  "lcsc": "C25741",
+  "name": "厚膜电阻 100kΩ ±1% 62.5mW",
+  "stock": 14788693,
+  "type": "base"
+ },
+ "0402WGF1004TCE": {
+  "lcsc": "C26083",
+  "name": "厚膜电阻 1MΩ ±1% 62.5mW",
+  "stock": 3410938,
+  "type": "base"
+ },
+ "0402WGF1072TCE": {
+  "lcsc": "C270654",
+  "name": "厚膜电阻 10.7kΩ ±1% 62.5mW",
+  "stock": 172623,
+  "type": "expand"
+ },
+ "0402WGF1200TCE": {
+  "lcsc": "C25079",
+  "name": "厚膜电阻 120Ω ±1% 62.5mW",
+  "stock": 2842987,
+  "type": "base"
+ },
+ "0402WGF1202TCE": {
+  "lcsc": "C25752",
+  "name": "厚膜电阻 12kΩ ±1% 62.5mW",
+  "stock": 609432,
+  "type": "base"
+ },
+ "0402WGF1331TCE": {
+  "lcsc": "C423242",
+  "name": "厚膜电阻 1.33kΩ ±1% 62.5mW",
+  "stock": 8777,
+  "type": "expand"
+ },
+ "0402WGF1501TCE": {
+  "lcsc": "C25867",
+  "name": "厚膜电阻 1.5kΩ ±1% 62.5mW",
+  "stock": 1191134,
+  "type": "base"
+ },
+ "0402WGF1502TCE": {
+  "lcsc": "C25756",
+  "name": "厚膜电阻 15kΩ ±1% 62.5mW",
+  "stock": 1528894,
+  "type": "base"
+ },
+ "0402WGF1542TCE": {
+  "lcsc": "C62740",
+  "name": "厚膜电阻 15.4kΩ ±1% 62.5mW",
+  "stock": 241847,
+  "type": "expand"
+ },
+ "0402WGF1690TCE": {
+  "lcsc": "C36954",
+  "name": "厚膜电阻 169Ω ±1% 62.5mW",
+  "stock": 10,
+  "type": "expand"
+ },
+ "0402WGF174JTCE": {
+  "lcsc": "C270636",
+  "name": "厚膜电阻 17.4Ω ±1% 62.5mW",
+  "stock": 9246,
+  "type": "expand"
+ },
+ "0402WGF2000TCE": {
+  "lcsc": "C25087",
+  "name": "厚膜电阻 200Ω ±1% 62.5mW",
+  "stock": 1727164,
+  "type": "base"
+ },
+ "0402WGF2200TCE": {
+  "lcsc": "C25091",
+  "name": "厚膜电阻 220Ω ±1% 62.5mW",
+  "stock": 1697427,
+  "type": "base"
+ },
+ "0402WGF2202TCE": {
+  "lcsc": "C25768",
+  "name": "厚膜电阻 22kΩ ±1% 62.5mW",
+  "stock": 2075164,
+  "type": "base"
+ },
+ "0402WGF220JTCE": {
+  "lcsc": "C25092",
+  "name": "厚膜电阻 22Ω ±1% 62.5mW",
+  "stock": 8516002,
+  "type": "base"
+ },
+ "0402WGF220KTCE": {
+  "lcsc": "C25101",
+  "name": "厚膜电阻 2.2Ω ±1% 62.5mW",
+  "stock": 3742293,
+  "type": "expand"
+ },
+ "0402WGF2322TCE": {
+  "lcsc": "C25873",
+  "name": "厚膜电阻 23.2kΩ ±1% 62.5mW",
+  "stock": 71706,
+  "type": "expand"
+ },
+ "0402WGF2400TCE": {
+  "lcsc": "C25094",
+  "name": "厚膜电阻 240Ω ±1% 62.5mW",
+  "stock": 330933,
+  "type": "expand"
+ },
+ "0402WGF249JTCE": {
+  "lcsc": "C5099",
+  "name": "厚膜电阻 24.9Ω ±1% 62.5mW",
+  "stock": 161111,
+  "type": "expand"
+ },
+ "0402WGF2940TCE": {
+  "lcsc": "C270618",
+  "name": "厚膜电阻 294Ω ±1% 62.5mW",
+  "stock": 3946,
+  "type": "expand"
+ },
+ "0402WGF3012TCE": {
+  "lcsc": "C29402",
+  "name": "厚膜电阻 30.1kΩ ±1% 62.5mW",
+  "stock": 177350,
+  "type": "expand"
+ },
+ "0402WGF3300TCE": {
+  "lcsc": "C25104",
+  "name": "厚膜电阻 330Ω ±1% 62.5mW",
+  "stock": 2464346,
+  "type": "base"
+ },
+ "0402WGF3302TCE": {
+  "lcsc": "C25779",
+  "name": "厚膜电阻 33kΩ ±1% 62.5mW",
+  "stock": 1754794,
+  "type": "base"
+ },
+ "0402WGF330JTCE": {
+  "lcsc": "C25105",
+  "name": "厚膜电阻 33Ω ±1% 62.5mW",
+  "stock": 4150995,
+  "type": "base"
+ },
+ "0402WGF4700TCE": {
+  "lcsc": "C25117",
+  "name": "厚膜电阻 470Ω ±1% 62.5mW",
+  "stock": 2314785,
+  "type": "base"
+ },
+ "0402WGF4701TCE": {
+  "lcsc": "C25900",
+  "name": "厚膜电阻 4.7kΩ ±1% 62.5mW",
+  "stock": 12530272,
+  "type": "base"
+ },
+ "0402WGF4702TCE": {
+  "lcsc": "C25792",
+  "name": "厚膜电阻 47kΩ ±1% 62.5mW",
+  "stock": 4413425,
+  "type": "base"
+ },
+ "0402WGF4703TCE": {
+  "lcsc": "C25790",
+  "name": "厚膜电阻 470kΩ ±1% 62.5mW",
+  "stock": 1015964,
+  "type": "expand"
+ },
+ "0402WGF470JTCE": {
+  "lcsc": "C25118",
+  "name": "厚膜电阻 47Ω ±1% 62.5mW",
+  "stock": 962089,
+  "type": "expand"
+ },
+ "0402WGF470LTCE": {
+  "lcsc": "C423162",
+  "name": "厚膜电阻 470mΩ ±1% 62.5mW",
+  "stock": 10416,
+  "type": "expand"
+ },
+ "0402WGF4990TCE": {
+  "lcsc": "C4125",
+  "name": "厚膜电阻 499Ω ±1% 62.5mW",
+  "stock": 513093,
+  "type": "expand"
+ },
+ "0402WGF4991TCE": {
+  "lcsc": "C25903",
+  "name": "厚膜电阻 4.99kΩ ±1% 62.5mW",
+  "stock": 512454,
+  "type": "expand"
+ },
+ "0402WGF5100TCE": {
+  "lcsc": "C25123",
+  "name": "厚膜电阻 510Ω ±1% 62.5mW",
+  "stock": 2334598,
+  "type": "base"
+ },
+ "0402WGF5101TCE": {
+  "lcsc": "C25905",
+  "name": "厚膜电阻 5.1kΩ ±1% 62.5mW",
+  "stock": 5727309,
+  "type": "base"
+ },
+ "0402WGF7150TCE": {
+  "lcsc": "C113474",
+  "name": "厚膜电阻 715Ω ±1% 62.5mW",
+  "stock": 6435,
+  "type": "expand"
+ },
+ "0402WGF715JTCE": {
+  "lcsc": "C270584",
+  "name": "厚膜电阻 71.5Ω ±1% 62.5mW",
+  "stock": 2880,
+  "type": "expand"
+ },
+ "0805W8F160KT5E": {
+  "lcsc": "C25272",
+  "name": "厚膜电阻 1.6Ω ±1% 125mW",
+  "stock": 8809,
+  "type": "expand"
+ },
+ "1206W4F0000T5E": {
+  "lcsc": "C17888",
+  "name": "厚膜电阻 0Ω ±1% 250mW",
+  "stock": 1958656,
+  "type": "base"
+ },
+ "1206W4F5600T5E": {
+  "lcsc": "C17994",
+  "name": "厚膜电阻 560Ω ±1% 250mW",
+  "stock": 69870,
+  "type": "expand"
+ },
+ "2N7002": {
+  "lcsc": "C8545",
+  "name": "2N7002",
+  "stock": 5041572,
+  "type": "base"
+ },
+ "74HC21D,653": {
+  "lcsc": "C5617",
+  "name": "双路四输入与门",
+  "stock": 22938,
+  "type": "expand"
+ },
+ "74HC238D,653": {
+  "lcsc": "C5620",
+  "name": "3线-8线译码器/多路分配器",
+  "stock": 22106,
+  "type": "expand"
+ },
+ "ADA4891-2ARMZ-R7": {
+  "lcsc": "C143927",
+  "name": "低成本CMOS高速轨到轨放大器",
+  "stock": 1891,
+  "type": "expand"
+ },
+ "ADT4-6T+": {
+  "lcsc": "C3304892",
+  "name": "射频变压器，50Ω，0.06至300 MHz",
+  "stock": 12,
+  "type": "expand"
+ },
+ "AO3400A": {
+  "lcsc": "C20917",
+  "name": "AO3400A",
+  "stock": 843036,
+  "type": "base"
+ },
+ "AO3401A": {
+  "lcsc": "C15127",
+  "name": "AO3401A",
+  "stock": 768226,
+  "type": "base"
+ },
+ "AO4407A": {
+  "lcsc": "C2841482",
+  "name": "AO4407A",
+  "stock": 67035,
+  "type": "expand"
+ },
+ "B2B-XH-A(LF)(SN)": {
+  "lcsc": "C158012",
+  "name": "1x2P 间距:2.5mm 直插 系列:XH 【插件】",
+  "stock": 351399,
+  "type": "expand"
+ },
+ "BAT54S,215": {
+  "lcsc": "C47546",
+  "name": "BAT54S,215",
+  "stock": 498326,
+  "type": "expand"
+ },
+ "BZT52C12": {
+  "lcsc": "C43491",
+  "name": "BZT52C12",
+  "stock": 181201,
+  "type": "expand"
+ },
+ "C1206N104J101T": {
+  "lcsc": "C2940749",
+  "name": "100nF ±5% 100V",
+  "stock": 1950,
+  "type": "expand"
+ },
+ "CL05B102KB5NNNC": {
+  "lcsc": "C14442",
+  "name": "1nF ±10% 50V",
+  "stock": 1100039,
+  "type": "expand"
+ },
+ "CL05B103KB5NNNC": {
+  "lcsc": "C15195",
+  "name": "10nF ±10% 50V",
+  "stock": 5230152,
+  "type": "base"
+ },
+ "CL05B104KB54PNC": {
+  "lcsc": "C307331",
+  "name": "100nF ±10% 50V",
+  "stock": 22717490,
+  "type": "base"
+ },
+ "CL10B474KA8NNNC": {
+  "lcsc": "C1623",
+  "name": "470nF ±10% 25V",
+  "stock": 1256801,
+  "type": "base"
+ },
+ "CL21A106KAYNNNE": {
+  "lcsc": "C15850",
+  "name": "10uF ±10% 25V",
+  "stock": 8954002,
+  "type": "base"
+ },
+ "CL21B105KBFNNNE": {
+  "lcsc": "C28323",
+  "name": "1uF ±10% 50V",
+  "stock": 3622002,
+  "type": "base"
+ },
+ "CL31A106KBHNNNE": {
+  "lcsc": "C13585",
+  "name": "10uF ±10% 50V",
+  "stock": 3484545,
+  "type": "base"
+ },
+ "ES1D": {
+  "lcsc": "C116492",
+  "name": "ES1D",
+  "stock": 199718,
+  "type": "expand"
+ },
+ "F1206FA7000V024TM": {
+  "lcsc": "C125912",
+  "name": "贴片式陶瓷保险丝",
+  "stock": 5934,
+  "type": "expand"
+ },
+ "G6S-2F DC5": {
+  "lcsc": "C16707",
+  "name": "G6S-2F-DC5V",
+  "stock": 1242,
+  "type": "expand"
+ },
+ "INA240A1DR": {
+  "lcsc": "C2060769",
+  "name": "电流检测放大器",
+  "stock": 14314,
+  "type": "expand"
+ },
+ "LM317MDT-TR": {
+  "lcsc": "C68136",
+  "name": "1.2V~37V 500mA 40V",
+  "stock": 58423,
+  "type": "expand"
+ },
+ "LM339DR2G": {
+  "lcsc": "C63821",
+  "name": "单电源四通道比较器",
+  "stock": 116169,
+  "type": "expand"
+ },
+ "LM358DR2G": {
+  "lcsc": "C7950",
+  "name": "单电源双运算放大器",
+  "stock": 190040,
+  "type": "base"
+ },
+ "LQH32DN150K53L": {
+  "lcsc": "C341771",
+  "name": "15uH ±10% 300mA",
+  "stock": 4868,
+  "type": "expand"
+ },
+ "LQW2UASR56G00L": {
+  "lcsc": "C1333056",
+  "name": "560nH ±2%",
+  "stock": 2406,
+  "type": "expand"
+ },
+ "NCP18WF104F12RB": {
+  "lcsc": "C71280",
+  "name": "100kΩ 4200K 100mW",
+  "stock": 100417,
+  "type": "expand"
+ },
+ "PA2512FKE7W0R02E": {
+  "lcsc": "C375689",
+  "name": "20mΩ ±1% 2W",
+  "stock": 11989,
+  "type": "expand"
+ },
+ "PD55015-E": {
+  "lcsc": "C2971463",
+  "name": "PD55015-E",
+  "stock": 92,
+  "type": "expand"
+ },
+ "PESD5V0C1BSFYL": {
+  "lcsc": "C477955",
+  "name": "双向ESD 5V截止 峰值浪涌电流：9A@8/20us",
+  "stock": 291503,
+  "type": "expand"
+ },
+ "PHA-13HLN+": {
+  "lcsc": "C2839091",
+  "name": "超宽带单片放大器",
+  "stock": 291,
+  "type": "expand"
+ },
+ "PSM712-LF-T7": {
+  "lcsc": "C32677",
+  "name": "单向TVS 12V截止 峰值浪涌电流：34A@8/20us 30A@8/20us",
+  "stock": 154169,
+  "type": "base"
+ },
+ "RC01937": {
+  "lcsc": "C708652",
+  "name": "直插 不带LED 【插件】",
+  "stock": 659,
+  "type": "expand"
+ },
+ "RVT220UF35V67RV0024": {
+  "lcsc": "C2836441",
+  "name": "220uF ±20% 35V",
+  "stock": 159328,
+  "type": "expand"
+ },
+ "SMBJ16A": {
+  "lcsc": "C353386",
+  "name": "TVS 16V截止 峰值浪涌电流：23.1A",
+  "stock": 105875,
+  "type": "expand"
+ },
+ "SMBJ28A": {
+  "lcsc": "C113997",
+  "name": "单向TVS 28V截止 峰值脉冲电流：13.3A@10/1000us",
+  "stock": 74895,
+  "type": "expand"
+ },
+ "SN74LVC1G04DBVR": {
+  "lcsc": "C7827",
+  "name": "单路反向器",
+  "stock": 90920,
+  "type": "expand"
+ },
+ "SN74LVC1G74DCUR": {
+  "lcsc": "C70285",
+  "name": "单正边沿触发D型触发器，带清零和置位功能",
+  "stock": 8790,
+  "type": "expand"
+ },
+ "SRP1265A-150M": {
+  "lcsc": "C189912",
+  "name": "15uH ±20% 12.5A",
+  "stock": 971,
+  "type": "expand"
+ },
+ "STM32G031F8P6": {
+  "lcsc": "C529334",
+  "name": "主流Arm Cortex-M0+ MCU，具有64 KB Flash存储器、8 KB RAM、64 MHz CPU、2x USART、定时器、ADC和通信接口，1.7-3.6V",
+  "stock": 1481,
+  "type": "expand"
+ },
+ "TCA9534PWR": {
+  "lcsc": "C783615",
+  "name": "具有中断输出和配置寄存器的低电压8位I²C和SMBUS低功耗I/O扩展器",
+  "stock": 4578,
+  "type": "expand"
+ },
+ "THVD1450DR": {
+  "lcsc": "C2671361",
+  "name": "3V至5.5V单电源供电RS-485/RS-422收发器",
+  "stock": 3593,
+  "type": "expand"
+ },
+ "TMP102AIDRLR": {
+  "lcsc": "C99269",
+  "name": "具备SMBus和两线串行接口的低功耗数字温度传感器",
+  "stock": 5856,
+  "type": "expand"
+ },
+ "TPL7407LAPWR": {
+  "lcsc": "C2149827",
+  "name": "30V 7通道低侧驱动器",
+  "stock": 553,
+  "type": "expand"
+ },
+ "TPS7A2033PDBVR": {
+  "lcsc": "C2862740",
+  "name": "3.3V 300mA 6V",
+  "stock": 148780,
+  "type": "expand"
+ },
+ "XT60PW-M": {
+  "lcsc": "C98732",
+  "name": "AMASS(艾迈斯)航模插头xt60连接器150公母对接pw锂电池公头 接PCB板卧式 黄色 公头XT60PW-M.G.Y",
+  "stock": 125486,
+  "type": "expand"
+ }
+}

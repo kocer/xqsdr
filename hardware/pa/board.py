@@ -9,11 +9,11 @@ import schlib  # noqa: E402
 PROJECT = "xqsdr_pa"
 SHEETS = [
     ("01_power",  "Power",             "DC input, protection, drain switch, logic supplies"),
-    ("02_driver", "Driver",            "Driver stage, about 0 dBm to about +17 dBm, class A"),
-    ("03_final",  "Final stage",       "2x PD55015-E push-pull, feedback, output transformer, drain TVS"),
+    ("02_driver", "Driver",            "3 dB pad, PHA-13HLN+, ADT4-6T+ to the gates"),
+    ("03_final",  "Final stage",       "2x PD55015-E parallel class A, feedback, drain chokes, DC block, clamp"),
     ("04_bias",   "Bias servo",        "Current sense, integrator servo, hardware enable gate"),
     ("05_lpf",    "Low-pass filters",  "7 elliptic LPFs with relays, air-core strings, toroid fallback"),
-    ("06_tr_cpl", "T/R and coupler",   "T/R relay, directional coupler, detectors, sample output"),
+    ("06_tr_cpl", "T/R and coupler",   "T/R relay, return-shunt coupler, detectors, sample output"),
     ("07_mcu",    "MCU and interface", "STM32G031, RS-485, RJ45, temperature, fan"),
 ]
 
@@ -34,7 +34,10 @@ def sheet(name):
     title = [t for n, t, d in SHEETS if n == name][0]
     desc = [d for n, t, d in SHEETS if n == name][0]
     s = schlib.Sheet(name, title, uu[name], desc, paper="A2", project=PROJECT)
-    return s, Board(s, int(name[:2]))
+    # Sheet 05 has more than 99 capacitors: with sheet x 100 the references
+    # would run into the next sheet (C5100 = C6xx range collision). Four-digit
+    # references (sheet x 1000) keep each sheet in its own range.
+    return s, Board(s, int(name[:2]) * 10)
 
 
 def write(s):

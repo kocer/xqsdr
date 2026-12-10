@@ -1,0 +1,396 @@
+* SPDX-FileCopyrightText: 2026 kocer
+* SPDX-License-Identifier: GPL-3.0-only
+* Models for the PA board (hardware/pa). Each parameter states its source.
+* Internal node names start with int_ (ngspice node names are not case
+* sensitive, GENERATORS.md). A regulator output pin is called OUT.
+*
+* Smooth logic: step(x) = 0.5*(1+tanh(x/w)) with a small width w.
+
+* ===========================================================================
+* PD55015-E RF LDMOS, PowerSO-10RF formed lead.
+* ST Doc ID 12596 Rev 3 (Aug 2011). No vendor SPICE model exists. The model
+* is an ngspice VDMOS, fitted by least squares (fit script:
+* hardware/sim/fit_pd55015.py) to:
+*   Fig. 4  ID-VGS at VDS 10 V (12 digitised points, 3.0-4.95 V):
+*           max error -6 % at 3.8 V, +3 % at 4.95 V, < 3 % elsewhere.
+*   Table 4 VDS(on) 0.8 V max at VGS 10 V, ID 2.5 A: model 0.60 V (typical
+*           assumed 75 % of the maximum; the data sheet gives no output
+*           curves, so the knee is the least certain part of the model).
+*   Fig. 3  Ciss, Coss, Crss at VGS 0, 0-28 V (23 digitised points):
+*           error < 6 % (Crss at 0.1 V: -12 %). Table 4 at 12.5 V:
+*           Ciss 89 (model 89.5), Coss 60 (59.3), Crss 6.5 (6.4) pF.
+*   Table 10 S-parameters (VDS 12.5 V, ID 1.2 A, 50-200 MHz): package
+*           parasitics LG, LD, LS, RG and lambda; then the DC parameters
+*           again with the final lambda. Result at 50 MHz, 1.2 A:
+*           S21 12.13/90 deg (data 11.65/85, +0.35 dB), |S11| 0.849
+*           (0.837), |S22| 0.838 (0.845). Table 9 (0.225 A) and Table 11
+*           (2.25 A): |S21| -0.02 to +0.57 dB, |S11|, |S22| within 0.06
+*           (bench_pa_model.py). The model gain is up to 0.6 dB higher than
+*           the data: the benches keep a gain margin for this.
+* Limits from Table 2 (not enforced by the model): BVDSS 40 V (body diode
+* BV 40 V shows avalanche in the benches), VGS +-20 V, ID 5 A.
+* Thermal: not modelled here. Table 3 RthJC 1.2 C/W; the PA design uses
+* 3.5-3.8 K/W junction to heat sink (DECISIONS.md 6.1), see bench_pa_thermal.
+* VGS(Q) spread 2.0-5.0 V (Table 4): parameter DVT shifts the threshold
+* (default 0 = the typical part of Fig. 4).
+* Pins: D G S (S = slug)
+.subckt PD55015 D G S PARAMS: DVT=0
+Lg G int_g1 1.289n
+Rg int_g1 int_g2 1.586
+Ld D int_d1 1.012n
+Ls int_s1 S 0.051n
+M1 int_d1 int_g2 int_s1 MPD55015
+.model MPD55015 VDMOS(vto={2.9712+DVT} kp=15.04 lambda=0.01512 theta=1.3989 mtriode=11.73
++ ksubthres=0.1623 rd=0.2103 rs=0.02 rg=0 cgs=83.11p cgdmax=24.79p cgdmin=1.051p a=0.1233
++ cjo=177.2p vj=0.05 m=0.2188 fc=0.5 is=1e-12 n=1 bv=40 ibv=1e-5)
+.ends PD55015
+
+* ===========================================================================
+* PHA-13HLN+ MMIC amplifier (Mini-Circuits REV. B, ECO-010923, 240722).
+*   Page 2 at Vd = 8 V: gain 25.0 dB (1 MHz), 24.3 dB (20 MHz), 23.0 dB
+*     (250 MHz); input RL 10.8 / 15.8 dB, output RL 11.2 / 18.8 dB
+*     (1 / 20 MHz): input and output modelled as 50 ohm. P1dB +26.2 dBm
+*     (1 MHz), +27.3 dBm (20 MHz). Id 234.1 mA typ, 251 mA max;
+*     0.0155 mA/mV supply sensitivity.
+*   Page 3: pin 1 RF-IN, pin 3 RF-OUT and DC-IN, pins 2 and 4 GND.
+* Model: the bare device. The board has the characterised feedback network
+* of page 4 (R1 1500 ohm + C3 0.1 uF from pin 3 to pin 1). With R1/C3,
+* L1 15 uH and 50 ohm ports the model gives 24.6 dB (mean of the 1 and
+* 20 MHz values) and |S11| 0.16 at 11 MHz: GM = 0.824 S, RIN = 74.2 ohm
+* (least-squares fit; bench_pa_model.py checks it). DC bias at pin 1: 0.6 V
+* (estimate; the data sheet requires DC blocks). Output: Norton current
+* source with 50 ohm (AC), current limit ISAT = 0.24 A peak (tanh; class A,
+* the AC output current cannot exceed the 0.234 A bias current; it gives
+* P1dB about +26 dBm into 50 ohm, near the data sheet). The gain slope above
+* 20 MHz is a pole at 300 MHz (24.3 dB at 20 MHz to 23.0 dB at 250 MHz).
+* DC current from the low-passed pin 3 voltage (the supply sensitivity is
+* a DC property and must not load the RF output).
+* Pins: 1 RF_IN, 3 RF_OUT_DC_IN, 2 GND.
+.subckt PHA13HLN RFIN RFOUT GND PARAMS: GM=0.824 ISAT=0.24 RIN=74.2
+Vb int_vb GND 0.6
+Rin RFIN int_vb {RIN}
+Bp int_p GND V = V(RFIN, int_vb)
+Rp int_p int_f 1k
+Cp int_f GND 0.5305p
+Bvd int_vd GND V = V(RFOUT, GND)
+Rvd int_vd int_vf 1e6
+Cvd int_vf GND 1u
+Bo RFOUT GND I = (V(int_vf,GND) > 4 ? 0.2341 + 0.0155*(V(int_vf,GND)-8) : V(RFOUT,GND)*0.2341/4)
++ + ISAT * tanh(GM * V(int_f) / ISAT)
+Ro RFOUT int_o 50
+Co int_o GND 10u
+.ends PHA13HLN
+
+* ===========================================================================
+* Omron G6S-2F DC5 signal relay, 2 form C, single-side stable.
+*   Omron G6S data sheet (en-g6s): coil 5 V, 28.1 mA, 178 ohm; must operate
+*   75 % max (3.75 V), must release 10 % min (0.5 V); contact resistance
+*   75 mohm max; rated carry current 2 A per pole; operate and release
+*   time 4 ms max (model: first-order delay, 4 ms to the 2.5 V switch
+*   point from a 5 V step). Terminals (top view, page 5): coil 1 (+),
+*   12 (-); pole 1: COM 4, NC 3, NO 5; pole 2: COM 9, NC 10, NO 8.
+*   Parasitics (ESTIMATES, the data sheet has no RF data): LC = 5 nH per
+*   pole (contact spring, terminals and pads), 0.8 pF across an open
+*   contact, 0.5 pF between the poles.
+* Pins: COILP COILN COM1 NC1 NO1 COM2 NC2 NO2
+.subckt G6S COILP COILN COM1 NC1 NO1 COM2 NC2 NO2 PARAMS: LC=5n
+Rcoil COILP int_c 178
+Lcoil int_c COILN 0.1
+Bdly int_d 0 V = V(COILP,COILN)
+Rdly int_d int_s 5.77k
+Cdly int_s 0 1u
+Lp1 COM1 int_p1 {LC}
+Lp2 COM2 int_p2 {LC}
+Bk int_k 0 V = 0.5*(1+tanh((V(int_s)-2.5)/0.1))
+B1o int_p1 NO1 I = V(int_p1,NO1) * (20*V(int_k) + 1e-12)
+B1c int_p1 NC1 I = V(int_p1,NC1) * (20*(1-V(int_k)) + 1e-12)
+B2o int_p2 NO2 I = V(int_p2,NO2) * (20*V(int_k) + 1e-12)
+B2c int_p2 NC2 I = V(int_p2,NC2) * (20*(1-V(int_k)) + 1e-12)
+C1o COM1 NO1 0.8p
+C1c COM1 NC1 0.8p
+C2o COM2 NO2 0.8p
+C2c COM2 NC2 0.8p
+Cpp COM1 COM2 0.5p
+.ends G6S
+
+* ===========================================================================
+* LM317M adjustable regulator, TO-252 (ST LM317M data sheet; TI LM317
+* SLVS044): VREF 1.25 V between OUT and ADJ, IADJ 50 uA out of ADJ,
+* dropout 2 V at 0.5 A (modelled: OUT <= IN - 2.0 V, smooth), output
+* resistance 20 mohm, current limit 0.8 A (ST LM317M: 0.5 A rated, limit
+* above it; 20 ohm/A foldback slope in the model), quiescent current 5 mA (IN to OUT,
+* returns through the output divider). Output current from IN.
+* Pins: IN ADJ OUT (KiCad LM317_TO-252: 3 VI, 1 ADJ, 2 VO)
+.subckt LM317 IN ADJ OUT
+Iadj int_x ADJ 50u
+Vx int_x 0 0
+Bset int_v 0 V = (V(ADJ) + 1.25 + V(IN) - 2.0 - sqrt((V(ADJ) + 1.25 - V(IN) + 2.0)^2 + 0.01))/2
++ - 20*(i(Vsns) - 0.8 + sqrt((i(Vsns) - 0.8)^2 + 1e-4))/2
+Vsns int_v int_o 0
+Ro int_o OUT 0.02
+* the input supplies the output current (pass transistor)
+Fin IN 0 Vsns 1
+Iq IN OUT 5m
+.ends LM317
+
+* ===========================================================================
+* Generic voltage-feedback op-amp core (internal use). A0 open-loop gain,
+* FP dominant pole (GBW = A0 x FP), output clamped between VLO and
+* VHI below VCC (smooth diode clamps on the gain node), ROUT.
+.subckt OPCORE IP IN OUT VCC GND PARAMS: A0=1e5 FP=7 VLO=0.02 VHI=1.4 ROUT=20 CIN=0
+Gg 0 int_a IP IN {A0/1e6}
+Rg int_a 0 1e6
+Cg int_a 0 {1/(6.2832*FP*1e6)}
+Bhi int_hi 0 V = V(VCC) - {VHI} - 0.4
+Blo int_lo 0 V = V(GND) + {VLO} + 0.4
+Dh int_a int_hi DCLP
+Dl int_lo int_a DCLP
+.model DCLP D(IS=1e-12 N=0.5)
+Bo int_o 0 V = V(int_a)
+Ro int_o OUT {ROUT}
+Ci1 IP GND {CIN+1e-15}
+Ci2 IN GND {CIN+1e-15}
+.ends OPCORE
+
+* LM358 dual op-amp (TI SLOS068): open-loop gain 100 dB, GBW 0.7 MHz,
+* input range GND to VCC-1.5 V, output swing GND+20 mV (light load) to
+* VCC-1.4 V (typical, 10 kohm load), supply current 0.7 mA.
+* Pins (SOIC-8): 1 OUT1, 2 IN1-, 3 IN1+, 4 GND, 5 IN2+, 6 IN2-, 7 OUT2, 8 VCC
+.subckt LM358D OUT1 IN1N IN1P GND IN2P IN2N OUT2 VCC
+XA IN1P IN1N OUT1 VCC GND OPCORE A0=1e5 FP=7 VLO=0.02 VHI=1.4 ROUT=20
+XB IN2P IN2N OUT2 VCC GND OPCORE A0=1e5 FP=7 VLO=0.02 VHI=1.4 ROUT=20
+Iq VCC GND 0.7m
+.ends LM358D
+
+* ADA4891-2 dual CMOS op-amp (ADI data sheet Rev. E): 220 MHz -3 dB
+* bandwidth at G = +1 (modelled as GBW 220 MHz: A0 = 3e4, FP = 7.3 kHz),
+* rail-to-rail output (50 mV from each rail), input capacitance 2 pF
+* (estimate), supply current 4.4 mA per amplifier, 2.7-5.5 V.
+* Pins (MSOP-8): 1 OUTA, 2 -INA, 3 +INA, 4 -VS, 5 +INB, 6 -INB, 7 OUTB, 8 +VS
+.subckt ADA4891_2 OUTA INAN INAP VSN INBP INBN OUTB VSP
+XA INAP INAN OUTA VSP VSN OPCORE A0=3e4 FP=7.33e3 VLO=0.05 VHI=0.05 ROUT=5 CIN=2p
+XB INBP INBN OUTB VSP VSN OPCORE A0=3e4 FP=7.33e3 VLO=0.05 VHI=0.05 ROUT=5 CIN=2p
+Iq VSP VSN 8.8m
+.ends ADA4891_2
+
+* ===========================================================================
+* LM339 quad comparator, open collector (TI SLCS006): output sinks when
+* IN- > IN+; VOL 0.4 V at 4 mA (modelled 60 ohm); response time 1.3 us
+* at 5 mV overdrive, 0.3 us at large overdrive (modelled: 0.5 us first
+* order delay of the decision); supply current 0.8 mA.
+* Pins (SOIC-14): 1 OUT2, 2 OUT1, 3 VCC, 4 IN1-, 5 IN1+, 6 IN2-, 7 IN2+,
+* 8 IN3-, 9 IN3+, 10 IN4-, 11 IN4+, 12 GND, 13 OUT4, 14 OUT3
+.subckt LM339 OUT2 OUT1 VCC IN1N IN1P IN2N IN2P IN3N IN3P IN4N IN4P GND OUT4 OUT3
+X1 IN1P IN1N OUT1 GND CMPOC
+X2 IN2P IN2N OUT2 GND CMPOC
+X3 IN3P IN3N OUT3 GND CMPOC
+X4 IN4P IN4N OUT4 GND CMPOC
+Iq VCC GND 0.8m
+.ends LM339
+.subckt CMPOC IP IN OUT GND
+Bd int_d 0 V = 0.5*(1+tanh((V(IN)-V(IP))/2m))
+Rd int_d int_s 500
+Cd int_s 0 1n
+Bo OUT GND I = V(OUT,GND) * V(int_s) / 60
+Ro OUT GND 1e9
+.ends CMPOC
+
+* ===========================================================================
+* INA240A1 current sense amplifier (TI SBOS662, D package): gain 20 V/V,
+* OUT = 20 x (IN+ - IN-) + (REF1 + REF2) / 2; -3 dB bandwidth 400 kHz;
+* output swing GND + 1 mV to VS - 0.05 V; IB 90 uA per input;
+* IQ 1.8 mA typ. Pins: 1 IN-, 2 GND, 3 REF2, 5 OUT, 6 VS, 7 REF1, 8 IN+
+* (pin 4 is not connected).
+.subckt INA240A1 INN GND REF2 OUT VS REF1 INP
+Bd int_d 0 V = 20*V(INP,INN) + 0.5*(V(REF1)+V(REF2)) - V(GND)
+Rf int_d int_f 1k
+Cf int_f 0 397.9p
+Bo int_o 0 V = max(min(V(int_f), V(VS)-0.05), V(GND)+0.001)
+Ro int_o OUT 10
+* input bias 90 uA at 13.6 V common mode: 150 kohm per input (a constant
+* current source would drive an unpowered input node negative)
+Rb1 INP GND 150k
+Rb2 INN GND 150k
+Iq VS GND 1.8m
+.ends INA240A1
+
+* ===========================================================================
+* Logic (VCC 3.3 V in this design). Thresholds VCC/2, push-pull output
+* 50 ohm, propagation delay 10 ns (first order).
+* 74HC21 dual 4-input AND (Nexperia 74HC21): pins 1 1A, 2 1B, 4 1C, 5 1D,
+* 6 1Y, 7 GND, 8 2Y, 9 2A, 10 2B, 12 2C, 13 2D, 14 VCC.
+.subckt HC21 A1 B1 C1 D1 Y1 GND Y2 A2 B2 C2 D2 VCC
+* supply bounded to 0-6 V (keeps the products finite during source stepping)
+Bvcc int_vcc 0 V = max(min(V(VCC),6),0)
+B1 int_1 0 V = V(int_vcc)*0.5*(1+tanh((V(A1)-V(int_vcc)/2)/0.05))*0.5*(1+tanh((V(B1)-V(int_vcc)/2)/0.05))*0.5*(1+tanh((V(C1)-V(int_vcc)/2)/0.05))*0.5*(1+tanh((V(D1)-V(int_vcc)/2)/0.05))
+B2 int_2 0 V = V(int_vcc)*0.5*(1+tanh((V(A2)-V(int_vcc)/2)/0.05))*0.5*(1+tanh((V(B2)-V(int_vcc)/2)/0.05))*0.5*(1+tanh((V(C2)-V(int_vcc)/2)/0.05))*0.5*(1+tanh((V(D2)-V(int_vcc)/2)/0.05))
+R1 int_1 int_1f 1k
+C1 int_1f 0 10p
+R2 int_2 int_2f 1k
+C2 int_2f 0 10p
+E1 int_1o 0 int_1f 0 1
+E2 int_2o 0 int_2f 0 1
+Ro1 int_1o Y1 50
+Ro2 int_2o Y2 50
+Iq VCC GND 10u
+.ends HC21
+
+* SN74LVC1G74 (TI SCES203, DCU): only the asynchronous function is
+* modelled (CLK and D are tied low on this board): PRE low -> Q high;
+* CLR low -> Q low; both low -> Q and /Q high (Table 8-1); else hold.
+* State node int_s (0..1): set/clear in about 10 ns (100 S into 1 uF);
+* it holds for about 1 s (1 uF, 1 Mohm). In a DC operating point without
+* PRE or CLR the state is 0 (no fault): the 1 Mohm makes it unique.
+* Pins: 1 CLK, 2 D, 3 /Q, 4 GND, 5 Q, 6 /CLR, 7 /PRE, 8 VCC
+.subckt LVC1G74 CLK D QN GND Q CLRN PREN VCC
+* supply bounded to 0-6 V (keeps the products finite during source stepping)
+Bvcc int_vcc 0 V = max(min(V(VCC),6),0)
+Bpre int_p 0 V = 0.5*(1+tanh((V(int_vcc)/2 - V(PREN))/0.05))
+Bclr int_c 0 V = 0.5*(1+tanh((V(int_vcc)/2 - V(CLRN))/0.05))
+Gs 0 int_s cur='100*(V(int_p)*(1-max(min(V(int_s),1.2),-0.2)) - V(int_c)*max(min(V(int_s),1.2),-0.2))'
+Cs int_s 0 1u
+Rs int_s 0 1meg
+Ds1 int_s int_h DLCH
+Ds2 int_l int_s DLCH
+Vh int_h 0 1.05
+Vl int_l 0 -0.05
+.model DLCH D(IS=1e-12 N=0.3)
+Bq int_q 0 V = V(int_vcc)*max(0.5*(1+tanh((V(int_s)-0.5)/0.05)), V(int_p))
+Bqn int_qn 0 V = V(int_vcc)*max(0.5*(1+tanh((0.5-V(int_s))/0.05)), V(int_c))
+Rq int_q Q 50
+Rqn int_qn QN 50
+Iq VCC GND 10u
+.ends LVC1G74
+
+* 74HC238 3-to-8 decoder, active-high outputs (Nexperia 74HC238): Yn high
+* when the address is n and E1, E2 low and E3 high.
+* Pins: 1 A0, 2 A1, 3 A2, 4 /E1, 5 /E2, 6 E3, 7 Y7, 8 GND, 9 Y6, 10 Y5,
+* 11 Y4, 12 Y3, 13 Y2, 14 Y1, 15 Y0, 16 VCC
+.subckt HC238 A0 A1 A2 E1N E2N E3 Y7 GND Y6 Y5 Y4 Y3 Y2 Y1 Y0 VCC
+* supply bounded to 0-6 V (keeps the products finite during source stepping)
+Bvcc int_vcc 0 V = max(min(V(VCC),6),0)
+Be int_e 0 V = 0.5*(1+tanh((V(int_vcc)/2-V(E1N))/0.05))*0.5*(1+tanh((V(int_vcc)/2-V(E2N))/0.05))*0.5*(1+tanh((V(E3)-V(int_vcc)/2)/0.05))
+Ba0 int_a0 0 V = 0.5*(1+tanh((V(A0)-V(int_vcc)/2)/0.05))
+Ba1 int_a1 0 V = 0.5*(1+tanh((V(A1)-V(int_vcc)/2)/0.05))
+Ba2 int_a2 0 V = 0.5*(1+tanh((V(A2)-V(int_vcc)/2)/0.05))
+B0 int_y0 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*(1-V(int_a1))*(1-V(int_a2))
+B1 int_y1 0 V = V(int_vcc)*V(int_e)*V(int_a0)*(1-V(int_a1))*(1-V(int_a2))
+B2 int_y2 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*V(int_a1)*(1-V(int_a2))
+B3 int_y3 0 V = V(int_vcc)*V(int_e)*V(int_a0)*V(int_a1)*(1-V(int_a2))
+B4 int_y4 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*(1-V(int_a1))*V(int_a2)
+B5 int_y5 0 V = V(int_vcc)*V(int_e)*V(int_a0)*(1-V(int_a1))*V(int_a2)
+B6 int_y6 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*V(int_a1)*V(int_a2)
+B7 int_y7 0 V = V(int_vcc)*V(int_e)*V(int_a0)*V(int_a1)*V(int_a2)
+R0 int_y0 Y0 50
+R1 int_y1 Y1 50
+R2 int_y2 Y2 50
+R3 int_y3 Y3 50
+R4 int_y4 Y4 50
+R5 int_y5 Y5 50
+R6 int_y6 Y6 50
+R7 int_y7 Y7 50
+Iq VCC GND 10u
+.ends HC238
+
+* Supply-current-only models (the benches drive the I/O nets directly).
+* STM32G031F8P6: about 5 mA at 64 MHz (DS12992 Table 27, run mode).
+.subckt MCU_SUPPLY VDD GND
+Iq VDD GND 5m
+.ends MCU_SUPPLY
+* TCA9534 (TI SCPS201): IQ 10 uA standby; TMP102: 10 uA (SBOS397).
+.subckt IC_10U VDD GND
+Iq VDD GND 10u
+.ends IC_10U
+
+* ===========================================================================
+* Discrete semiconductors.
+* AO4407A P-MOSFET (AOS data sheet): VGS(th) -1.7/-2.3/-3.0 V; RDS(on)
+* 13 mohm max at VGS -10 V, 17 mohm at -6 V (modelled 17 mohm above
+* VSG = 4 V, smooth step at 3.0 V = worst-case threshold); Ciss 2060 pF,
+* Crss 295 pF (gate charge for the soft-start timing); body diode.
+.subckt AO4407A D G S
+Bch D S I = 0.5*(1+tanh((V(S,G)-3.0)/0.25))*V(D,S)/0.017
+Cgs G S 1.77n
+Cgd G D 0.295n
+Dbody D S DBODYP
+.model DBODYP D(IS=1e-9 N=1.5 RS=0.01)
+Rgs G S 100meg
+.ends AO4407A
+* AO3401A P-MOSFET SOT-23 (AOS): VGS(th) -0.5/-0.9/-1.3 V, RDS(on) 85 mohm
+* max at -2.5 V, 60 mohm at -4.5 V (modelled 0.06 ohm, step at 1.3 V).
+* Pins (KiCad AO3401A): 1 G, 2 S, 3 D
+.subckt AO3401A G S D
+Bch D S I = 0.5*(1+tanh((V(S,G)-1.3)/0.1))*V(D,S)/0.06
+Cgs G S 0.6n
+Dbody D S DBODYP
+.model DBODYP D(IS=1e-9 N=1.5 RS=0.05)
+Rgs G S 100meg
+.ends AO3401A
+* 2N7002 N-MOSFET SOT-23 (Nexperia): VGS(th) 1.0-2.5 V; RDS(on) 7.5 ohm
+* max at 5 V (modelled 5 ohm, smooth step at 2.1 V); Ciss 50 pF.
+* Pins (KiCad Q_NMOS_GSD): 1 G, 2 S, 3 D
+.subckt N2N7002 G S D
+Bch D S I = 0.5*(1+tanh((V(G,S)-2.1)/0.15))*V(D,S)/5
+Cgs G S 40p
+Cgd G D 10p
+Dbody S D DBODYN
+.model DBODYN D(IS=1e-12 N=1.2 RS=1)
+Rgs G S 100meg
+.ends N2N7002
+* AO3400A N-MOSFET SOT-23 (AOS): VGS(th) 0.65-1.45 V, RDS(on) 33 mohm at
+* 2.5 V (modelled 0.04 ohm, step at 1.45 V).
+.subckt AO3400A G S D
+Bch D S I = 0.5*(1+tanh((V(G,S)-1.45)/0.1))*V(D,S)/0.04
+Cgs G S 0.6n
+Dbody S D DBODYN
+.model DBODYN D(IS=1e-12 N=1.2 RS=0.05)
+Rgs G S 100meg
+.ends AO3400A
+* ES1D fast rectifier (200 V, 1 A, trr 15 ns max; Cj about 10 pF at 4 V):
+.subckt ES1D K A
+D1 A K DES1D
+.model DES1D D(IS=1e-9 N=1.8 RS=0.05 CJO=15p VJ=0.7 M=0.4 TT=15n BV=200 IBV=5u)
+.ends ES1D
+* SMBJ28A TVS (600 W): VBR 31.1-34.4 V at 1 mA, VC 45.4 V at 13.2 A.
+* Modelled at the MAXIMUM VBR (worst case for the drain clamp):
+* BV 34.4 V, RS = (45.4 - 34.4) / 13.2 = 0.83 ohm; CJO 500 pF (estimate).
+.subckt SMBJ28A K A
+D1 A K DSMBJ28
+.model DSMBJ28 D(IS=1e-12 N=1.2 RS=0.83 BV=34.4 IBV=1m CJO=500p VJ=0.8 M=0.4)
+.ends SMBJ28A
+* SMBJ16A TVS: VBR 17.8-19.7 V, VC 26 V at 23.1 A: BV 19.7 V (max),
+* RS 0.27 ohm; CJO 1 nF (estimate).
+.subckt SMBJ16A K A
+D1 A K DSMBJ16
+.model DSMBJ16 D(IS=1e-12 N=1.2 RS=0.27 BV=19.7 IBV=1m CJO=1n VJ=0.8 M=0.4)
+.ends SMBJ16A
+
+* ===========================================================================
+* Passive part models.
+* Bourns SRP1265A-150M shielded power inductor (data sheet SRP1265A):
+* 15 uH +-20 %, DCR 23.2 mohm typ, SRF 7 MHz typ (CP = 34.5 pF), Irms 9 A,
+* Isat 12.5 A. Core loss: RP 2 kohm across the winding (ESTIMATE, no data).
+.subckt SRP1265A_150 1 2
+Ls 1 int_m 15u
+Rs int_m 2 0.0232
+Cp 1 2 34.5p
+Rp 1 2 2k
+.ends SRP1265A_150
+* Chip or air-core inductor with series loss and self-capacitance
+* (values set per instance from the calc/parts.py data: DCR + AC loss at
+* the band centre, SRF).
+.subckt LQ 1 2 PARAMS: L=100n RS=0.01 CP=0.1p
+Ls 1 int_m {L}
+Rs int_m 2 {RS}
+Cp 1 2 {CP}
+.ends LQ
+* Resistor with series inductance (shunt resistors with pads and vias).
+.subckt RL 1 2 PARAMS: R=1 L=0.5n
+Rs 1 int_m {R}
+Ls int_m 2 {L}
+.ends RL
+* C0G capacitor with series inductance (pads, 0805 about 0.8 nH).
+.subckt CESL 1 2 PARAMS: C=100p LS=0.8n
+Cs 1 int_m {C}
+Ls int_m 2 {LS}
+.ends CESL

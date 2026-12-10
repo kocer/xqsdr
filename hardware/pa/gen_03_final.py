@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 kocer
+# SPDX-License-Identifier: CERN-OHL-S-2.0
+"""Sheet 03: final stage. 2x PD55015-E in parallel, single-ended class A.
+
+Per device n (1, 2):
+  PA_GDRV - 100 nF - PA_GN_n - 2.2 ohm - PA_G_n (gate)
+  PA_GN_n - 22 ohm (swamping) - PA_BIAS_n (servo, sheet 04; 100 nF + 1 nF to GND)
+  PA_D_n - 10 nF - 2 x 560 ohm (280 ohm) - 560 nH - PA_GN_n (feedback)
+  PA_DF_n (from the current shunt, sheet 04) - SRP1265A-150M - PA_D_n
+  PA_D_n - 2 x 100 nF C0G 100 V - PA_RF_OUT (DC block, to the LPF relays)
+  PA_D_n - ES1D - PA_CLAMP; PA_CLAMP - SMBJ28A - GND (drain clamp)
+
+R_PA (drain load) = 4.5 ohm, kept. Board netlist, 15 W at the antenna
+(bench_pa_chain): VDS 0.9-24.8 V (160 m), 1.4-24.6 V (60-40 m),
+2.9-27.1 V (6 m) with 13.64 V at the drains; dissipation 13.5-14.0 W per
+device; drain efficiency 32-33 %; H2 at the antenna -75 to -83 dBc. The
+drive for 15 W is -0.8 to -1.1 dBm (margin 2.6-4.1 dB to the main-board
+maximum). At the main-board maximum the stage saturates near 22 W. The
+drain-gate feedback makes the output impedance of the stage about 4.5 ohm
+(bench_pa_lpf), so the filters see close to the R_PA source of their
+design. A lower R_PA needs a new LPF synthesis (FILTERS.md 5.1).
+
+Bias point: Idq 1.65 A per device (DECISIONS 6.1), set by the servo.
+VGS for 1.65 A at 13.4 V: 4.06 V on the fitted model (typical part);
+VGS(Q) spread 2-5 V (Table 4) is covered by the servo range 0-6.8 V.
+
+Gate network (design study, hardware/sim/bench_pa_chain.py):
+  - 22 ohm swamping per device (11 ohm for both, JLC basic part): close to
+    the 12.5 ohm primary of the ADT4-6T+ (sheet 02) at low frequency.
+  - 2.2 ohm series per gate: damps the gate lead inductance (1.3 nH in the
+    model) with the gate capacitance above 100 MHz; isolates the two gates
+    (odd-mode stability, bench_pa_stability).
+  - Drain-gate feedback 280 ohm + 560 nH per device: without it the gain
+    falls 5 dB from 1.8 to 54 MHz (input capacitance with Miller effect,
+    about 220 pF per device). With it the final stage is flat to
+    24.0-24.5 dB from 1.8 to 54 MHz (transducer gain from the 12.5 ohm
+    source). The inductor lowers the feedback above 30 MHz and compensates
+    the gate capacitance. The small rise to 54 MHz partly compensates the
+    main-board output, which falls 1.7 dB from 1.8 to 54 MHz.
+  - Feedback power: 12 V peak across 280 ohm = 0.26 W per device, two
+    1206 resistors (0.25 W each) in parallel: 0.13 W each.
+  - 10 nF feedback DC block: 9.6 V DC (drain 13.6 V, gate 4 V); X7R 50 V.
+
+Drain feed: one SRP1265A-150M per device (15 uH +-20 %, Irms 9 A, Isat
+12.5 A, DCR 23 mohm, SRF 7 MHz; Bourns data sheet). Two chokes in
+parallel for RF: 7.5 uH, 85 ohm at 1.8 MHz (19 x R_PA). Above the SRF
+each choke is about 35 pF (part of the drain capacitance with 2 x Coss).
+Rated 2.7 x the 3.3 A total DC per choke. One choke per device so that
+each device has its own DC path and current shunt (separate servo).
+Footprint: SRP1265A recommended layout (14.2 x 5.0 mm, 8.0 mm gap) is the
+same as the KiCad L_Bourns_SRP1245A land pattern (pads 3.1 x 5 mm at
++-5.55 mm).
+
+DC block: the 4 x 100 nF C0G 100 V of the LPF model (calc/pa_lpf_real.json
+dc_block: C1206N104J101T, C2940749), two per drain. The drain DC does not
+flow into the filters.
+
+Drain clamp: BVDSS 40 V (Table 2). A TVS directly at the drain adds
+several 100 pF of voltage-dependent capacitance (X = 6 ohm at 54 MHz
+against 4.5 ohm R_PA). Here each drain has a fast diode (ES1D, about
+10 pF reverse biased) to one clamp node with the TVS. In operation the
+clamp node charges to the drain peak (about 25 V) and the diodes stay
+reverse biased (1 Mohm bleed: 25 uA). When the drain peak exceeds the
+TVS breakdown (SMBJ28A: 31.1-34.4 V) plus the diode drop, the clamp
+conducts: 34.4 + 0.83 ohm x 3 A + 1 V = 37.9 V worst case at 3 A, below
+40 V. The reflected-power trip (sheet 04/06) limits the duration.
+
+Sources: PD55015-E Doc ID 12596 Rev 3 (Tables 2, 4, Fig. 3, 4, Table 10),
+AN1294 (land pattern, footprint xqsdr:ST_PowerSO-10RF_Formed_Lead),
+Bourns SRP1265A, Littelfuse SMBJ, DECISIONS.md 6 and 6.1.
+"""
+from board import sheet, write
+import pa_common as P
+
+s, b = sheet("03_final")
+
+L_FB = P.fields("LQW2UASR56G00L", P.sim("LQ", "1=1 2=2", "L=560n RS=0.5 CP=0.3p"))
+CHOKE = P.fields("SRP1265A-150M", P.sim("SRP1265A_150", "1=1 2=2"))
+
+for n in (1, 2):
+    gn, g, d, df, bias = f"PA_GN_{n}", f"PA_G_{n}", f"PA_D_{n}", f"PA_DF_{n}", f"PA_BIAS_{n}"
+    P.c(b, "100nF", "PA_GDRV", gn)
+    P.r(b, "2.2", gn, g)
+    P.r(b, "22", gn, bias)
+    P.dec(b, bias, ["100nF", "1nF"])
+    # feedback
+    P.c(b, "10nF", d, f"PA_FB_{n}")
+    P.r(b, "560", f"PA_FB_{n}", f"PA_FBL_{n}", pkg="1206")
+    P.r(b, "560", f"PA_FB_{n}", f"PA_FBL_{n}", pkg="1206")
+    b.two("L", "560nH", f"PA_FBL_{n}", gn, fp="Inductor_SMD:L_1008_2520Metric", fields=L_FB)
+    # device
+    b.ic("xqsdr:PD55015-E", "PD55015-E", {"1": g, "2": d, "3": "GND"}, prefix="Q",
+         fp="xqsdr:ST_PowerSO-10RF_Formed_Lead",
+         fields=P.fields("PD55015-E", P.sim("PD55015", "2=D 1=G 3=S")))
+    # drain feed and decoupling of the feed node
+    b.two("L", "15uH", df, d, fp="Inductor_SMD:L_Bourns_SRP1245A", fields=CHOKE)
+    P.dec(b, df, ["1uF", "100nF", "10nF"])
+    # DC block to the filter bank
+    P.c(b, "100nF/100V", d, "PA_RF_OUT")
+    P.c(b, "100nF/100V", d, "PA_RF_OUT")
+    # clamp diode
+    b.two("D", "ES1D", "PA_CLAMP", d, fp="Diode_SMD:D_SMA",
+          fields=P.fields("ES1D", P.sim("ES1D", "1=K 2=A")))
+
+b.two("D", "SMBJ28A", "PA_CLAMP", "GND", lib_id="Device:D_Zener", fp="Diode_SMD:D_SMB",
+      fields=P.fields("SMBJ28A", P.sim("SMBJ28A", "1=K 2=A")))
+P.r(b, "1M", "PA_CLAMP", "GND")
+
+P.check_missing()
+write(s)
+print("03_final:", len(b.parts), "parts")

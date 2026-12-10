@@ -546,9 +546,11 @@ changes with frequency.
    in the model. It increases the string inductance. FastHenry or a
    measurement must give the correction before the capacitor values are
    final. The trim positions of each string can absorb it.
-3. 1812SMS current ratings for 22 nH, 47 nH and 100 nH come from a copy of
-   the Coilcraft datasheet with unclear column alignment. Check them on the
-   official datasheet.
+3. 1812SMS current ratings: checked on the official Coilcraft data sheet
+   (Document 184-2, revised 12/02/21): 22-56 nH 3.0 A, 68-82 nH 2.5 A,
+   100 nH 1.7 A, the values used here. The same document gives the land
+   pattern: staggered pads, not a standard 1812 footprint (PA board:
+   xqsdr:L_Coilcraft_1812SMS).
 4. Parasitics of the board (pad capacitance, via inductance, coupling
    between the inductors of one filter) are not in the model. (The
    wideband filters in `wb_filters.py` add 0.06 pF per node and 0.2 nH per
