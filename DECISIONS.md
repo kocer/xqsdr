@@ -364,3 +364,36 @@ Selected: A+.
 - Rejected: option (c), because 0 % of the wide bands is usable. Option (b),
   because the transmit side then needs an IQ modulator and a second DAC, and
   145 MHz needs a separate mixer. Parts and risk increase too much.
+
+## 14. Wideband image rejection, second decision (2026-12-10)
+
+Result of the sheet 06/07 design: lumped LC filters at 1.2–1.7 GHz give only
+13–34 dB image rejection with IF = 60 MHz, and they are too sensitive to part
+tolerance (0.1–0.5 pF coupling capacitors) for a one-shot board. No SAW parts
+for these bands are in JLCPCB stock. On transmit, one SAW gives only 25–37 dB
+at 2.3–2.45 GHz against a −60 dBc spurious limit.
+
+Receive, decided: dual IF.
+- 135–148 MHz, 430–440 MHz, GNSS SAW and 2.3–2.48 GHz SAW bands stay at
+  IF ≈ 60 MHz (second Nyquist zone). No change for them.
+- The three LC bands 1240–1300, 1525–1635 and 1670–1710 MHz move to
+  IF ≈ 140 MHz (fourth Nyquist zone, 120–160 MHz). The image is then 280 MHz
+  away, and wide LC filters that are not sensitive to tolerance give 50 dB or
+  more. These filters attenuate 140 MHz by more than 60 dB, so VHF signals
+  near the IF do not reach the mixer from the antenna.
+- Cost: a switch pair and one more IF band-pass in the IF path. Noise figure
+  in the three bands about 2–3 dB worse (ADC SNR and jitter at 140 MHz).
+- IF ≈ 140 MHz is not used for all bands: it would put the IF next to the 2 m
+  band and the aviation band, and RF to IF leakage would make the 2 m band
+  unusable.
+
+Transmit, decided: IQ modulator for the bands at and above 400 MHz.
+- 430–440 MHz, 1240–1300 MHz and 2300–2450 MHz transmit through an ADL5375
+  IQ modulator (400 MHz–6 GHz, JLC C579150). A second AD9744 gives the Q
+  channel (AD9767 is rejected: 125 MSPS maximum, 160 MSPS is needed).
+- Sideband (image) and LO leakage are calibrated in software with the
+  wideband receiver listening to the transmitter (full-duplex hardware).
+  Calibrated suppression about 45–55 dB, plus the sub-band filter, gives at
+  least 60 dB in total.
+- 144–146 MHz transmit stays on the LTC5510 mixer path: there the image is
+  120 MHz away and the LC filter removes it.
