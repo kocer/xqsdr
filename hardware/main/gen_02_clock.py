@@ -114,6 +114,10 @@ b.ic("RF_GPS:MAX-M10S", "MAX-M10S-00B",
 b.two("FB", "600R@100MHz", "3V3_D", "3V3_GPS",
       fields={"Sim.Device": "R", "Sim.Params": "r=0.15"})
 b.decouple("3V3_GPS", ["100n", "10u"])
+# 3V3_GPS is driven only through the ferrite bead (a passive part). The flag
+# tells ERC that the net is a supply.
+import conv_common
+conv_common.pwr_flag(b, "3V3_GPS")
 b.two("R", "33", "GPS_PPS_S", "GPS_PPS")
 b.two("R", "10k", "GPS_RESET_N", "3V3_D")
 # Active antenna supply: VCC_RF through 10 ohm + 27 nH to the antenna line.
