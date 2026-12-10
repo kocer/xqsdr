@@ -37,24 +37,28 @@ supply pin of each IC, DC block on each RF line, BOM against JLC stock
 
 ## Work items
 
-- [ ] S0 infrastructure: generator, symbol generator and checkers in English, Sim fields
+- [x] S0 infrastructure: generator, symbol generator and checkers in English, Sim fields
 - [ ] S0 tools: scikit-rf, openEMS, FastHenry, cocotb
 - [ ] S1 connection specification (`hardware/CONNECTIONS.md`): sheets, net names, FPGA pin map, cable between the boards
 - [ ] S2 symbols: missing ICs from the datasheet pin tables, with a cross-check
 - [ ] S3 main board sheets and block simulations
-  - [ ] 01 power (USB-C, DC, TPS2121, bucks, LDOs, sequence)
-  - [ ] 02 clock (SiT9365, LMK00105, TCXO, GPS)
-  - [ ] 03 HF RX front end (protection, 6 BPF, PE4312, PHA-13LN+, anti-alias LPF, balun)
-  - [ ] 04 ADC (AD9251)
-  - [ ] 05 DAC and HF TX output (AD9744, reconstruction filter)
+  - [x] 01 power (USB-C, DC, TPS2121, bucks, LDOs, sequence)
+  - [x] 02 clock (SiT9365, LMK00105, TCXO, GPS)
+  - [x] 03 HF RX front end (protection, 6 BPF, PE4312, PHA-13LN+, anti-alias LPF, balun)
+  - [x] 04 ADC (AD9251)
+  - [x] 05 DAC and HF TX output (AD9744, reconstruction filter)
   - [ ] 06 WB RX (bias-tee, LNA, 7 sub-bands, 2nd LNA, LTC5510, IF BPF, IF amplifier)
   - [ ] 07 WB TX (LTC5510, 4 sub-bands, PHA-1+)
   - [ ] 08 LO (2x MAX2871)
-  - [ ] 09 FPGA (ECP5 banks, configuration, JTAG)
-  - [ ] 10 USB 3 (FX3, USB-C, crystal, flash)
-  - [ ] 11 PA interface (RJ45, RS-485, PTT interlock, coupler input, relay)
+  - [x] 09 FPGA (ECP5 banks, configuration, JTAG)
+  - [x] 10 USB 3 (FX3, USB-C, crystal, flash)
+  - [x] 11 PA interface (RJ45, RS-485, PTT interlock, coupler input, relay)
 - [ ] S4 PA board sheets and block simulations
   - [ ] Power and protection, bias servo, driver, final stage and transformer, LPF bank (7), T/R, coupler, MCU and RS-485
 - [ ] S5 complete system simulation (both boards in one netlist)
 - [ ] S6 digital: pin map check and interface simulations
 - [ ] S7 independent review rounds, close all findings
+- [ ] S8 part census and value merge: count the different extended parts on
+  both boards (JLCPCB setup fee about 3 USD each), replace values with JLC
+  basic parts or with values already on the board where the filter and bias
+  margins allow it, re-run the affected filter Monte Carlo and benches
