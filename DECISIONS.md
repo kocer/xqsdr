@@ -127,8 +127,13 @@ MRF101AN (JLC stock 0), 80 MHz VCXO/VCTCXO (JLC stock 0), AD9649-80 (stock 0).
 ### 4.1 Clock distribution (research of 2026-12-10)
 
 - SiT9365 (LVDS) feeds an LMK00105:
-  - Bank A, 1.8 V: AD9251 CLK+ single-ended (CLK− to ground through
-    0.1 µF ∥ 39 kΩ), divider /2. Do not connect 3.3 V CMOS to the AD9251.
+  - Bank A, 1.8 V: AD9251 CLK+ single-ended, divider /2. Do not connect
+    3.3 V CMOS to the AD9251. As built (sheet 04): CLK− to ground through
+    0.1 µF ∥ 33 kΩ. The data sheet (Rev. B Figure 54, single-ended 1.8 V
+    CMOS) shows only 0.1 µF from CLK− to ground. The 33 kΩ pulls CLK−
+    below the 0.9 V internal bias (10 kΩ, Table 3) to 0.69 V. 33 kΩ is a
+    JLC basic part and is already on the board (39 kΩ, the first value, is
+    an extended part: 0.72 V).
   - Bank B, 3.3 V: AD9744 CLOCK (the TSSOP version needs single-ended CMOS and
     does not accept LVDS), MAX2871 REF_IN x2 (AC coupled; it needs at least
     0.7 Vpp, one LVDS leg is not sufficient).
@@ -280,20 +285,76 @@ sources; the benches are `hardware/sim/bench_pa_*.py`.
   100 nF per drain.
 - Drain clamp: a fast diode from each drain to one SMBJ28A. A TVS
   directly at the drain adds too much voltage-dependent capacitance.
-- Bias: integrator servo per device (crossover about 100 Hz), PWM
-  setpoint with a hardware limit of 1.96 A per device. Hardware gate:
-  PTT AND interlock contact AND MCU enable AND no fault; bias only after
-  the drain switch is on and the T/R relay has closed.
+  bench_pa_clamp (6 m, 15 V, VSWR 2, 8 phases): the drain peak reaches
+  36.4 V (below 38 V), but with the TVS at its minimum VBR (31.1 V) the
+  clamp conducts on every RF cycle. No single TVS fits between the normal
+  VSWR 2 peak (36 V) and BVDSS 40 V over its VBR spread and temperature
+  drift. Change: the clamp node (a peak detector of both drains) has a
+  divider and a comparator: drain peak above about 30 V sets the fault
+  latch (below the TVS conduction at -10 C). The TVS stays as the fast
+  clamp for load steps; it cannot conduct continuously.
+  FIRMWARE VIN AND VSWR LIMIT: the drain peak is PA_VIN + RF swing.
+  The firmware reduces the drive with the measured reflected power
+  (PA_REFL_DET) and with PA_VIN (PA_VIN_MON) so that the drain peak stays
+  below the 30 V trip: matched load at 13.8 V gives 27.2 V on 6 m
+  (bench_pa_chain), so the margin for mismatch is small. Full 15 W only
+  near a matched load; at VSWR 2 the 15 V, 6 m drain peak is 22-36 V
+  depending on the load phase. Above PA_VIN 14.0 V the firmware lowers
+  the power limit (about 1 dB per volt as a start value; a measurement
+  on the board with the clamp-node voltage sets the final table).
+- Bias: integrator servo per device (OPA2171, rail-to-rail output;
+  the LM358 had less than 0.5 V margin for the worst-case gate voltage
+  6.07 V; crossover about 100 Hz), PWM setpoint with a hardware limit of
+  1.694 A per device. Hardware gate: PTT AND interlock contact AND MCU
+  enable AND no fault gives PA_TX_EN; the bias needs in addition
+  (a) PA_TX_EN delayed by 5.8 ms minimum, reset at each PTT off (relay
+  operate time 4 ms; the first design took the delay from the drain
+  supply RC, which stays charged for 0.3-0.6 s, so a quick re-PTT had no
+  delay), (b) drain power-good with hysteresis, (c) a valid band code
+  (code 0 = no filter holds the bias off). bench_pa_bias "reptt" (gaps
+  1-300 ms), bench_pa_logic cases H and J.
+- Band interlock: the band decoder (74HC237) latches the band code while
+  PA_TX_EN is high. A band change from the MCU during transmit does not
+  move a filter relay.
 - Coupler: the current shunt is in the return conductor (the antenna SMA
   shell is a copper island, 0.4 ohm to GND). A shunt in the centre
   conductor would need about 70 dB CMRR at 54 MHz.
+  ISLAND RULE: the antenna SMA body, its legs and the island copper touch
+  GND only through the four 1.6 ohm shunt resistors. No contact to the
+  front panel, the heat sink, the enclosure or the bottom GND copper
+  (keep-out under the island on all layers, no stitching vias, isolated
+  panel hole or insulating washer). A second path in parallel with the
+  shunt makes the coupler wrong without a visible fault (directivity and
+  reflected-power trip). A text note on sheet 06 repeats this rule.
+  The voltage-sample capacitor on PA_ANT is C0G 250 V (58 V peak at
+  VSWR 3).
+- Reflected-power trip threshold: made with a matched BAT54S (the same
+  part as the detectors), so the trip power follows the detector diode
+  drop over temperature (bench_pa_cpl "temp": 1.95-1.96 W from -10 to
+  60 C; with the fixed threshold of the first design +26 % / -23 %).
 - Filter relays: G6S-2F (2 A carry per pole), two per band, poles in
   parallel at the 4.5 ohm side. G6K (1 A) is not sufficient.
-- Filter Monte Carlo misses (80 m and 30-20 m A2, 6 m RL): accepted with
-  trim positions for a measurement-based adjustment (reason in
-  `pa/gen_05_lpf.py`).
-- Over-temperature trip at 60 C on the device copper (Tj 154 C at 15 V
-  idle with 3.8 K/W, Tj max 165 C).
+- Filter inductors: each string part is rated at or above the worst-case
+  RMS current of its arm (the generator stops otherwise). 12-10 m arm 7
+  is 56 + 22 + 22 nH (3 A parts) instead of one 1.7 A part at 1.77 A.
+  The DNP toroid fallback links are 2512 jumpers (7 A) for 2.7 A RMS.
+- Filter Monte Carlo misses (80 m, 30-20 m and 12-10 m A2, 6 m RL):
+  accepted with trim positions for a measurement-based adjustment (reason
+  in `pa/gen_05_lpf.py`). 12-10 m A3 on the board netlist 42 dB at about
+  320 MHz (target 45 dB, board parasitics): accepted deviation.
+- Over-temperature trip at 52.5 C on the device copper, open-NTC trip,
+  hardware bias limit 1.694 A: worst case (15 V, 35 C ambient, Rsa
+  0.4 K/W, 3.8 K/W junction to heat sink, MCU fault at 100 % PWM) Tj
+  148 C (first design: 1.96 A, 60.4 C trip, Tj 170 C). Cost: with Rsa
+  0.4 K/W the trip opens continuous class A transmit above about 33 C
+  ambient at 13.8 V; Rsa 0.35 K/W keeps it below the trip at 35 C
+  (bench_pa_thermal).
+- DC input: 7.5 A mini blade fuse (1 kA breaking capacity at 32 VDC) in a
+  hand-fitted Keystone 3568 holder; the 1206 fuse of the first design
+  broke only 45 A. The battery lead needs its own fuse at the battery
+  (CONNECTIONS.md 6).
+- Fan: 12 V fan directly on PA_VIN (up to 15 V). Use a fan rated for
+  15 V; the firmware keeps the PWM duty x PA_VIN at 12 V or less.
 
 ## 7. Digital and software
 

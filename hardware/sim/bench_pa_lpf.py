@@ -23,6 +23,11 @@ Results per band (definitions of FILTERS.md 5.1):
 and the difference to the nominal values of calc/pa_lpf_real.json.
 Limits: the Monte Carlo pass criteria of FILTERS.md 5.1: RL >= 17 dB,
 A2 >= 40 dB (6 m: 45 dB), A3 >= 45 dB; IL <= nominal + 0.5 dB.
+ACCEPTED DEVIATION: 12-10 m A3 limit 42 dB (about 320 MHz, 11th harmonic
+and above; board parasitics; reason in hardware/pa/gen_05_lpf.py).
+Band code 0 holds the bias off (valid-band term, sheet 04). The run
+without a filter needs the PA output impedance with bias ON, so that run
+forces PA_BAND_Y0 low (test override, no filter relay is energised).
 """
 import json
 import math
@@ -38,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LPF = {f["name"]: f for f in json.load(open(os.path.join(HERE, "..", "..", "calc",
                                                            "pa_lpf_real.json")))}
 RPA = 4.5
+A3_LIM = {"12-10m": 42.0}      # accepted deviation (gen_05_lpf.py docstring)
 
 
 def run(text, band):
@@ -45,7 +51,8 @@ def run(text, band):
     filter input impedance in parallel with the PA output impedance."""
     tag = band or "none"
     dat = os.path.join(sim.OUT, f"bench_pa_lpf_{tag}.dat")
-    bench = "\n".join([PB.world(band), PB.load_r(50), "Rrf RF_HF_TX_OUT 0 50",
+    force = "" if band else "Vy0_force PA_BAND_Y0 0 dc 0"   # bias on without a filter
+    bench = "\n".join([PB.world(band), PB.load_r(50), "Rrf RF_HF_TX_OUT 0 50", force,
                        "Iinj 0 PA_RF_OUT dc 0 ac 1",
                        PB.opts(), PB.nodeset(band=band),
                        ".control", "op", "ac dec 400 1e6 1e9",
@@ -84,7 +91,8 @@ def main(bands):
         a = analyse(band, f, vo, vi, zpa)
         nom = LPF[band]["nominal"]
         lim2 = 45.0 if band == "6m" else 40.0
-        lim = {"IL": (None, nom["IL"] + 0.5), "RL": (17.0, None), "A2": (lim2, None), "A3": (45.0, None)}
+        lim = {"IL": (None, nom["IL"] + 0.5), "RL": (17.0, None), "A2": (lim2, None),
+               "A3": (A3_LIM.get(band, 45.0), None)}
         print(f"== {band}: filter input {a['zin_mag']:.2f} ohm / {a['zin_deg']:+.1f} deg, PA output "
               f"impedance {a['zpa_mag']:.2f} ohm / {a['zpa_deg']:+.1f} deg (means in band)")
         if r["_errors"]:

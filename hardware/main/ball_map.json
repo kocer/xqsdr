@@ -101,6 +101,16 @@
    "group": "power",
    "source": "07_wb_tx.json"
   },
+  "A14": {
+   "net": "EN_5V0_TXMIX",
+   "bank": 1,
+   "pio": "PT65B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "01_power.json"
+  },
   "B1": {
    "net": "GPIF_DQ0",
    "bank": 7,
@@ -1713,6 +1723,7 @@
   "EN_5V0_IQ": "A13",
   "EN_5V0_LNA": "E9",
   "EN_5V0_TX": "B10",
+  "EN_5V0_TXMIX": "A14",
   "PG_3V3_A": "C9",
   "PG_V5P6": "B9",
   "PWR_SYNC_V5P6": "D9"

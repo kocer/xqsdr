@@ -64,7 +64,13 @@ M1 int_d1 int_g2 int_s1 MPD55015
 * P1dB about +26 dBm into 50 ohm, near the data sheet). The gain slope above
 * 20 MHz is a pole at 300 MHz (24.3 dB at 20 MHz to 23.0 dB at 250 MHz).
 * DC current from the low-passed pin 3 voltage (the supply sensitivity is
-* a DC property and must not load the RF output).
+* a DC property and must not load the RF output). Filter 1 kohm x 1 uF =
+* 160 Hz (1 ms), as PGA103 in rf.lib; both branches use the filtered
+* voltage (0.0585 S on the unfiltered pin 3 would be a 17 ohm load at RF
+* during start-up). (Before 2026-12-10: 1 Mohm x 1 uF = 1 s, the same
+* error as PHA13LN in conv.lib. In a bench transient of 10-100 ms the
+* filter output stayed below 4 V, so the start-up branch
+* V(RFOUT) x 0.2341 / 4 gave about 470 mA at 8 V instead of 234 mA.)
 * Pins: 1 RF_IN, 3 RF_OUT_DC_IN, 2 GND.
 .subckt PHA13HLN RFIN RFOUT GND PARAMS: GM=0.824 ISAT=0.24 RIN=74.2
 Vb int_vb GND 0.6
@@ -73,9 +79,9 @@ Bp int_p GND V = V(RFIN, int_vb)
 Rp int_p int_f 1k
 Cp int_f GND 0.5305p
 Bvd int_vd GND V = V(RFOUT, GND)
-Rvd int_vd int_vf 1e6
+Rvd int_vd int_vf 1k
 Cvd int_vf GND 1u
-Bo RFOUT GND I = (V(int_vf,GND) > 4 ? 0.2341 + 0.0155*(V(int_vf,GND)-8) : V(RFOUT,GND)*0.2341/4)
+Bo RFOUT GND I = (V(int_vf,GND) > 4 ? 0.2341 + 0.0155*(V(int_vf,GND)-8) : V(int_vf,GND)*0.2341/4)
 + + ISAT * tanh(GM * V(int_f) / ISAT)
 Ro RFOUT int_o 50
 Co int_o GND 10u

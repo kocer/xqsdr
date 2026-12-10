@@ -23,7 +23,8 @@ design. A lower R_PA needs a new LPF synthesis (FILTERS.md 5.1).
 
 Bias point: Idq 1.65 A per device (DECISIONS 6.1), set by the servo.
 VGS for 1.65 A at 13.4 V: 4.06 V on the fitted model (typical part);
-VGS(Q) spread 2-5 V (Table 4) is covered by the servo range 0-6.8 V.
+VGS(Q) spread 2-5 V (Table 4) is covered by the servo range 0-7.5 V
+(OPA2171 on PA_V8, sheet 04).
 
 Gate network (design study, hardware/sim/bench_pa_chain.py):
   - 22 ohm swamping per device (11 ohm for both, JLC basic part): close to
@@ -66,6 +67,36 @@ TVS breakdown (SMBJ28A: 31.1-34.4 V) plus the diode drop, the clamp
 conducts: 34.4 + 0.83 ohm x 3 A + 1 V = 37.9 V worst case at 3 A, below
 40 V. The reflected-power trip (sheet 04/06) limits the duration.
 
+DRAIN OVER-VOLTAGE TRIP (review finding B3, bench_pa_clamp): at VSWR 2
+the PA must run without a reflected-power trip (1.67 W reflected at
+15 W; the trip is at 2.1-3.1 W), but the drain peak at the high-impedance
+load phases is 36.4 V at 15 V input on 6 m (VSWR 2, 45 deg; the TVS at
+its maximum VBR does not limit it). With the TVS at its minimum VBR
+(31.1 V, and 30.0 V at -10 C) the clamp then conducts on every RF cycle
+(7 mA mean, 0.26 W at 0 deg): continuous conduction, distortion and TVS
+heating. No single TVS fits: the window between the normal VSWR 2 peak
+(36 V) and BVDSS (40 V, 38 V with margin) is smaller than the VBR spread
+plus temperature drift of any standard part (SMBJ30A: 33.3-36.8 V, 38.5 V
+at 70 C, then more than 40 V at a fault current).
+Arrangement now: the clamp node is a peak detector of both drains (ES1D
+charge, bleed resistor). The bleed is a divider, 1 Mohm + 36 kohm:
+PA_CLAMP_SNS = PA_CLAMP x 0.0348. A comparator (LM339 U3, sheet 04)
+trips the fault latch when PA_CLAMP_SNS > PA_OC_TH (1.031 V): PA_CLAMP
+> 29.7 V, drain peak about 30.1 V, below the TVS conduction (30.5 V at
+-10 C, VBR minimum). The TVS stays as the fast clamp for a load step
+(it acts in nanoseconds, the trip in microseconds: bench_pa_clamp
+"detect", clamp node stepped to 31.5 V: trip after 7.5 us, bias killed
+after 9.2 us; 29.0 V: no trip). Thus the clamp cannot conduct
+continuously: the PA trips first.
+Normal margin: matched load, 13.8 V: clamp node 23.6-26.5 V
+(bench_pa_chain); at 15 V about 1.4 V more (27.9 V on 6 m).
+FIRMWARE RULE (CONNECTIONS.md 6, DECISIONS.md 6.2): the firmware folds
+back the drive with the measured reflected power and PA_VIN so that the
+drain peak stays below the trip; at VSWR 2 full power is not available
+on all load phases (36 V drain peak at 15 V, 6 m). Recommended: full
+15 W up to VSWR 1.5; above, reduce power; at PA_VIN above 14.0 V reduce
+the 15 W limit by the same ratio (drain peak = PA_VIN + swing).
+
 Sources: PD55015-E Doc ID 12596 Rev 3 (Tables 2, 4, Fig. 3, 4, Table 10),
 AN1294 (land pattern, footprint xqsdr:ST_PowerSO-10RF_Formed_Lead),
 Bourns SRP1265A, Littelfuse SMBJ, DECISIONS.md 6 and 6.1.
@@ -105,7 +136,10 @@ for n in (1, 2):
 
 b.two("D", "SMBJ28A", "PA_CLAMP", "GND", lib_id="Device:D_Zener", fp="Diode_SMD:D_SMB",
       fields=P.fields("SMBJ28A", P.sim("SMBJ28A", "1=K 2=A")))
-P.r(b, "1M", "PA_CLAMP", "GND")
+# bleed and drain over-voltage sense divider (trip comparator on sheet 04)
+P.r(b, "1M", "PA_CLAMP", "PA_CLAMP_SNS")
+P.r(b, "36k", "PA_CLAMP_SNS", "GND")
+P.c(b, "100pF", "PA_CLAMP_SNS")             # 3.5 us with 34.8 kohm
 
 P.check_missing()
 write(s)

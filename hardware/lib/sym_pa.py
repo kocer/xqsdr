@@ -32,6 +32,25 @@ def lm358():
 
 
 # ====================================================================
+# OPA2171 dual op-amp, SOIC-8 (D). TI OPA171/OPA2171/OPA4171 data sheet
+# SBOS516H, pin configuration D package: 1 OUT A, 2 -IN A, 3 +IN A,
+# 4 V-, 5 +IN B, 6 -IN B, 7 OUT B, 8 V+. Same pin order as the LM358.
+# ====================================================================
+def opa2171():
+    P = [pin("3", "+INA", "input", "L", 0, 1),
+         pin("2", "-INA", "input", "L", 1, 1),
+         pin("5", "+INB", "input", "L", 3, 1),
+         pin("6", "-INB", "input", "L", 4, 1),
+         pin("1", "OUTA", "output", "R", 0, 1),
+         pin("7", "OUTB", "output", "R", 3, 1),
+         pin("8", "V+", "power_in", "T", 0, 1),
+         pin("4", "V-", "power_in", "B", 0, 1)]
+    return build("OPA2171_1U", "U", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+                 "Dual op-amp, 4.5-36 V, rail-to-rail output, SOIC-8, one unit",
+                 "OPA2171AIDR", P)
+
+
+# ====================================================================
 # 74HC21 dual 4-input AND, SOIC-14. Nexperia 74HC21 data sheet, pin
 # description: 1 1A, 2 1B, 3 n.c., 4 1C, 5 1D, 6 1Y, 7 GND, 8 2Y, 9 2A,
 # 10 2B, 11 n.c., 12 2C, 13 2D, 14 VCC (same pin numbers as the KiCad
@@ -141,4 +160,4 @@ def lm339():
                  "Quad comparator, open collector, SOIC-14, one unit", "LM339DR2G", P)
 
 
-SYMBOLS = [lm358, hc21, lvc1g74, ada4891_2, ao4407a, lm339]
+SYMBOLS = [lm358, opa2171, hc21, lvc1g74, ada4891_2, ao4407a, lm339]

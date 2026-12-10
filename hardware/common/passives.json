@@ -1,0 +1,233 @@
+{
+ "C|1e-05|0805|X7R/X5R/X7S/X6S/C0G|11.2": {
+  "LCSC": "C15850",
+  "MPN": "CL21A106KAYNNNE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "10uF 25V X5R ±10% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-05|0805|X7R/X5R/X7S/X6S/C0G|2.2": {
+  "LCSC": "C15850",
+  "MPN": "CL21A106KAYNNNE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "10uF 25V X5R ±10% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-05|0805|X7R/X5R/X7S/X6S/C0G|3.6": {
+  "LCSC": "C15850",
+  "MPN": "CL21A106KAYNNNE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "10uF 25V X5R ±10% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-05|0805|X7R/X5R/X7S/X6S/C0G|6.6": {
+  "LCSC": "C15850",
+  "MPN": "CL21A106KAYNNNE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "10uF 25V X5R ±10% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-06|0603|X7R/X5R/X7S/X6S/C0G|3.6": {
+  "LCSC": "C15849",
+  "MPN": "CL10A105KB8NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "1uF 50V X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-06|0603|X7R/X5R/X7S/X6S/C0G|6.6": {
+  "LCSC": "C15849",
+  "MPN": "CL10A105KB8NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "1uF 50V X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-07|0402|X7R/X5R/X7S/X6S/C0G|11.2": {
+  "LCSC": "C1525",
+  "MPN": "CL05B104KO5NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "100nF 16V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-07|0402|X7R/X5R/X7S/X6S/C0G|2.2": {
+  "LCSC": "C1525",
+  "MPN": "CL05B104KO5NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "100nF 16V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-07|0402|X7R/X5R/X7S/X6S/C0G|3.6": {
+  "LCSC": "C1525",
+  "MPN": "CL05B104KO5NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "100nF 16V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-07|0402|X7R/X5R/X7S/X6S/C0G|6.6": {
+  "LCSC": "C1525",
+  "MPN": "CL05B104KO5NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "100nF 16V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-08|0402|X7R/X5R/X7S/X6S/C0G|11.2": {
+  "LCSC": "C15195",
+  "MPN": "CL05B103KB5NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "10nF 50V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-08|0402|X7R/X5R/X7S/X6S/C0G|6.6": {
+  "LCSC": "C15195",
+  "MPN": "CL05B103KB5NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "10nF 50V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-09|0402|C0G|11.2": {
+  "LCSC": "C53547",
+  "MPN": "0402CG102J500NT",
+  "lib": "expand",
+  "on_board": true,
+  "desc": "1nF 50V C0G ±5% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-10|0402|C0G|3.6": {
+  "LCSC": "C1546",
+  "MPN": "0402CG101J500NT",
+  "lib": "base",
+  "on_board": true,
+  "desc": "100pF 50V C0G ±5% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-10|0402|C0G|6.6": {
+  "LCSC": "C1546",
+  "MPN": "0402CG101J500NT",
+  "lib": "base",
+  "on_board": true,
+  "desc": "100pF 50V C0G ±5% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|2.2e-05|0805|X7R/X5R/X7S/X6S/C0G|3.6": {
+  "LCSC": "C45783",
+  "MPN": "CL21A226MAQNNNE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "22uF 25V X5R ±20% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|2.2e-05|0805|X7R/X5R/X7S/X6S/C0G|6.6": {
+  "LCSC": "C45783",
+  "MPN": "CL21A226MAQNNNE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "22uF 25V X5R ±20% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|2.2e-11|0402|C0G|11.2": {
+  "LCSC": "C1555",
+  "MPN": "0402CG220J500NT",
+  "lib": "base",
+  "on_board": true,
+  "desc": "22pF 50V C0G ±5% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|4.7e-11|0402|C0G|11.2": {
+  "LCSC": "C1567",
+  "MPN": "0402CG470J500NT",
+  "lib": "base",
+  "on_board": false,
+  "desc": "47pF 50V C0G ±5% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "FB|600|0402": {
+  "LCSC": "C160977",
+  "MPN": "BLM15PX601SN1D",
+  "lib": "expand",
+  "on_board": true,
+  "desc": "-55℃~+125℃ 1 230mΩ 600Ω@100MHz 900mA ±25% 0402 Ferrite Beads ROHS"
+ },
+ "L|2.7e-08|0603|5|LQW18AN": {
+  "LCSC": "C98072",
+  "MPN": "LQW18AN27NJ00D",
+  "lib": "expand",
+  "on_board": false,
+  "desc": "210mΩ 27nH 440mA Consumer grade Unshielded Inductor ±5% 0603 Inductors (SMD) ROHS"
+ },
+ "R|0|0402|1": {
+  "LCSC": "C17168",
+  "MPN": "0402WGF0000TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 0Ω 50V 62.5mW Thick Film Resistor ±1% ±800ppm/℃ 0402 Chip Resistor - Surface Mo"
+ },
+ "R|10000|0402|1": {
+  "LCSC": "C25744",
+  "MPN": "0402WGF1002TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 10kΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface "
+ },
+ "R|1000|0402|1": {
+  "LCSC": "C11702",
+  "MPN": "0402WGF1001TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 1kΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface M"
+ },
+ "R|100|0402|1": {
+  "LCSC": "C25076",
+  "MPN": "0402WGF1000TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 100Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface "
+ },
+ "R|10|0402|1": {
+  "LCSC": "C25077",
+  "MPN": "0402WGF100JTCE",
+  "lib": "base",
+  "on_board": false,
+  "desc": "-55℃~+155℃ 10Ω 50V 62.5mW Thick Film Resistor ±1% ±200ppm/℃ 0402 Chip Resistor - Surface M"
+ },
+ "R|120|0402|1": {
+  "LCSC": "C25079",
+  "MPN": "0402WGF1200TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 120Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface "
+ },
+ "R|1e+06|0402|1": {
+  "LCSC": "C26083",
+  "MPN": "0402WGF1004TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 1MΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface M"
+ },
+ "R|2200|0402|1": {
+  "LCSC": "C25879",
+  "MPN": "0402WGF2201TCE",
+  "lib": "base",
+  "on_board": false,
+  "desc": "-55℃~+155℃ 2.2kΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface"
+ },
+ "R|33|0402|1": {
+  "LCSC": "C25105",
+  "MPN": "0402WGF330JTCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 33Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface M"
+ },
+ "R|4700|0402|1": {
+  "LCSC": "C25900",
+  "MPN": "0402WGF4701TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 4.7kΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface"
+ },
+ "R|470|0402|1": {
+  "LCSC": "C25117",
+  "MPN": "0402WGF4700TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 470Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface "
+ },
+ "R|51|0402|1": {
+  "LCSC": "C25125",
+  "MPN": "0402WGF510JTCE",
+  "lib": "expand",
+  "on_board": false,
+  "desc": "-55℃~+155℃ 50V 51Ω 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface M"
+ }
+}

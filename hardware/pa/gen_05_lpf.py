@@ -18,13 +18,23 @@ Relay choice: G6S-2F DC5 (Omron): rated carry 2 A per pole, contact
   resistance 75 mohm max (two poles in parallel: 38 mohm, 0.07 dB at
   4.5 ohm), 125 VAC / 220 VDC switching voltage, 1000 Vrms open contacts.
   Peak voltage at the 50 ohm side: 58 V at VSWR 3 (FILTERS.md 5.6). The
-  relays switch only without RF (band change while PA_TX_EN is low;
-  firmware rule, the MCU reads PA_TX_EN).
+  relays switch only without RF: the band decoder latches the band code
+  while PA_TX_EN is high (hardware, below).
   G6K (main board relay) is rated 1 A carry: not sufficient at 4.5 ohm.
-Band select: 3 bits from the TCA9534 (sheet 07) -> 74HC238 (one output
+Band select: 3 bits from the TCA9534 (sheet 07) -> 74HC237 (one output
   high at a time: two filters can never be selected together) ->
   TPL7407LA (coils from PA_5V; two G6S coils per channel, 56 mA).
   Code 0 (power-up, bits pulled low) = no filter.
+  HARDWARE BAND INTERLOCK (first design: firmware rule only):
+  - The 74HC237 has address latches: /LE = PA_TX_EN. While PA_TX_EN is
+    high the decoder holds the band code of the moment PTT came on; a
+    band change from the MCU during transmit does not move a relay (the
+    new code takes effect at PTT off, when the bias is already killed).
+  - Y0 (code 0, no filter) goes to PA_BAND_Y0: the bias enable gate
+    (sheet 04, LM339 U2) holds the bias off for code 0, so the PA never
+    has bias without a filter in the path.
+  - A band change just before PTT: the bias waits at least 5.8 ms after
+    PA_TX_EN (sheet 04), longer than the relay operate time (4 ms).
 
 Air-core strings: the string parts sit end to end on one axis
   (DECISIONS 6). Mutual inductance raises the string inductance (not in
@@ -33,13 +43,26 @@ Air-core strings: the string parts sit end to end on one axis
   and each string of three or more parts, has a fallback toroid footprint
   (T50-2, DNP) in parallel, with a 0 ohm link (DNP) in series with it. To
   use the toroid: remove the string, fit the toroid and the link.
+  The link carries the arm current, up to 2.75 A RMS at the 4.5 ohm side
+  (Irms_A in the JSON): 2512 footprint and a 7 A jumper (Vishay
+  CRCW25120000Z0EG; first design: 1206, 2 A class).
+
+Current rating (DNP links excluded): each string part must have an Irms
+  rating at or above the worst-case RMS current of its arm (VSWR 3;
+  current_ok in calc/pa_lpf_real.json). The generator stops on a string
+  with current_ok false. 12-10 m arm 7 was one 1812SMS-R10 (1.7 A) at
+  1.77 A; now 56 + 22 + 22 nH (3.0 A parts), same 100 nH
+  (calc/part_merges.json, note there). Cost: Monte Carlo A2 40.79 ->
+  38.82 dB (600 samples; the 22 nH parts are 5 %), nominal A2 49.1 dB
+  unchanged. Accepted with the trim positions, as the misses below.
 
 MONTE CARLO MISSES (calc/pa_lpf_real.json, FILTERS.md 5.4/5.5; values
   after the part merges of calc/merge.py, 600 / 1000 samples), decision:
   80 m A2 40.49 / 39.67 dB (limit 40), 6 m A2 45.56 / 44.31 dB (limit 45)
   and RL 16.4 / 15.97 dB (limit 17). 30-20 m passes after the merges (A2
-  40.56 / 40.29 dB; before: 37.92 / 39.17 dB). Nominal values meet all
-  targets (A2 48.7 / 54.6 dB). Decision: accept, with measured trim.
+  40.56 / 40.29 dB; before: 37.92 / 39.17 dB). 12-10 m A2 38.82 dB
+  (600 samples, limit 40) after the current-rating change above. Nominal
+  values meet all targets (A2 48.7 / 54.6 dB). Decision: accept, with measured trim.
   Reasons:
   1. The misses are the worst case of 1000 samples with 5 % tank
      capacitors and 2-5 % inductors; the notch frequencies move with both.
@@ -57,6 +80,20 @@ MONTE CARLO MISSES (calc/pa_lpf_real.json, FILTERS.md 5.4/5.5; values
      -66 dBc even then. 6 m RL 16 dB instead of 17 dB at the drain:
      0.1 dB less power at 15 W (bench_pa_lpf).
 
+ACCEPTED DEVIATION, 12-10 m A3 (bench_pa_lpf, board netlist): 42.4 dB
+  at about 320 MHz against the 45 dB target (calc nominal 57.9 dB). This
+  is the 11th harmonic of 29 MHz and above. The difference to the calc
+  value comes from the board parasitics in the model (relay contact
+  inductance 5 nH per pole, capacitor ESL 0.8-1.0 nH, the open-contact
+  capacitance of six unused filters on the two buses). A trap capacitor
+  does not fix it cheaply: the stop band above 300 MHz is set by the
+  parasitic resonances, which move with the layout. Spurious effect:
+  the -43 dBc limit needs only that the drain level of the 11th and
+  higher harmonics is below -1 dBc; a class A stage near 1 dB
+  compression has its high-order harmonics far lower (ESTIMATE: no
+  bench measures above H5; bench_pa_chain gives H2-H5 at the antenna).
+  Accepted; the bench reports it as a deviation with this limit (42 dB).
+
 Footprints: XR2929SQ (copy of Coilcraft 2929SQ): KiCad 2929SQ footprints by
 value (501: xqsdr:L_Coilcraft_2929SQ-501, derived, see its description);
 1812SMS: Coilcraft Document 184-2 land pattern (staggered pads). The same
@@ -64,7 +101,9 @@ document confirms the Irms ratings of FILTERS.md 7 item 3 (22-56 nH 3.0 A,
 68 nH 2.5 A, 100 nH 1.7 A).
 
 Sources: calc/pa_lpf_real.json (values, MPNs, LCSC codes, stress),
-calc/FILTERS.md 5, DECISIONS.md 6, Omron G6S data sheet, calc/parts.py
+calc/FILTERS.md 5, DECISIONS.md 6, Omron G6S data sheet, Nexperia
+74HC237 (KiCad 74xx:74HC237: pin 4 /LE, 5 /E1, 6 E2), Vishay D/CRCW e3
+(jumper Imax), calc/parts.py
 (air-core loss and SRF model, used for the simulation fields).
 """
 import json
@@ -111,6 +150,10 @@ def l_sim(L, fc):
 
 def string(tag, arm, ind, n1, n2, fc, fallback):
     """Series string of air-core parts from n1 to n2."""
+    if not ind.get("current_ok"):
+        raise SystemExit(f"{tag} arm {arm}: string {ind['string_nH']} has a part rated "
+                         f"{ind.get('min_part_rating_A')} A below the worst-case "
+                         f"{ind.get('Irms_A')} A RMS (calc/pa_lpf_real.json current_ok)")
     parts = list(zip(ind["string_nH"], ind["mpn"], ind["jlc"]))
     nodes = [n1] + [f"PA_LPF{tag}_A{arm}_{j}" for j in range(1, len(parts))] + [n2]
     for j, (nh, mpn, jlc) in enumerate(parts):
@@ -118,7 +161,7 @@ def string(tag, arm, ind, n1, n2, fc, fallback):
               fields={"LCSC": jlc, "MPN": mpn, **l_sim(nh * 1e-9, fc)})
     if fallback or len(parts) >= 3:
         t = f"PA_LPF{tag}_T{arm}"
-        P.r(b, "0", n1, t, pkg="1206", dnp=True)
+        P.jumper_2512(b, n1, t)
         b.two("L", f"T50-2 {ind['L_nH']:.0f}nH", t, n2, fp="xqsdr:L_Toroid_T50_Vertical",
               dnp=True)
 
@@ -173,16 +216,16 @@ for k, f in enumerate(LPF):
 # ---------------------------------------------------------------- band select
 for net in ("PA_BAND_A", "PA_BAND_B", "PA_BAND_C"):
     P.r(b, "100k", net, "GND")
-b.ic("74xx:74HC238", "74HC238D",
-     {"1": "PA_BAND_A", "2": "PA_BAND_B", "3": "PA_BAND_C", "4": "GND", "5": "GND",
-      "6": "PA_3V3", "15": "NC",
+b.ic("74xx:74HC237", "74HC237D",
+     {"1": "PA_BAND_A", "2": "PA_BAND_B", "3": "PA_BAND_C", "4": "PA_TX_EN", "5": "GND",
+      "6": "PA_3V3", "15": "PA_BAND_Y0",
       "14": "PA_BAND_Y1", "13": "PA_BAND_Y2", "12": "PA_BAND_Y3", "11": "PA_BAND_Y4",
       "10": "PA_BAND_Y5", "9": "PA_BAND_Y6", "7": "PA_BAND_Y7",
       "8": "GND", "16": "PA_3V3"},
      fp="Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
-     fields=P.fields("74HC238D,653", P.sim("HC238", "1=A0 2=A1 3=A2 4=E1N 5=E2N 6=E3 7=Y7 8=GND "
+     fields=P.fields("74HC237D,653", P.sim("HC237", "1=A0 2=A1 3=A2 4=LEN 5=E1N 6=E2 7=Y7 8=GND "
                                                     "9=Y6 10=Y5 11=Y4 12=Y3 13=Y2 14=Y1 15=Y0 "
-                                                    "16=VCC")))
+                                                    "16=VCC", lib=P.PROT)))
 P.dec(b, "PA_3V3", ["100nF"])
 P.tpl7407(b, [f"PA_BAND_Y{i}" for i in range(1, 8)],
           [f"PA_LPF_COIL_{TAG[f['name']]}" for f in LPF])

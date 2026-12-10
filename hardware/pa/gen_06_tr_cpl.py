@@ -18,6 +18,8 @@ SIGNAL PATH
 COUPLER (no transformer, no toroid)
   Forward and reflected waves: V+ = (V + Z0 I) / 2, V- = (V - Z0 I) / 2.
   Voltage sample a = k V: capacitive divider 8.2 pF / 1 nF at PA_ANT
+    (8.2 pF: C0G 250 V, 0603, Murata GQM1875C2E8R2CB12D; PA_ANT has 58 V
+    peak at VSWR 3, so a 50 V part is not sufficient)
     (k = 8.2 / 1012.7 = 0.0081 with 2 x 2 pF op-amp input and 0.5 pF pads).
     0.47 ohm in series with the 1 nF: compensates the shunt inductance
     (below).
@@ -25,6 +27,15 @@ COUPLER (no transformer, no toroid)
     shell of the antenna SMA is a separate copper island; four 1.6 ohm
     0805 resistors (0.4 ohm) are the only connection from the island to
     GND. Then b = V(island) is referenced to GND.
+    ISLAND RULE (LAYOUT and MECHANICAL, DECISIONS.md 6.2; text note on
+    this sheet): the antenna SMA body, its mounting legs and the island
+    copper must not touch GND by any other path: no contact to the
+    front panel, the heat sink, the enclosure or the bottom GND copper
+    (keep-out on all layers under the island, no stitching vias, an
+    insulating washer or an isolated panel hole for the SMA). A second
+    path in parallel with the 0.4 ohm shunt makes the current sample
+    wrong: the directivity and the reflected-power trip fail without
+    any visible fault.
     Reason: a shunt in the centre conductor has the full line voltage
     (38.7 V peak) on both ends. The difference 0.4 ohm x 0.775 A = 0.31 V
     is 42 dB below the common mode; 25 dB directivity would need about
@@ -64,19 +75,36 @@ DETECTORS: BAT54S voltage doublers (100 nF in, 10 nF hold, 10 kohm load:
   ADC; PA_REFL_DET also to the trip comparator, sheet 04). The MCU
   removes the diode offset with a reading at zero power before each
   transmission (firmware).
-TRIP LEVEL: PA_REFL_TH = 0.323 V (47 k / 5.1 k from PA_3V3). bench_pa_cpl
-  (15 W incident, 7.1 MHz): PA_REFL_DET 0.31 V at 2.0 W reflected, 0.60 V
-  at 3.75 W (VSWR 3): trip at about 2.1 W reflected (VSWR 2.2 at 15 W).
-  On 6 m the reflected reading is 1.7 dB lower: trip at about 3.1 W,
-  still below VSWR 3 at 15 W. The first value (33 k, 0.44 V) tripped at
-  2.8 W and would not trip at VSWR 3 on 6 m.
+TRIP LEVEL, TEMPERATURE COMPENSATED: the doubler output is about
+  2 x (Vpeak - VF); VF of each diode falls about 1.5-2 mV/K. With a fixed
+  threshold (first design: 47 k / 5.1 k, 0.323 V) the trip power moved
+  by much more than 10 % from 0 to 60 C. Now the threshold is made with
+  a matched BAT54S (same part, both diodes in series, about 50 uA):
+  PA_3V3 - 3.3 k / 1 k (0.767 V, 767 ohm) - BAT54S D1 + D2 - PA_REFL_TH
+  - 6.8 kohm to GND, 100 nF. PA_REFL_TH = (0.767 V - 2 VF) x 0.90 =
+  about 0.32 V at 25 C; it falls when VF rises (cold) and rises when VF
+  falls (hot), as the detector output does. The divider source
+  resistance must be low against the 6.8 k load: the share of the diode
+  drift that reaches PA_REFL_TH is RL / (RL + Rsource). The first
+  version (22 k / 10 k, 8.2 k load: share 0.54) gave +8 % / -8 % trip
+  power at -10 / 60 C; with the share 0.90: 1.95 / 1.96 / 1.96 / 1.96 W
+  at -10 / 0 / 25 / 60 C (within 0.3 %; fixed threshold: +26 % / -23 %).
+  The temperature data of the BAT54 model (EG, XTI) are estimates
+  (sim/models/conv.lib): the bench shows the tracking, a measurement
+  in a freezer and with a hot-air gun confirms it. bench_pa_cpl ("temp"): trip
+  power at -10, 25 and 60 C. Place the reference BAT54S next to the two
+  detector BAT54S (same copper temperature; LAYOUT NOTE).
+  Trip level at 25 C (bench_pa_cpl, 15 W incident, 7.1 MHz): 1.96 W
+  reflected (VSWR 2.1 at 15 W; PA_REFL_TH 0.302 V); on 6 m the reflected
+  reading is 1.7 dB lower: trip at about 2.9 W, still below VSWR 3 at
+  15 W. The drain over-voltage trip (sheets 03/04) acts in addition.
 SAMPLE OUTPUT (RF_CPL_IN, SMA, coax to the main board ADC channel B,
   +10 dBm full scale): PA_CPL_FWD - 100 nF - 100 ohm - 100 ohm shunt:
   source impedance 50 ohm, -6.2 dBm at 15 W forward into 50 ohm
   (16 dB below the ADC full scale; agreed range -10 to 0 dBm).
   bench_pa_cpl measures it.
 
-Sources: Omron G6S data sheet; ADI ADA4891 Rev. E (2.7-5.5 V, 220 MHz,
+Sources: Omron G6S data sheet; Murata GQM1875C2E8R2CB12D (C0G 250 V); ADI ADA4891 Rev. E (2.7-5.5 V, 220 MHz,
 rail-to-rail output); Nexperia BAT54 series; UNI-ROYAL 0805W8F (0.125 W).
 """
 from board import sheet, write
@@ -96,15 +124,20 @@ P.tpl7407(b, ["PA_TX_EN", "PA_INTLK_DRV", "GND", "GND", "GND", "GND", "GND"],
 P.dec(b, "PA_5V", ["100nF"])
 
 # ---------------------------------------------------------------- antenna port
-b.ic("Connector:Conn_Coaxial", "SMA (ANT)", {"1": "PA_ANT", "2": "PA_ANT_SH"},
-     prefix="J", fp=P.FP_SMA, sim=False)
+P.sma(b, "PA_ANT", "SMA (ANT)", shell="PA_ANT_SH")
+b.note("ANTENNA SMA SHELL = COUPLER SHUNT ISLAND (PA_ANT_SH).\n"
+       "SMA body, legs and island copper connect to GND ONLY through the\n"
+       "four 1.6 ohm shunt resistors. No contact to the front panel, heat\n"
+       "sink, enclosure or bottom GND copper: keep-out under the island on\n"
+       "all layers, no stitching vias, isolated panel hole or insulating\n"
+       "washer. DECISIONS.md 6.2.")
 for _ in range(4):
     # simulation: 1.6 ohm with 0.75 nH (0805 part with pads and vias, ESTIMATE)
     b.two("R", "1.6", "PA_ANT_SH", "GND", fp=P.FP["0805"],
           fields=P.fields(P.r_mpn("1.6", "0805"), P.sim("RL", "1=1 2=2", "R=1.6 L=0.75n")))
 
 # ---------------------------------------------------------------- samples
-P.c(b, "8.2pF", "PA_ANT", "PA_CPL_V")
+P.c(b, "8.2pF/250V", "PA_ANT", "PA_CPL_V")
 P.c(b, "1nF/C0G", "PA_CPL_V", "PA_CPL_VC")
 P.r(b, "0.47", "PA_CPL_VC", "GND")
 P.c(b, "1nF/C0G", "PA_CPL_V", "GND", dnp=True)        # divider trim position
@@ -150,9 +183,14 @@ for src, ac, det in (("PA_CPL_FWD", "PA_FWD_AC", "PA_FWD_DET"),
          prefix="D", fp="Package_TO_SOT_SMD:SOT-23", fields=BAT)
     P.c(b, "10nF", det)
     P.r(b, "10k", det, "GND")
-# trip threshold (sheet 04 comparator): 3.3 V x 5.1/(47+5.1) = 0.323 V
-P.r(b, "47k", "PA_3V3", "PA_REFL_TH")
-P.r(b, "5.1k", "PA_REFL_TH", "GND")
+# trip threshold (sheet 04 comparator), temperature compensated with a
+# matched BAT54S (docstring): (0.767 V - 2 VF) x 0.9 -> about 0.32 V at 25 C
+P.r(b, "3.3k", "PA_3V3", "PA_REFL_REF")
+P.r(b, "1k", "PA_REFL_REF", "GND")
+b.ic("Device:D_Dual_Series_AKC", "BAT54S", {"1": "PA_REFL_REF", "3": "NC",
+                                            "2": "PA_REFL_TH"},
+     prefix="D", fp="Package_TO_SOT_SMD:SOT-23", fields=BAT)
+P.r(b, "6.8k", "PA_REFL_TH", "GND")
 P.c(b, "100nF", "PA_REFL_TH")
 P.tp(b, "PA_REFL_DET")
 

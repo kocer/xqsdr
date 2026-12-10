@@ -1944,7 +1944,7 @@
    "A2_dB": 40.0,
    "A3_dB": 45.0
   },
-  "meets_targets_mc": true,
+  "meets_targets_mc": false,
   "nominal": {
    "IL": 0.27,
    "RL": 23.4,
@@ -1953,9 +1953,9 @@
   },
   "mc_worst": {
    "IL": 0.33,
-   "RL": 18.81,
-   "A2": 40.79,
-   "A3": 50.39
+   "RL": 18.89,
+   "A2": 38.82,
+   "A3": 54.21
   },
   "strings_nH": [
    [
@@ -1968,10 +1968,12 @@
     68
    ],
    [
-    100
+    56,
+    22,
+    22
    ]
   ],
-  "parts": 4,
+  "parts": 6,
   "inductors": [
    {
     "arm": 1,
@@ -2025,17 +2027,23 @@
     "arm": 7,
     "L_nH": 100.0,
     "string_nH": [
-     100
+     56,
+     22,
+     22
     ],
     "mpn": [
-     "1812SMS-R10GLC"
+     "1812SMS-56NGLC",
+     "1812SMS-22NJLC",
+     "1812SMS-22NJLC"
     ],
     "jlc": [
-     "C19191687"
+     "C20417004",
+     "C19191646",
+     "C19191646"
     ],
     "Irms_A": 1.77,
-    "min_part_rating_A": 1.7,
-    "current_ok": false
+    "min_part_rating_A": 3.0,
+    "current_ok": true
    }
   ],
   "capacitors": [
@@ -2332,6 +2340,19 @@
     "new_n": 4,
     "old_pF": 112.0,
     "new_pF": 108
+   },
+   {
+    "kind": "L",
+    "arm": 7,
+    "old_string": [
+     100
+    ],
+    "new_string": [
+     56,
+     22,
+     22
+    ],
+    "note": "current rating, not a merge: 1812SMS-R10 is rated 1.7 A, the worst-case RMS current is 1.77 A (VSWR 3). 56 + 22 + 22 nH (3.0 A parts), same total. Monte Carlo A2 40.79 -> 38.82 dB (5 % 22 nH parts): accepted with the trim positions (hardware/pa/gen_05_lpf.py)."
    }
   ]
  },

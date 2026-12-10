@@ -22,6 +22,7 @@ CONV = "../sim/models/conv.lib"
 CLOCK = "../sim/models/clock.lib"
 POWER = "../sim/models/power.lib"
 DIGITAL = "../sim/models/digital.lib"
+PROT = "../sim/models/pa_prot.lib"
 FP_SMA = "Connector_Coaxial:SMA_Amphenol_132289_EdgeMount"
 FP_TP = "TestPoint:TestPoint_Pad_D1.0mm"
 
@@ -93,7 +94,9 @@ def r(b, value, n1, n2, pkg="0402", dnp=False):
 FPC = {"0402": "Capacitor_SMD:C_0402_1005Metric", "0603": "Capacitor_SMD:C_0603_1608Metric",
        "0805": "Capacitor_SMD:C_0805_2012Metric", "1206": "Capacitor_SMD:C_1206_3216Metric"}
 CAP = {
-    "8.2pF": ("8.2pF", FPC["0402"], "0402CG8R2C500NT"),        # C0G 50 V
+    # Coupler voltage sample on PA_ANT: 58 V peak at VSWR 3 (FILTERS.md
+    # 5.6), so 2 x 58 V needs more than 100 V: Murata GQM C0G 250 V, 0603.
+    "8.2pF/250V": ("8.2pF", FPC["0603"], "GQM1875C2E8R2CB12D"),
     "100pF": ("100pF", FPC["0402"], "0402CG101J500NT"),        # C0G 50 V
     "1nF/C0G": ("1nF", FPC["0402"], "0402CG102J500NT"),        # C0G 50 V
     "1nF": ("1nF", FPC["0402"], "0402CG102J500NT"),            # C0G 50 V (one 1 nF part)
@@ -132,6 +135,25 @@ def sim(name, pins, params=None, lib=LIB):
     return f
 
 
+def jumper_2512(b, n1, n2, dnp=True):
+    """0 ohm link for a toroid fallback (DNP). Vishay CRCW2512 jumper:
+    Imax 7.0 A (D/CRCW e3 data sheet, jumper table), against about 2.7 A
+    RMS in the 4.5 ohm side arms (calc/pa_lpf_real.json Irms_A). A 1206
+    jumper (UNI-ROYAL, 2 A class) is not sufficient."""
+    return b.two("R", "0", n1, n2, fp=FP["2512"],
+                 fields=fields("CRCW25120000Z0EG", {"Sim.Device": "R", "Sim.Params": "r=1m"}),
+                 dnp=dnp)
+
+
+def hand(mpn, extra=None):
+    """Fields of a part that JLCPCB does not assemble (fitted by hand):
+    MPN and Assembly=hand, no LCSC code (bom_check accepts it)."""
+    f = {"MPN": mpn, "Assembly": "hand"}
+    if extra:
+        f.update(extra)
+    return f
+
+
 def pwr_flag(b, net):
     """PWR_FLAG on a net that only passive parts (FET, inductor) drive."""
     x, y = b._next(10.16, 10.16)
@@ -143,9 +165,11 @@ def tp(b, net):
     b.ic("Connector:TestPoint", "TP", {"1": net}, prefix="TP", fp=FP_TP, sim=False)
 
 
-def sma(b, net, value="SMA"):
-    return b.ic("Connector:Conn_Coaxial", value, {"1": net, "2": "GND"},
-                prefix="J", fp=FP_SMA, sim=False)
+def sma(b, net, value="SMA", shell="GND"):
+    """Edge-mount SMA (Amphenol 132289), fitted by hand (JLC stock is low
+    and the part is an edge clip, see DECISIONS.md 6.2)."""
+    return b.ic("Connector:Conn_Coaxial", value, {"1": net, "2": shell},
+                prefix="J", fp=FP_SMA, sim=False, fields=hand("132289"))
 
 
 def n7002(b, g, s, d):

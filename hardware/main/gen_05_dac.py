@@ -126,16 +126,6 @@ V.dec(b, "3V3_A", ["1uF"])
 V.pwr_flag(b, "DAC_AVDD")
 V.pwr_flag(b, "DAC_DVDD")
 
-# ------------------------------------------------------------------ I/Q mode relay
-# DECISIONS.md 14: this DAC is also the I channel of the ADL5375 IQ
-# modulator (sheet 07). The modulator needs DC coupling (500 mV bias, LO
-# leakage nulling with DC offsets), which the transformer cannot pass.
-# K502 (G6K-2F-Y, DPDT) connects the DAC outputs either to the transformer
-# (released: the HF / IF path below, unchanged) or to TXI_P / TXI_N (sheet
-# 07: 50 ohm to GND each, baseband LPF, ADL5375 I inputs).
-V.relay(b, "DACI_K", "DACI_K_L", "DAC_IOUTA", "DAC_TA", "TXI_P",
-        "DAC_IOUTB", "DAC_TB", "TXI_N")
-
 # ------------------------------------------------------------------ output transformer
 V.r(b, "200", "DAC_TA", "DAC_TB")
 b.ic("xqsdr:ADT4-6T", "ADT4-6T+",
@@ -149,6 +139,18 @@ b.ic("xqsdr:ADT4-6T", "ADT4-6T+",
 V.relay(b, "DACS_K", "DACS_K_L", "RF_DAC_OUT", "RF_DAC_HF", "DACS_IF_IN",
         "DACS_IF_IN", "DACS_IF_T", "NC")
 V.r(b, "49.9", "DACS_IF_T", "GND")
+
+# ------------------------------------------------------------------ I/Q mode relay
+# DECISIONS.md 14: this DAC is also the I channel of the ADL5375 IQ
+# modulator (sheet 07). The modulator needs DC coupling (500 mV bias, LO
+# leakage nulling with DC offsets), which the transformer cannot pass.
+# K502 (G6K-2F-Y, DPDT) connects the DAC outputs either to the transformer
+# (released: the HF / IF path, unchanged) or to TXI_P / TXI_N (sheet 07:
+# 50 ohm to GND each, baseband LPF, ADL5375 I inputs). Placed after the
+# split relay so that the references agree with the text: K501 = split,
+# K502 = I/Q.
+V.relay(b, "DACI_K", "DACI_K_L", "DAC_IOUTA", "DAC_TA", "TXI_P",
+        "DAC_IOUTB", "DAC_TB", "TXI_N")
 V.driver(b, ["DAC_IF_SEL", "DAC_IQ_SEL"] + ["GND"] * 5, ["DACS_K_L", "DACI_K_L"] + ["NC"] * 5)
 
 # ------------------------------------------------------------------ HF path: reconstruction LPF

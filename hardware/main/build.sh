@@ -3,6 +3,7 @@
 # KiCad canonical form, ERC.
 #   ./build.sh                 all generators
 #   ./build.sh gen_03_hf_rx.py only the given generators (others keep their file)
+# Exit status 1 when fp_pin_check.py finds a pin without pad or a pad without pin.
 # A lock serialises parallel builds (several authors work at the same time).
 set -e
 cd "$(dirname "$0")"
@@ -16,3 +17,5 @@ kicad-cli sch upgrade --force xqsdr_main.kicad_sch >/dev/null 2>&1 || true
 kicad-cli sch erc xqsdr_main.kicad_sch -o erc.rpt --severity-all >/dev/null 2>&1 || true
 grep -E "^\*\* ERC" erc.rpt | tail -2
 grep -oP '\[[a-z_]+\]' erc.rpt | sort | uniq -c | sort -rn
+# Symbol pin numbers against footprint pad numbers (ERC does not check this).
+python3 ../common/fp_pin_check.py xqsdr_main.kicad_sch

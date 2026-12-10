@@ -26,6 +26,15 @@ FP_L0603 = "Inductor_SMD:L_0603_1608Metric"
 FP_L0805 = "Inductor_SMD:L_0805_2012Metric"
 FP_L1008 = "Inductor_SMD:L_1008_2520Metric"
 
+# Connectors that are fitted by hand after JLC assembly (no LCSC code):
+# footprint regex -> MPN. Board.ic() adds "Assembly" = "hand" and the MPN
+# when the part has no LCSC code (only with Board.auto_parts).
+HAND_FIT = {
+    r"^Connector_Coaxial:SMA_Amphenol_132289_EdgeMount$": "132289",   # Amphenol RF
+    r"^Connector_PinHeader_2\.54mm:PinHeader_1x(\d\d)_P2\.54mm_Vertical$":
+        "613{0}11121",                 # Wuerth WR-PHD, {0} = pins (61300611121 = 1x6)
+}
+
 
 class Board:
     """Reference counter and placement cursor for one sheet."""
@@ -37,6 +46,10 @@ class Board:
         self.x, self.y = 25.4, 38.1
         self.col_w = 0.0
         self.parts = []          # (ref, lib_id, value, fields) for the BOM check
+        # True: two() fills a missing LCSC/MPN of R, C, L and FB from
+        # passives.py (value, package, voltage of the nets). A board sets
+        # it in its sheet() function.
+        self.auto_parts = False
 
     def ref(self, prefix):
         k = self.count.get(prefix, 0) + 1
@@ -77,8 +90,17 @@ class Board:
         h = max(ys) - min(ys) + 15.24
         x, y = self._next(w, h)
         r = ref or self.ref(prefix)
+        # A test point is a copper pad, not a part: not in the BOM.
+        in_bom = not (self.auto_parts and lib_id.startswith("Connector:TestPoint"))
+        if self.auto_parts and not (fields or {}).get("LCSC"):
+            import re
+            for rx, mpn in HAND_FIT.items():
+                m = re.match(rx, fp or "")
+                if m:
+                    n = f"{int(m.group(1)):03d}" if m.groups() else ""
+                    fields = {**(fields or {}), "MPN": mpn.format(n), "Assembly": "hand"}
         self.s.sym(lib_id, r, value, x, y, fp=fp, unit=unit, fields=fields,
-                   dnp=dnp, sim=sim)
+                   dnp=dnp, sim=sim, in_bom=in_bom)
         for num in sorted(unit_set):
             net = netmap[num]
             if net == "NC":
@@ -99,6 +121,14 @@ class Board:
         prefix = {"FB": "FB"}.get(kind, kind)
         fpd = fp or {"R": FP_R, "C": FP_C, "L": FP_L0603, "FB": "Inductor_SMD:L_0402_1005Metric",
                      "D": "Diode_SMD:D_SOD-323"}[kind]
+        if (self.auto_parts and kind in ("R", "C", "L", "FB") and lib_id is None
+                and not (fields or {}).get("LCSC")):
+            import passives
+            got = passives.pick(kind, value, fpd, nets=(n1, n2))
+            if got:
+                # the code first, then the other fields (for example Sim.*)
+                fields = {**got, **{k: v for k, v in (fields or {}).items()
+                                    if k not in ("LCSC", "MPN")}}
         x, y = self._next(7.62, 15.24)
         r = ref or self.ref(prefix)
         self.s.sym(lib, r, value, x, y, rot=0, fp=fpd, fields=fields, dnp=dnp)

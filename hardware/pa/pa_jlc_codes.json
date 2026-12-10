@@ -1,4 +1,10 @@
 {
+ "0402CG101J500NT": {
+  "lcsc": "C1546",
+  "name": "100pF ±5% 50V",
+  "stock": 3852215,
+  "type": "base"
+ },
  "0402CG102J500NT": {
   "lcsc": "C53547",
   "name": "1nF ±5% 50V",
@@ -107,6 +113,12 @@
   "stock": 1727164,
   "type": "base"
  },
+ "0402WGF2002TCE": {
+  "lcsc": "C25765",
+  "name": "厚膜电阻 20kΩ ±1% 62.5mW",
+  "stock": 3794404,
+  "type": "base"
+ },
  "0402WGF2200TCE": {
   "lcsc": "C25091",
   "name": "厚膜电阻 220Ω ±1% 62.5mW",
@@ -149,6 +161,12 @@
   "stock": 161111,
   "type": "expand"
  },
+ "0402WGF2872TCE": {
+  "lcsc": "C26972",
+  "name": "厚膜电阻 28.7kΩ ±1% 62.5mW",
+  "stock": 34505,
+  "type": "expand"
+ },
  "0402WGF2940TCE": {
   "lcsc": "C270618",
   "name": "厚膜电阻 294Ω ±1% 62.5mW",
@@ -167,6 +185,12 @@
   "stock": 2464346,
   "type": "base"
  },
+ "0402WGF3301TCE": {
+  "lcsc": "C25890",
+  "name": "厚膜电阻 3.3kΩ ±1% 62.5mW",
+  "stock": 1515646,
+  "type": "base"
+ },
  "0402WGF3302TCE": {
   "lcsc": "C25779",
   "name": "厚膜电阻 33kΩ ±1% 62.5mW",
@@ -178,6 +202,12 @@
   "name": "厚膜电阻 33Ω ±1% 62.5mW",
   "stock": 4150995,
   "type": "base"
+ },
+ "0402WGF3602TCE": {
+  "lcsc": "C43676",
+  "name": "厚膜电阻 36kΩ ±1% 62.5mW",
+  "stock": 200734,
+  "type": "expand"
  },
  "0402WGF4700TCE": {
   "lcsc": "C25117",
@@ -239,6 +269,12 @@
   "stock": 5727309,
   "type": "base"
  },
+ "0402WGF6801TCE": {
+  "lcsc": "C25917",
+  "name": "厚膜电阻 6.8kΩ ±1% 62.5mW",
+  "stock": 825812,
+  "type": "expand"
+ },
  "0402WGF7150TCE": {
   "lcsc": "C113474",
   "name": "厚膜电阻 715Ω ±1% 62.5mW",
@@ -249,6 +285,12 @@
   "lcsc": "C270584",
   "name": "厚膜电阻 71.5Ω ±1% 62.5mW",
   "stock": 2880,
+  "type": "expand"
+ },
+ "0402WGF8201TCE": {
+  "lcsc": "C25924",
+  "name": "厚膜电阻 8.2kΩ ±1% 62.5mW",
+  "stock": 383764,
   "type": "expand"
  },
  "0805W8F160KT5E": {
@@ -279,6 +321,12 @@
   "lcsc": "C5617",
   "name": "双路四输入与门",
   "stock": 22938,
+  "type": "expand"
+ },
+ "74HC237D,653": {
+  "lcsc": "C5619",
+  "name": "带地址锁存器的3线-8线译码器/多路分配器",
+  "stock": 782,
   "type": "expand"
  },
  "74HC238D,653": {
@@ -383,6 +431,12 @@
   "stock": 3484545,
   "type": "base"
  },
+ "CRCW25120000Z0EG": {
+  "lcsc": "C844883",
+  "name": "厚膜电阻 0Ω 1W",
+  "stock": 30443,
+  "type": "expand"
+ },
  "ES1D": {
   "lcsc": "C116492",
   "name": "ES1D",
@@ -399,6 +453,12 @@
   "lcsc": "C16707",
   "name": "G6S-2F-DC5V",
   "stock": 1242,
+  "type": "expand"
+ },
+ "GQM1875C2E8R2CB12D": {
+  "lcsc": "C3874850",
+  "name": "±0.25pF 8.2pF 250V",
+  "stock": 1783,
   "type": "expand"
  },
  "INA240A1DR": {
@@ -441,6 +501,12 @@
   "lcsc": "C71280",
   "name": "100kΩ 4200K 100mW",
   "stock": 100417,
+  "type": "expand"
+ },
+ "OPA2171AIDR": {
+  "lcsc": "C40904",
+  "name": "36V 单电源 SOT553 通用运算放大器",
+  "stock": 22188,
   "type": "expand"
  },
  "PA2512FKE7W0R02E": {

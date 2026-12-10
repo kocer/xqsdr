@@ -95,7 +95,11 @@ from board import sheet, write
 import conv_common as V
 
 ADC = "xqsdr:AD9251"
-FP_ADC = "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP4.7x4.7mm"
+# Package CP-64-4 (Rev. B Figure 59): 9 x 9 mm, exposed pad 6.20 mm
+# (6.05 - 6.35). The exposed pad is the only ground of the chip. A 4.7 mm
+# land solders only 57 % of the pad. Project footprint: 6.2 mm land, 25
+# vias in pad (0.2 mm, plated over: JLC 6-layer POFV), paste 61 %.
+FP_ADC = "xqsdr:QFN-64-1EP_9x9mm_P0.5mm_EP6.2x6.2mm_ThermalVias"
 FIELDS = {"LCSC": "C653380", "MPN": "AD9251BCPZ-80", "Sim.Device": "SUBCKT",
           "Sim.Library": V.LIB, "Sim.Name": "AD9251",
           "Sim.Pins": "1=CLKP 2=CLKN 51=VINPA 52=VINNA 62=VINPB 61=VINNB 55=VREF 56=SENSE "

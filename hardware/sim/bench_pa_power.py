@@ -17,13 +17,17 @@ import sys
 import sim
 import pa_bench as PB
 
+# Reverse polarity: start values (without them gmin and source stepping
+# fail and ngspice prints a non-solution with the reverse FET on).
+REV_NODESET = (".nodeset v(pa_vin)=-0.5 v(pa_rev_g)=0 v(pa_vin_f)=-13.7 v(pa_v8)=-0.4 "
+               "v(pa_5v)=-0.4 v(pa_3v3)=0 v(pa_vdrain)=0")
 PRINT = ("v(pa_vin) v(pa_vdrain) v(pa_v8) v(pa_5v) v(pa_3v3) v(pa_v8_drv) v(pa_drv_out) "
          "i(vin_raw) i(vmd1) i(vmd2)")
 
 
 def op(text, name, vin, tx):
     bench = "\n".join([PB.world("60-40m", vin=vin, ptt=tx), PB.load_r(50), "Rrf RF_HF_TX_OUT 0 50",
-                       PB.opts(), PB.nodeset(tx=tx, vin=abs(vin)) if vin > 0 else "",
+                       PB.opts(), PB.nodeset(tx=tx, vin=abs(vin)) if vin > 0 else REV_NODESET,
                        ".control", "op", f"print {PRINT}", ".endc"])
     r = sim.run(text, bench, f"bench_pa_power_{name}")
     import re

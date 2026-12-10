@@ -53,7 +53,7 @@ let rl{k} = -db(mag((z{k} - 50) / (z{k} + 50)))
 print h{k} rl{k}
 """
     bench += ".endc\n"
-    r = sim.run(text, bench, name, rails=C.RAILS)
+    r = sim.run(text, bench, name, rails=C.RAILS, clocks=False)
     if r.get("_errors"):
         print("   ngspice errors:", *r["_errors"][:5], sep="\n     ")
         return None
@@ -82,7 +82,7 @@ let i_1v8a = -i(vstub_1v8_a)
 print cm_ap cm_an cm_bp cm_bn vref vclkn i_1v8a
 .endc
 """
-    r = sim.run(text, bench, "bench_adc_in_dc", rails=C.RAILS)
+    r = sim.run(text, bench, "bench_adc_in_dc", rails=C.RAILS, clocks=False)
     ok &= C.check(r, {"cm_ap": (0.85, 0.95), "cm_an": (0.85, 0.95),
                         "cm_bp": (0.85, 0.95), "cm_bn": (0.85, 0.95),
                         "vref": (0.98, 1.01), "vclkn": (0.6, 0.8),

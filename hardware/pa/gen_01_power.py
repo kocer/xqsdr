@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 """Sheet 01: PA power. DC input, protection, drain supply switch, logic rails.
 
-  XT60 - fuse 7 A - reverse P-FET - SMBJ16A - PA_VIN (11-15 V, 13.6 V nominal)
+  XT60 - blade fuse 7.5 A - reverse P-FET - SMBJ16A - PA_VIN (11-15 V, 13.6 V nominal)
     PA_VIN - drain switch AO4407A (gate from PA_TX_EN, the hardware gate) - PA_VDRAIN
     PA_VIN - LM317M 8.25 V - PA_V8 (servo op-amps, KILL pull-up)
                 PA_V8 - AO3401A (PA_TX_EN) - PA_V8_DRV (driver PHA-13HLN+)
@@ -15,9 +15,23 @@ Current budget (PA_VIN): drain 2 x 1.65 A = 3.3 A (bias on), PHA-13HLN+
 fan up to 0.3 A, logic about 0.1 A: about 4.0 A in transmit, 0.25 A in
 receive (driver and drain off).
 
-Fuse: F1206FA7000V024TM, 7 A fast, 24 V: 4.0 A is 57 % of the rating
-(fast fuses: 75 % maximum continuous). The drain switch has a slow turn-on
-(below), so the inrush does not blow it.
+Fuse: mini blade fuse 7.5 A (Littelfuse 297 series, 0297007.WXNV) in a
+Keystone 3568 PCB holder, both fitted by hand (JLC has no stock of the
+holder). 4.0 A is 53 % of the rating. The drain switch has a slow
+turn-on (below), so the inrush does not blow it.
+Breaking capacity: the supply is a battery (lead-acid or LiFePO4). Its
+short-circuit current is several hundred amperes to more than 1 kA. The
+first design had a 1206 fuse (AEM F1206FA: 45 A breaking capacity at
+24 VDC): a short after the fuse could make an arc that the fuse does not
+stop. ISO 8820 mini blade fuses break 1000 A at 32 VDC (Littelfuse 297
+series data).
+EXTERNAL WIRING RULE (CONNECTIONS.md 6): the battery lead has its own
+fuse at the battery terminal (less than 20 cm from the terminal), 10 A,
+with a breaking capacity above the short-circuit current of the battery
+(battery data sheet). A blade fuse breaks 1 kA at 32 VDC; for a battery
+that can give more (large LiFePO4 packs) use a MIDI, ANL or class T fuse
+of the necessary breaking capacity. Wire 1.5 mm2 or more. The board fuse
+protects the board; the battery fuse protects the wire.
 
 Reverse protection (same circuit as the main board sheet 01): P-FET drain
 at the input, source on PA_VIN; BZT52C12 keeps VGS at -12 V or less
@@ -37,10 +51,14 @@ opens in about 1 ms. The bias is already off at this time (the KILL
 switches act in microseconds, sheet 04).
 
 Drain power-good for the bias sequence (comparator on sheet 04):
-PA_VD_SNS = PA_VDRAIN x 12/112, filtered 10.7 kohm x 470 nF = 5 ms;
-PA_VIN_REF = PA_VIN x 10/110. PG when PA_VDRAIN > 0.85 x PA_VIN and
-at least 5 ms after the switch closes: the T/R relay (G6S operate time
-4 ms max) is closed before the bias can start.
+PA_VD_SNS = PA_VDRAIN x 12/112, filtered 10.7 kohm x 470 nF;
+PA_VIN_REF = PA_VIN x 10/110. PG when PA_VDRAIN > 0.86 x PA_VIN (with
+the hysteresis of sheet 04: off below 0.83 x PA_VIN). The PG is only
+"the drain switch is on". It is NOT the relay delay: after a short PTT
+gap PA_VDRAIN is still charged (the bias is off, so only the dividers
+and the INA240 inputs discharge it, tau 0.3-0.6 s), and a PG delay from
+this node would be zero. The relay delay comes from PA_TX_EN itself
+(sheet 04, PA_TX_DLY, reset at each PTT off).
 
 LM317M: VOUT = 1.25 V x (1 + R2/R1) + 50 uA x R2 (ST LM317M data sheet):
   PA_V8: R1 220, R2 1 k + 220 -> 8.18 + 0.06 = 8.24 V. The PHA-13HLN+ gets
@@ -58,8 +76,13 @@ with vias to the bottom copper (heat sink side): LAYOUT NOTE, about
 TPS7A2033 (from PA_5V): 300 mA rating, load about 60 mA (MCU 5 mA,
 THVD1450 driver 35 mA into 60 ohm, logic, I2C parts).
 
+AO4407A footprint: SOIC-8, pads 1-3 source, 4 gate, 5-8 drain (AOS
+AO4407A data sheet, page 1, SOIC-8 top view; same pin order as the
+xqsdr:AO4407A symbol).
+
 Sources: AO4407A (AOS), AO3401A (AOS), LM317M (ST), TPS7A20 SBVS338H,
-SMBJ16A/28A (Littelfuse SMBJ series), F1206FA (AEM), XT60PW-M (Amass).
+SMBJ16A/28A (Littelfuse SMBJ series), Littelfuse 297 MINI blade fuse,
+Keystone 3568, XT60PW-M (Amass).
 """
 from board import sheet, write
 import pa_common as P
@@ -72,13 +95,15 @@ s, b = sheet("01_power")
 b.ic("Connector_Generic:Conn_01x02", "XT60PW-M", {"1": "GND", "2": "PA_VIN_RAW"},
      prefix="J", fp="Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal",
      fields=P.fields("XT60PW-M", {"Sim.Device": "R", "Sim.Params": "r=10meg"}))
-b.two("F", "7A", "PA_VIN_RAW", "PA_VIN_F", lib_id="Device:Fuse",
-      fp="Fuse:Fuse_1206_3216Metric",
-      fields=P.fields("F1206FA7000V024TM", {"Sim.Device": "R", "Sim.Params": "r=0.01"}))
+b.two("F", "7.5A blade", "PA_VIN_RAW", "PA_VIN_F", lib_id="Device:Fuse",
+      fp="Fuse:Fuseholder_Blade_Mini_Keystone_3568",
+      fields=P.hand("0297007.WXNV", {"Holder": "Keystone 3568",
+                                     "Sim.Device": "R", "Sim.Params": "r=0.01"}))
 b.ic("xqsdr:AO4407A", "AO4407A",
      {"5": "PA_VIN_F", "6": "PA_VIN_F", "7": "PA_VIN_F", "8": "PA_VIN_F",
       "4": "PA_REV_G", "1": "PA_VIN", "2": "PA_VIN", "3": "PA_VIN"},
-     prefix="Q", fields=P.fields("AO4407A", P.sim("AO4407A", "5=D 4=G 1=S")))
+     prefix="Q", fp="Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+     fields=P.fields("AO4407A", P.sim("AO4407A", "5=D 4=G 1=S")))
 P.r(b, "47k", "PA_REV_G", "GND")
 b.two("D", "BZT52C12", "PA_VIN", "PA_REV_G", lib_id="Device:D_Zener",
       fp="Diode_SMD:D_SOD-123",
@@ -100,7 +125,8 @@ P.c(b, "100nF", "PA_VIN_MON")
 b.ic("xqsdr:AO4407A", "AO4407A",
      {"5": "PA_VDRAIN", "6": "PA_VDRAIN", "7": "PA_VDRAIN", "8": "PA_VDRAIN",
       "4": "PA_DSW_G", "1": "PA_VIN", "2": "PA_VIN", "3": "PA_VIN"},
-     prefix="Q", fields=P.fields("AO4407A", P.sim("AO4407A", "5=D 4=G 1=S")))
+     prefix="Q", fp="Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+     fields=P.fields("AO4407A", P.sim("AO4407A", "5=D 4=G 1=S")))
 P.r(b, "10k", "PA_DSW_G", "PA_VIN")
 P.r(b, "10k", "PA_DSW_G", "PA_DSW_PD")
 P.c(b, "10nF", "PA_DSW_G", "PA_VDRAIN")          # Miller capacitor: soft start

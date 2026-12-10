@@ -141,9 +141,10 @@ def ad9251():
     return build("AD9251","U",
         # The default footprint of the symbol must agree with the
         # footprint that the schematic uses. A user of the library
-        # gets the default. AD9251 datasheet CP-64-4: 9 x 9 mm LFCSP,
-        # exposed pad 4.7 mm nominal.
-        "Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP4.7x4.7mm",
+        # gets the default. AD9251 datasheet Rev. B Figure 59, CP-64-4:
+        # 9 x 9 mm LFCSP, exposed pad 6.20 mm nominal (6.05 - 6.35).
+        # The earlier value 4.7 mm was wrong (no stock 6.2 mm land).
+        "xqsdr:QFN-64-1EP_9x9mm_P0.5mm_EP6.2x6.2mm_ThermalVias",
         "Dual 14-bit 80 MSPS ADC, 1.8V, LFCSP-64","AD9251BCPZ-80",P)
 
 
@@ -425,6 +426,16 @@ def g6ku():
         [coil S/R]             7/5 and 2/4 are the fixed contacts
         1   2   3   4
 
+    PIN NUMBERS: the KiCad footprint Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y
+    has IEC pad names, not 1..8. The symbol uses the pad names. If the
+    symbol uses 1..8, no pad gets a net and ERC does not find it
+    (fp_pin_check.py finds it). Datasheet terminal -> pad, verified
+    against the en-g6k TOP VIEW drawing (pitch 3.2 / 2.2 / 2.2 mm) and
+    the footprint pad coordinates (A1 y=-3.8, 12 y=-0.6, 11 y=1.6,
+    14 y=3.8 on the left column; A2/22/21/24 on the right column):
+        1 -> A1   2 -> 12   3 -> 11   4 -> 14
+        5 -> 24   6 -> 21   7 -> 22   8 -> A2
+
     Single coil: the polarity of the coil voltage sets the position.
     One polarity = SET, the other = RESET. Thus an open-drain driver
     is not sufficient. Use an H-bridge.
@@ -432,14 +443,14 @@ def g6ku():
     Latching: current flows only during the pulse.
     Coil: 5 VDC, 21.1 mA, 237 ohm, approximately 100 mW during the pulse.
     RF: VSWR < 1.25 up to 100 MHz (datasheet page 5 graph)."""
-    P = [pin("1", "COIL_S", "passive", "L", 0, 1),
-         pin("8", "COIL_R", "passive", "L", 1, 1),
-         pin("3", "COM1", "passive", "L", 3, 1),
-         pin("2", "N1A", "passive", "R", 0, 1),
-         pin("4", "N1B", "passive", "R", 1, 1),
-         pin("6", "COM2", "passive", "L", 4, 1),
-         pin("7", "N2A", "passive", "R", 2, 1),
-         pin("5", "N2B", "passive", "R", 3, 1)]
+    P = [pin("A1", "COIL_S", "passive", "L", 0, 1),
+         pin("A2", "COIL_R", "passive", "L", 1, 1),
+         pin("11", "COM1", "passive", "L", 3, 1),
+         pin("12", "N1A", "passive", "R", 0, 1),
+         pin("14", "N1B", "passive", "R", 1, 1),
+         pin("21", "COM2", "passive", "L", 4, 1),
+         pin("22", "N2A", "passive", "R", 2, 1),
+         pin("24", "N2B", "passive", "R", 3, 1)]
     return build("G6KU-2F-Y", "K", "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y",
         "2 Form C single-coil latching relay, 5 V, RF", "G6KU-2F-Y-TR DC5", P)
 
@@ -481,15 +492,22 @@ def g6k():
     TX power. A non-latching relay returns to RX when it is released.
     The safe state must come from the hardware, not from software.
 
-    Cost: the coil is energized during TX, 5 V / 28 mA = 140 mW."""
-    P = [pin("1", "COIL+", "passive", "L", 0, 1),
-         pin("8", "COIL-", "passive", "L", 1, 1),
-         pin("3", "COM1", "passive", "L", 3, 1),
-         pin("2", "NC1", "passive", "R", 0, 1),
-         pin("4", "NO1", "passive", "R", 1, 1),
-         pin("6", "COM2", "passive", "L", 4, 1),
-         pin("7", "NC2", "passive", "R", 2, 1),
-         pin("5", "NO2", "passive", "R", 3, 1)]
+    Cost: the coil is energized during TX, 5 V / 28 mA = 140 mW.
+
+    Datasheet en-g6k (K106-E1-11), G6K-2F-Y terminal arrangement, TOP
+    VIEW: coil + on terminal 1, coil - on terminal 8; 3 = COM1 with
+    2 = NC1, 4 = NO1; 6 = COM2 with 7 = NC2, 5 = NO2 (released state).
+    The pin numbers are the footprint pad names (see g6ku()):
+    A1 = coil +, A2 = coil -, 11/12/14 = COM1/NC1/NO1,
+    21/22/24 = COM2/NC2/NO2."""
+    P = [pin("A1", "COIL+", "passive", "L", 0, 1),
+         pin("A2", "COIL-", "passive", "L", 1, 1),
+         pin("11", "COM1", "passive", "L", 3, 1),
+         pin("12", "NC1", "passive", "R", 0, 1),
+         pin("14", "NO1", "passive", "R", 1, 1),
+         pin("21", "COM2", "passive", "L", 4, 1),
+         pin("22", "NC2", "passive", "R", 2, 1),
+         pin("24", "NO2", "passive", "R", 3, 1)]
     return build("G6K-2F-Y", "K", "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y",
         "2 Form C non-latching relay, 5 V, RF", "G6K-2F-Y DC5", P)
 

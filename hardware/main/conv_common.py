@@ -46,7 +46,7 @@ C = {  # value -> (MPN, LCSC, footprint)
 RELAY = dict(lib="xqsdr:G6K-2F-Y", fp="Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y",
              fields={"LCSC": "C2982926", "MPN": "G6K-2F-Y DC5",
                      "Sim.Device": "SUBCKT", "Sim.Library": LIB, "Sim.Name": "G6K",
-                     "Sim.Pins": "1=COILP 8=COILN 3=COM1 2=NC1 4=NO1 6=COM2 7=NC2 5=NO2"})
+                     "Sim.Pins": "A1=COILP A2=COILN 11=COM1 12=NC1 14=NO1 21=COM2 22=NC2 24=NO2"})
 DRIVER = dict(lib="Transistor_Array:TPL7407LAPW", fp="Package_SO:TSSOP-16_4.4x5mm_P0.65mm",
               fields={"LCSC": "C2149827", "MPN": "TPL7407LAPWR",
                       "Sim.Device": "SUBCKT", "Sim.Library": LIB, "Sim.Name": "TPL7407LA",
@@ -136,7 +136,8 @@ def relay(b, tag, low, com1, nc1, no1, com2, nc2, no2):
     hi = f"{tag}_H"
     r(b, "22", "V5P6", hi)
     b.ic(RELAY["lib"], "G6K-2F-Y DC5",
-         {"1": hi, "8": low, "3": com1, "2": nc1, "4": no1, "6": com2, "7": nc2, "5": no2},
+         {"A1": hi, "A2": low, "11": com1, "12": nc1, "14": no1,
+          "21": com2, "22": nc2, "24": no2},
          prefix="K", fp=RELAY["fp"], fields=dict(RELAY["fields"]))
 
 

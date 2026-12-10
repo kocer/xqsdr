@@ -53,3 +53,11 @@ is a copy of the KiCad 10 library footprint
 the KiCad library exception). Changes: pad diameter 0.40 mm to 0.28 mm
 (Infineon AN70707), mask margin 0.035 mm to 0.05 mm, name and
 description.
+
+`xqsdr.pretty/QFN-64-1EP_9x9mm_P0.5mm_EP6.2x6.2mm_ThermalVias` is a copy
+of the KiCad 10 library footprint
+`Package_DFN_QFN:QFN-64-1EP_9x9mm_P0.5mm_EP6x6mm_ThermalVias` (CC-BY-SA
+4.0 with the KiCad library exception). Changes: exposed pad land (F.Cu
+and B.Cu) 6.0 mm to 6.2 mm for the Analog Devices CP-64-4 package
+(AD9251 data sheet Rev. B, Figure 59: exposed pad 6.20 mm nominal), name
+and description. Lead pads, thermal vias and paste are not changed.

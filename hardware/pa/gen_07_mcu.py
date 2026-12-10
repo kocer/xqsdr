@@ -62,13 +62,21 @@ I2C (PA_SCL, PA_SDA, 4.7 kohm to PA_3V3):
   TMP102 (0x48, ADD0 = GND).
 
 Heat-sink NTC (NCP18WF104F12RB, 100 k, B25/50 4250 K, 1 %): from PA_3V3
-  to PA_NTC_HS, 15 kohm to GND: 0.43 V at 25 C, 1.34 V at 60 C (trip,
-  sheet 04), 2.14 V at 90 C. Place it on the top copper of the device
+  to PA_NTC_HS, 15 kohm to GND: 0.43 V at 25 C, 1.10 V at 52.5 C (trip,
+  sheet 04), 2.14 V at 90 C. An open NTC gives 0 V (reads as the
+  coldest value): a second comparator (sheet 04) trips below 32.7 mV
+  (open NTC or below -22 C), so a broken sensor stops the PA. Place it on the top copper of the device
   via field, next to the slugs (LAYOUT NOTE). A DNP 2-pin header in
   parallel allows an NTC on the heat sink (remove the SMD part then).
-Fan: 12 V fan from PA_VIN (13.6 V = 113 %), AO3400A low side, PWM from
-  PB8 (25 kHz), ES1D free-wheel diode, 100 kohm gate pull-down (off at
-  reset).
+Fan: 12 V fan from PA_VIN (13.6 V = 113 %, 15 V = 125 %), AO3400A low
+  side, PWM from PB8 (25 kHz), ES1D free-wheel diode, 100 kohm gate
+  pull-down (off at reset).
+  FAN RULE (no regulator on this board): the PWM duty sets the mean fan
+  voltage, but the fan electronics see the full PA_VIN at each pulse.
+  Use a fan with a rated operating range up to at least 15 V (many 12 V
+  fans state 13.8 V maximum: not acceptable with a 15 V supply), and the
+  firmware keeps duty x PA_VIN <= 12 V (PA_VIN_MON). A fan that is not
+  rated for 15 V needs an external regulator.
 
 Sources: STM32G031x4/x6/x8 DS12992 Rev 4; TI THVD1450 SLLSEY3E; TI
 TCA9534 SCPS201; TI TMP102 SBOS397; Murata NCP18WF104F12RB; CONNECTIONS.md

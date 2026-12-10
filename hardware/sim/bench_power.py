@@ -41,9 +41,10 @@ Regulators: every instance of a regulator model (PORTS) on any sheet gets
 ammeters and a line in the regulator table (sheet 07 has the 5V0_IQ and
 5V0_IQ2 LDOs).
 
-Transmit rails (V5P6_TX, 5V0_TX, 5V0_IQ, 5V0_IQ2): DC input only. The USB
-cases keep EN_5V0_TX and EN_5V0_IQ low; in dc_drop the FPGA turns them off
-1 ms after the DC input is removed (PWR_ST_DC goes low).
+Transmit rails (V5P6_TX, 5V0_TX, 5V0_TXMIX, 5V0_IQ, 5V0_IQ2): DC input
+only. The USB cases keep EN_5V0_TX, EN_5V0_TXMIX and EN_5V0_IQ low; in
+dc_drop the FPGA turns them off 1 ms after the DC input is removed
+(PWR_ST_DC goes low).
 """
 import re
 import sys
@@ -52,7 +53,8 @@ import sim
 # rail: (volts, typ A, max A) -- gen_01_power.py budget table
 BUDGET = {
     "5V0_LNA": (5.0, 0.162, 0.205), "5V0_IF": (5.0, 0.202, 0.233),
-    "5V0_HF": (5.0, 0.139, 0.162), "5V0_TX": (5.0, 0.251, 0.293),
+    "5V0_HF": (5.0, 0.139, 0.162), "5V0_TX": (5.0, 0.146, 0.180),
+    "5V0_TXMIX": (5.0, 0.105, 0.113),
     "5V0_IQ": (5.0, 0.194, 0.203), "5V0_IQ2": (5.0, 0.097, 0.120),
     "3V3_LO1": (3.3, 0.165, 0.200), "3V3_LO2": (3.3, 0.165, 0.200),
     "3V3_CLK": (3.3, 0.140, 0.162), "3V3_A": (3.3, 0.044, 0.061),
@@ -69,11 +71,11 @@ TOL = {
     "1V8_D": (1.71, 1.89), "2V5_AUX": (2.375, 2.625), "3V3_A": (3.20, 3.40),
     "3V3_CLK": (3.135, 3.465), "3V3_LO1": (3.0, 3.6), "3V3_LO2": (3.0, 3.6),
     "1V8_A": (1.70, 1.90), "5V0_LNA": (4.75, 5.25), "5V0_IF": (4.75, 5.25),
-    "5V0_HF": (4.75, 5.25), "5V0_TX": (4.75, 5.25), "5V0_IQ": (4.75, 5.25),
+    "5V0_HF": (4.75, 5.25), "5V0_TX": (4.75, 5.25), "5V0_TXMIX": (4.75, 5.25), "5V0_IQ": (4.75, 5.25),
     "5V0_IQ2": (4.75, 5.25), "5V0_USBC": (4.5, 5.5),
 }
 # Rails that are on only with the DC input (transmit).
-TX_RAILS = ("V5P6_TX", "5V0_TX", "5V0_IQ", "5V0_IQ2")
+TX_RAILS = ("V5P6_TX", "5V0_TX", "5V0_TXMIX", "5V0_IQ", "5V0_IQ2")
 # Sources: ECP5 VCC 1.1 V +-5 % (FPGA-DS-02012 Table 3.3), VCCAUX 2.5 V +-5 %,
 # FX3 VDD 1.15-1.25 V (001-52136 Table 8), MAX2871 3.0-3.6 V, LMK00105/SiT9365
 # 3.3 V +-5 %, AD9251 1.7-1.9 V, HD3SS3220 VDD5 4.5-5.5 V, RF MMIC 5 V +-5 %.
@@ -84,8 +86,9 @@ PORTS = {"TPS7A20": (0, 2), "LP5907": (0, 3), "TPS62A02": (0, 1),
          "TPS62933": (0, 3), "TPS63070": (0, 3), "TPS2121": (None, 2)}
 RATING = {"TPS7A20": 0.300, "LP5907": 0.250, "TPS62A02": 2.0, "TPS62933": 3.0,
           "TPS63070": 2.0, "TPS2121": 3.0}
-EN_NETS = ("EN_5V0_LNA", "EN_5V0_IF", "EN_5V0_HF", "EN_5V0_TX", "EN_5V0_IQ")
-EN_TX = ("EN_5V0_TX", "EN_5V0_IQ")
+EN_NETS = ("EN_5V0_LNA", "EN_5V0_IF", "EN_5V0_HF", "EN_5V0_TX", "EN_5V0_TXMIX",
+           "EN_5V0_IQ")
+EN_TX = ("EN_5V0_TX", "EN_5V0_TXMIX", "EN_5V0_IQ")
 
 
 def prepare():
@@ -369,16 +372,24 @@ def main():
     cross("t_1v2_90", "1V2_FX3", 1.08)
     cross("t_1v2_95", "1V2_FX3", 1.14)
     cross("t_rst", "FX3_RESET_N", 2.06)
-    cross("t_if_10", "5V0_IF", 0.5)
-    cross("t_if_90", "5V0_IF", 4.5)
+    # LTC5510 VCC pins: after the Figure 17 network (1 ohm + 220 uF) on
+    # sheets 06 and 07; about 4.9 V at 105 mA: 10-90 % = 0.49-4.41 V.
+    cross("t_if_10", "WBRX_MIX_VCC", 0.49)
+    cross("t_if_90", "WBRX_MIX_VCC", 4.41)
     cross("t_tx_10", "5V0_TX", 0.5)
     cross("t_tx_90", "5V0_TX", 4.5)
+    cross("t_txmix_10", "WBTX_MIX_VCC", 0.49)
+    cross("t_txmix_90", "WBTX_MIX_VCC", 4.41)
     m.append(".meas tran lmk_vddo_minus_vdd max par('v(1v8_clk)-v(3v3_clk)') from=0 to=100m")
     m.append(".meas tran v1v1_end find v(1v1_core) at=99m")
     m.append(".meas tran v5p6_end find v(v5p6) at=99m")
     m.append(".meas tran v5p6tx_end find v(v5p6_tx) at=99m")
     m.append(".meas tran v5p6tx_before max v(v5p6_tx) from=0 to=79m")
     m.append(".meas tran iq_end find v(5v0_iq) at=99m")
+    m.append(".meas tran tx_end find v(5v0_tx) at=99m")
+    m.append(".meas tran txmix_end find v(5v0_txmix) at=99m")
+    m.append(".meas tran rxmixvcc_end find v(wbrx_mix_vcc) at=99m")
+    m.append(".meas tran txmixvcc_end find v(wbtx_mix_vcc) at=99m")
     for p in ("vhd_gap", "core_after_io", "aux_after_io", "rst_margin", "sw_before_1v8",
               "fx3_ramp_1v2", "fx3_ramp_3v3", "fx3_ramp_1v8", "ecp5_ramp_1v1",
               "if_ramp", "tx_ramp"):
@@ -393,10 +404,12 @@ def main():
     m.append(".meas tran fx3_ramp_3v3 param='2.64/(t_3v3d_90-t_3v3d_10)/1000'")
     m.append(".meas tran fx3_ramp_1v8 param='1.44/(t_1v8d_90-t_1v8d_10)/1000'")
     m.append(".meas tran ecp5_ramp_1v1 param='0.886/(t_1v1_90-t_1v1_10)/1000'")
-    m.append(".meas tran if_ramp_vms param='4.0/(t_if_90-t_if_10)/1000'")
+    m.append(".meas tran if_ramp_vms param='3.92/(t_if_90-t_if_10)/1000'")
     m.append(".meas tran tx_ramp_vms param='4.0/(t_tx_90-t_tx_10)/1000'")
+    m.append(".meas tran txmix_ramp_vms param='3.92/(t_txmix_90-t_txmix_10)/1000'")
     m.append(".meas tran if_ramp_ms param='(t_if_90-t_if_10)*1000'")
     m.append(".meas tran tx_ramp_ms param='(t_tx_90-t_tx_10)*1000'")
+    m.append(".meas tran txmix_ramp_ms param='(t_txmix_90-t_txmix_10)*1000'")
     res = sim.run(cir, "\n".join(seq + m), "bench_power_seq", clocks=False)
     ok &= sim.check(res, {
         "vhd_gap": (2e-3, None),            # HD3SS3220 tVDD5V_PG >= 2 ms
@@ -409,20 +422,26 @@ def main():
         "fx3_ramp_3v3": (0.2, None),
         "fx3_ramp_1v8": (0.2, None),
         "ecp5_ramp_1v1": (0.01, 10.0),      # ECP5 0.01-10 V/ms (Table 3.3)
-        "if_ramp_vms": (None, 20.0),        # LTC5510 <= 20 V/ms (5510fa p.22)
-        "tx_ramp_vms": (None, 20.0),
+        "if_ramp_vms": (None, 20.0),        # LTC5510 <= 20 V/ms (5510fa p.23)
+        "txmix_ramp_vms": (None, 20.0),     # TX mixer (WBTX_MIX_VCC, sheet 07)
+        "if_ramp_ms": (1.0, None),          # LTC5510 ramp > 1 ms recommended (5510fa p.23)
+        "txmix_ramp_ms": (1.0, None),
+        "rxmixvcc_end": (4.5, 5.3),         # LTC5510 5 V mode supply range (5510fa p.2)
+        "txmixvcc_end": (4.5, 5.3),
         "lmk_vddo_minus_vdd": (None, 0.3),  # LMK00105 VDDO <= VDD (sheet 02)
         "v1v1_end": TOL["1V1_CORE"], "v5p6_end": TOL["V5P6"],
         "v5p6tx_end": TOL["V5P6_TX"], "iq_end": TOL["5V0_IQ"],
+        "tx_end": TOL["5V0_TX"], "txmix_end": TOL["5V0_TXMIX"],
         "v5p6tx_before": (None, 0.5),       # transmit converter off before EN_5V0_TX
     }, "power-up sequence from 0 V (DC 12 V)")
     for k in ("t_vsys_4", "t_v5p6_90", "t_usbc_95", "t_v3p8_90", "t_3v3a_vit", "t_3v3d_10",
               "t_3v3d_95", "t_1v8d_10", "t_1v8d_95", "t_1v1_10", "t_2v5_10", "t_1v2_95",
-              "t_rst", "if_ramp_ms", "tx_ramp_ms"):
+              "t_rst", "if_ramp_ms", "tx_ramp_ms", "txmix_ramp_ms"):
         v = res.get(k)
         print(f"         {k:12s} = {v * 1e3 if v is not None and k.startswith('t_') else v}"
               + (" ms" if k.startswith("t_") else ""))
-    print("   note: LTC5510 recommends a ramp longer than 1 ms (5510fa p.22).")
+    print("   note: if/txmix ramps are measured at the LTC5510 VCC pins "
+          "(WBRX_MIX_VCC, WBTX_MIX_VCC).")
 
     # ---- dc_drop: DC removed, USB remains
     drop = [

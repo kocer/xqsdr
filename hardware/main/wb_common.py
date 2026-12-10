@@ -41,7 +41,6 @@ R = {  # value -> (MPN, LCSC)
     "270": ("FRC0402F2700TS", "C2909342"),
     "300": ("0402WGF3000TCE", "C25102"),
     "1k": ("0402WGF1001TCE", "C11702"),
-    "4.75k": ("RC0402FR-074K75L", "C137966"),
     "5.1k": ("0402WGF5101TCE", "C25905"),
     "10k": ("0402WGF1002TCE", "C25744"),
     "86.6k": ("ERJ-2RKF8662X", "C2076776"),
@@ -140,6 +139,28 @@ def lpart(b, key, n1, n2, value=None, dnp=False):
 def fb(b, n1, n2):
     return b.two("FB", "600R@100MHz", n1, n2, fp="Inductor_SMD:L_0402_1005Metric",
                  fields=dict(FB_FIELDS))
+
+
+# LTC5510 supply soft start (5510fa p.23, Figure 17: 0.5 ohm + 220 uF).
+# 1 ohm is a JLC basic part (0.5 ohm is not); the drop is 0.11 V at 113 mA.
+# 220 uF 16 V aluminium electrolytic: no DC-bias loss (a 47 uF 10 V X5R
+# ceramic keeps about half of its value at 5 V), 3.2 x the working voltage.
+SOFT_R = ("1", "0603WAF100KT5E", "C22936", "Resistor_SMD:R_0603_1608Metric")
+SOFT_C = ("220uF", "RVT1C221M0607", "C970695", "Capacitor_SMD:CP_Elec_6.3x7.7")
+
+
+def mix_soft_start(b, rail, vcc):
+    """rail -> 1 ohm -> vcc, 220 uF from vcc to GND. The LDO current limit
+    charges the 220 uF: the VCC ramp is >= 1 ms (see sheet 06 docstring)."""
+    v, mpn, code, fp = SOFT_R
+    b.two("R", v, rail, vcc, fp=fp, fields={"LCSC": code, "MPN": mpn})
+    v, mpn, code, fp = SOFT_C
+    b.two("C", v, vcc, "GND", fp=fp, lib_id="Device:C_Polarized",
+          fields={"LCSC": code, "MPN": mpn})
+    # vcc is driven only through the resistor (a passive part): PWR_FLAG.
+    x, y = b._next(10.16, 10.16)
+    b.s.power("PWR_FLAG", x, y)
+    b.s.glabel(vcc, x, y)
 
 
 def dec(b, rail, values):

@@ -7,6 +7,7 @@ choice, Monte Carlo and the cascaded image rejection of the complete bank.
 Usage:
     python3 wb_filters.py            design + bank analysis, writes wb_filters.json
     python3 wb_filters.py --quick    fewer Monte Carlo runs
+    python3 wb_filters.py --cascade-only   RX cascade and mixer overdrive only
 
 The schematic generators read wb_filters.json. Do not copy values by hand.
 
@@ -1087,6 +1088,36 @@ BALUN_IL = 0.5          # TCM1-83X+ (each), data sheet 0.5-1 dB to 4 GHz
 PE_IL = [(100e6, 0.35), (1e9, 0.5), (3e9, 0.8)]     # PE42420 DOC-89737 Table 1
 INPUT_IL = 0.25         # 4310LC choke, 1 nF DC block, ESD, limiter
 
+# Mixer input protection (sheet 06), reason: mixer input overdrive (see
+# mixer_in_max). LTC5510 5510fa absolute maximum IN+/IN- +15 dBm; design
+# limit +13 dBm (2 dB margin).
+#  1. Limiter at RF_WB_SB_OUT: two BAT15-04W, each used as two diodes in
+#     series (pin 1 and pin 2; pin 3 open), one string for each polarity.
+#     Clamp knee near +8 dBm, compression 0.07 dB at +5 dBm. Transfer
+#     (available power -> power into 50 ohm), ngspice with the conv.lib
+#     BAT15_PAIR model (fit to the maximum VF: worst case for a clamp),
+#     the same at 145 MHz and 2.44 GHz: LIMITER below. Small-signal loss
+#     0.1 dB at 2.44 GHz (diode capacitance), 0 dB at 145 MHz: LIM_IL.
+#  2. Pi pad RF_WB_SB_OUT -> RF_WB_MIX_RF: 300 / 18 / 300 ohm, 3.05 dB,
+#     input 50.6 ohm into 50 ohm (values already on the board).
+#  A pad alone needs about 6 dB and costs up to 3.4 dB of noise figure
+#  (RF7, 435 MHz); the limiter plus 3 dB costs 0.3-1.5 dB.
+MIX_PAD = 3.05
+MIX_IN_LIMIT = 13.0
+LIM_IL = 0.1
+LIMITER = [(-20.0, -20.0), (5.0, 4.93), (10.0, 9.08), (15.0, 12.17), (18.3, 14.11),
+           (20.0, 15.15), (25.0, 18.0)]
+# Saturated output of the amplifiers in front of the mixer. The data sheets
+# give P1dB only: PGA-103+ REV. A p.2 (Vd 5 V) P1dB 20.0 / 21.5 / 22.5 /
+# 22.5 / 22.9 dBm at 0.05 / 0.4 / 1 / 2 / 3 GHz; TQL9092 Rev E P1dB +19 dBm.
+# ESTIMATE: Psat = P1dB + 2 dB (E-PHEMT / GaAs pHEMT gain stages saturate
+# 1-2 dB above P1dB). A strong in-band signal (the input limiter clamps at
+# about +3 dBm, the LNA gain is 10-25 dB) drives the last amplifier into
+# saturation.
+PGA_P1DB = [(0.05, 20.0), (0.4, 21.5), (1.0, 22.5), (2.0, 22.5), (3.0, 22.9)]
+TQL_P1DB = 19.0
+PSAT_OVER_P1DB = 2.0
+
 
 # Qorvo TQL9092 (Rev E 12-23-15): S21 of the unmatched 50 ohm device
 # (5 V, 65 mA) 20.72 / 20.40 / 20.82 / 21.0 dB at 1.2 / 1.6 / 2.0 / 2.1 GHz,
@@ -1145,7 +1176,7 @@ def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None):
           (-pe, pe)]
     if lna2:
         st += [(-HP_IL, HP_IL), (tql_g(f), TQL_NF)]
-    st += [(-pe, pe), (-bank, bank)]
+    st += [(-pe, pe), (-bank, bank), (-LIM_IL, LIM_IL), (-MIX_PAD, MIX_PAD)]
     st += [(-BALUN_IL, BALUN_IL), (MIX_G, interp_db(MIX_NF, f)), (-BALUN_IL, BALUN_IL),
            (-pe_if, pe_if)]
     ifl = if_bpf_il(designs, if_mhz)
@@ -1158,6 +1189,30 @@ def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None):
             "nf_frontend_dB": round(nf_fe, 2), "nf_total_dB": round(10 * math.log10(F), 2),
             "adc_snr_dBFS": round(snr, 1), "bank_il_dB": round(bank, 2),
             "adc_clip_input_dBm": round(ADC_FS_DBM - g, 1)}
+
+
+def mixer_in_max(arms, sw, port, designs, f, lna2, pad=None, lim=True):
+    """Highest power at the LTC5510 input (RF_WB_MIX_RF) for a strong
+    in-band signal: the last amplifier saturated, then the lowest loss of
+    the path to the mixer, the limiter and the pi pad.
+    pad: attenuation of the pi pad (default MIX_PAD); pad=0 and lim=False
+    give the level without protection."""
+    pad = MIX_PAD if pad is None else pad
+    pe = interp_db(PE_IL, f)
+    m, l = bank_path(arms, sw, port, np.array([f]), designs)
+    bank = float(-db(m + l)[0])
+    if lna2:                 # TQL9092 output -> PE42420 (LNA2 out) -> bank
+        psat = TQL_P1DB + PSAT_OVER_P1DB
+        loss = pe
+    else:                    # PGA-103+ out -> PE42420 (LNA1 out) -> 2 x PE42420 (LNA2 bypass)
+        psat = interp_db([(a * 1e9, b) for a, b in PGA_P1DB], f) + PSAT_OVER_P1DB
+        loss = 3 * pe
+    avail = psat - loss - bank
+    lim_out = (float(np.interp(avail, [a for a, _ in LIMITER], [b for _, b in LIMITER]))
+               if lim else avail)
+    return {"f_MHz": round(f / M, 1), "psat_dBm": round(psat, 1),
+            "loss_dB": round(loss + bank, 2), "at_limiter_dBm": round(avail, 1),
+            "limiter": lim, "pad_dB": pad, "mix_in_max_dBm": round(lim_out - pad, 1)}
 
 
 # ======================================================================
@@ -1397,7 +1452,47 @@ def report(lad, mask, ind, nmc):
     return rep
 
 
+def cascade_only():
+    """Compute only the RX cascade and the mixer input overdrive again, with
+    the LC designs of wb_filters.json (no redesign, no new ladder values).
+    Writes the 'cascade' and 'mix_in_max' entries of rx_bank."""
+    path = os.path.join(HERE, "wb_filters.json")
+    res = json.load(open(path))
+    designs = {n: dict(ind=d["inductor_family"], lad=[tuple(a) for a in d["ladder"]],
+                       report=d["report"]) for n, d in res["lc"].items()}
+    sw = Switch()
+    worst = None
+    for port, a in ARMS_RX.items():
+        if not a["band"]:
+            continue
+        lo, hi = a["band"]
+        lna2 = lo > 1e9
+        ent = res["rx_bank"][port]
+        ifm = ent.get("if_MHz", a.get("if_mhz", 60))
+        ent["cascade"] = [rx_cascade(ARMS_RX, sw, port, designs, ff, lna2, ifm)
+                          for ff in (lo, 0.5 * (lo + hi), hi)]
+        mx = [mixer_in_max(ARMS_RX, sw, port, designs, ff, lna2)
+              for ff in np.linspace(lo, hi, 11)]
+        ent["mix_in_max"] = max(mx, key=lambda r: r["mix_in_max_dBm"])
+        nopad = mixer_in_max(ARMS_RX, sw, port, designs, ent["mix_in_max"]["f_MHz"] * M,
+                             lna2, pad=0.0, lim=False)
+        c = ent["cascade"][1]
+        print(f"rx {port} {lo/M:.0f}-{hi/M:.0f}: NF {c['nf_total_dB']} dB (front end "
+              f"{c['nf_frontend_dB']}), gain {c['gain_dB']} dB, ADC clip "
+              f"{c['adc_clip_input_dBm']} dBm; mixer input max "
+              f"{ent['mix_in_max']['mix_in_max_dBm']:+.1f} dBm with limiter and pad "
+              f"({nopad['mix_in_max_dBm']:+.1f} dBm without) at "
+              f"{ent['mix_in_max']['f_MHz']} MHz")
+        v = ent["mix_in_max"]["mix_in_max_dBm"]
+        worst = v if worst is None else max(worst, v)
+    json.dump(res, open(path, "w"), indent=1, default=float)
+    print(f"worst mixer input {worst:+.1f} dBm (limit {MIX_IN_LIMIT:+.1f} dBm, abs max +15 dBm)")
+    return 0 if worst < MIX_IN_LIMIT else 1
+
+
 def main():
+    if "--cascade-only" in sys.argv:
+        sys.exit(cascade_only())
     nmc = 60 if QUICK else 200
     only = None
     if "--only" in sys.argv:            # redesign only these, keep the others
@@ -1465,6 +1560,10 @@ def main():
                     lna2 = lo > 1e9
                     ent["cascade"] = [rx_cascade(arms, sw, port, designs, ff, lna2, ifm)
                                       for ff in (lo, 0.5 * (lo + hi), hi)]
+                    ent["mix_in_max"] = max(
+                        (mixer_in_max(arms, sw, port, designs, ff, lna2)
+                         for ff in np.linspace(lo, hi, 11)),
+                        key=lambda r: r["mix_in_max_dBm"])
                     fc = 0.5 * (lo + hi)
                     pf = ent["image"][1]["per_freq"]
                     side = min(pf, key=lambda x: abs(x[0] * M - fc))[1]

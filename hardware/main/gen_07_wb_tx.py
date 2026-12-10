@@ -9,7 +9,7 @@ Two sources (DECISIONS.md 14), selected by a PE42420 (WBTX_MOD_SEL):
     a second AD9744 on this sheet (TXQ_D0-13). LO from RF_LO2B (MAX2871 #2
     output B). Baseband: 50 ohm to GND per DAC output (500 mV bias),
     dac_lpf_54m per leg, 100 ohm across the modulator inputs.
-  - 144-146 MHz: LTC5510 mixer from IF_TX (unchanged).
+  - 144-146 MHz: LTC5510 mixer from IF_TX.
 Then RF_WB_TX_SB_IN - SKY13418 - sub-band arms - SKY13418 - PHA-1+ -
 RF_WB_TX_OUT. Levels, sideband and LO suppression: calc/wb_filters.py
 (tx_iq) and sim/bench_wb_tx.py.
@@ -42,9 +42,15 @@ transformer; the 1:1 balun here gives about 1.9 dB less into 50 ohm):
 Sources and values:
   - LTC5510 (5510fa) up-mixer, DC1984A Figure 2 "70 MHz input" column:
     C3 0.5 pF across IN+/IN-, LGND through 220 nH (L3) for better IP2 at
-    70 MHz input; IADJ 4.75 kohm (5 V, fOUT > 1200 MHz, Table 7; a small
-    loss of IIP3 below 1200 MHz is accepted); EN to 5V0_TX through 10 kohm
-    (CONNECTIONS.md 3.2). Outputs: 220 nH LQW18AN chokes to 5V0_TX (32 mA
+    70 MHz input; IADJ open (5 V supply, fOUT < 1200 MHz: the mixer
+    path carries only 144-146 MHz, Table 7 R1 = open, ICC 105 mA).
+    Supply 5V0_TXMIX (own TPS7A2050 on sheet 01, EN_5V0_TXMIX; sheet 01
+    CHANGE 6), then the Figure 17 soft-start network (1 ohm + 220 uF,
+    wb_common.mix_soft_start; 5510fa p.23: ramp > 1 ms, <= 20 V/ms) to
+    WBTX_MIX_VCC. EN to WBTX_MIX_VCC through 10 kohm (CONNECTIONS.md
+    3.2): the LDO enable turns the mixer on and off, the FPGA never drives
+    the mixer EN, and EN is never above the VCC pins. Outputs:
+    220 nH LQW18AN chokes to WBTX_MIX_VCC (32 mA
     each; 200 ohm at 144 MHz, SRF 1.33 GHz, capacitive and high impedance
     up to 2.5 GHz), DC blocks to the TCM1-83X+ (30 mA DC limit).
   - PHA-1+ (REV. F): bias through 68 nH + 600 ohm bead from 5V0_TX, 1 nF
@@ -82,17 +88,19 @@ b.two("C", "0.5pF", "WBTX_MIX_INP", "WBTX_MIX_INN", fp=FP_C,
       fields={"LCSC": "C76912", "MPN": "GJM1555C1HR50WB01D"})
 W.ic(b, "LTC5510", {"2": "WBTX_MIX_INP", "3": "WBTX_MIX_INN", "15": "WBTX_MIX_LOP",
                     "14": "WBTX_MIX_LON", "5": "WBTX_MIX_EN", "1": "NC", "11": "WBTX_MIX_OP",
-                    "10": "WBTX_MIX_ON", "8": "WBTX_MIX_IADJ", "6": "5V0_TX", "7": "5V0_TX",
+                    "10": "WBTX_MIX_ON", "8": "NC",
+                    "6": "WBTX_MIX_VCC", "7": "WBTX_MIX_VCC",
                     "4": "WBTX_MIX_LGND", "16": "GND", "9": "GND", "12": "GND", "13": "GND",
                     "17": "GND"})
 W.lpart(b, "220nH_1008", "WBTX_MIX_LGND", "GND", value="220nH")     # L3
-W.r(b, "4.75k", "WBTX_MIX_IADJ", "GND")
-W.r(b, "10k", "WBTX_MIX_EN", "5V0_TX")
-W.dec(b, "5V0_TX", ["10nF", "10nF", "1uF", "10uF"])
+# IADJ open: 5 V supply and fOUT < 1200 MHz (144-146 MHz only), 5510fa Table 7.
+W.r(b, "10k", "WBTX_MIX_EN", "WBTX_MIX_VCC")
+W.dec(b, "WBTX_MIX_VCC", ["10nF", "10nF", "1uF", "10uF"])
+W.mix_soft_start(b, "5V0_TXMIX", "WBTX_MIX_VCC")
 W.c(b, "1nF", "RF_LO2", "WBTX_MIX_LOP")
 W.c(b, "1nF", "WBTX_MIX_LON", "GND")
 for x in ("P", "N"):
-    W.lpart(b, "220nH_0603", f"WBTX_MIX_O{x}", "5V0_TX", value="220nH")
+    W.lpart(b, "220nH_0603", f"WBTX_MIX_O{x}", "WBTX_MIX_VCC", value="220nH")
     W.c(b, "1nF", f"WBTX_MIX_O{x}", f"WBTX_OB_{x}")
 W.ic(b, "TCM1", {"5": "WBTX_OB_P", "4": "WBTX_OB_N", "3": "RF_WB_TX_MIX", "2": "GND",
                  "1": "NC", "6": "NC"})
@@ -200,7 +208,8 @@ W.r(b, "36", "WBTX_PRE_O", "WBTX_PRE_PAD")
 W.r(b, "150", "WBTX_PRE_PAD", "GND")
 
 # 5V0_IQ and 5V0_IQ2: two TPS7A2050 (the part of the 5 V RF rails on sheet
-# 01, rated 300 mA). 5V0_TX already carries 293 mA max (PHA-1+, LTC5510).
+# 01, rated 300 mA). 5V0_TX carries the PHA-1+ (180 mA max), 5V0_TXMIX
+# the LTC5510 TX mixer (113 mA max), both on sheet 01.
 # 5V0_IQ: ADL5375 203 mA max (Rev. D Table 1). 5V0_IQ2: pre-driver
 # PGA-103+ 120 mA max. One enable (EN_5V0_IQ from the FPGA, 10 kohm
 # pull-down: off at power-up). Input V5P6_TX (sheet 01, TPS62933F, on only

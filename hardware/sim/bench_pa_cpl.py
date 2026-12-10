@@ -20,9 +20,20 @@ pass band). The incident wave is Vs/2 for every load.
    (VSWR 3, 3.75 W): PA_REFL_DET at 2.0 W reflected must be within
    +-30 % of the comparator threshold PA_REFL_TH, and VSWR 3 must be above
    the threshold, a matched load below it.
+3. "temp": trip power against temperature (finding B4 of 2026-12-10).
+   BAT54S temperature -10, 0, 25 and 60 C (dtemp on the detector and
+   threshold diodes; the rest of the board at 27 C). Loads 100, 115 and 130 ohm (1.67, 2.33,
+   2.90 W reflected at 15 W incident, 7.1 MHz); the detector voltage is
+   fitted as a + b sqrt(P), and the trip power is where it equals
+   PA_REFL_TH at that temperature. Limit: trip power within +-10 % of the
+   25 C value at 0 and 60 C. For comparison the bench also gives the
+   trip power with a fixed threshold (the 25 C value of PA_REFL_TH, as
+   the first design had).
+   Usage: bench_pa_cpl.py temp   (about 12 transients, background)
 """
 import math
 import os
+import re
 import sys
 
 import numpy as np
@@ -55,10 +66,12 @@ def ac_run(text, load, f0=7.1e6):
     return r, f, c(0), c(1), c(2)
 
 
-def tran_run(text, rload, f=7.1e6):
+def tran_run(text, rload, f=7.1e6, temp=None):
     vs = 2 * math.sqrt(2 * 50 * 15.0)        # 15 W incident from a 50 ohm source
     T = 60e-6
-    bench = "\n".join([PB.world(None), f"Rl PA_ANT PA_ANT_SH {rload}", "Rrf RF_HF_TX_OUT 0 50",
+    tl = diode_temp(temp) if temp is not None else ""
+    tag = f"_t{temp}" if temp is not None else ""
+    bench = "\n".join([PB.world(None), tl, f"Rl PA_ANT PA_ANT_SH {rload}", "Rrf RF_HF_TX_OUT 0 50",
                        f"Vsrc int_src 0 dc 0 sin(0 {vs:.4g} {f})", "Rsrc int_src PA_LPF_BUS 50",
                        PB.opts(), PB.nodeset(band=None), f".tran {1 / (f * 100):.4g} {T} 0 {1 / (f * 100):.4g}",
                        ".control", "run",
@@ -66,7 +79,70 @@ def tran_run(text, rload, f=7.1e6):
                        f"meas tran fwd_det avg v(pa_fwd_det) from={T - 5e-6} to={T}",
                        f"meas tran refl_th avg v(pa_refl_th) from={T - 5e-6} to={T}",
                        f"meas tran trip_n min v(pa_fault_trip_n) from=0 to={T}", ".endc"])
-    return sim.run(text, bench, f"bench_pa_cpl_tran_{rload}", timeout=3000)
+    return sim.run(text, bench, f"bench_pa_cpl_tran_{rload}{tag}", timeout=3000)
+
+
+def diode_temp(temp):
+    """BAT54S pair at temp (C), the rest of the board at 27 C: a global
+    .options temp also moves the PD55015 VDMOS model, which then does not
+    find the initial point at 60 C (first run). The bench copies the
+    BAT54S model of conv.lib with a dtemp instance parameter."""
+    lib = open(os.path.join(sim.HERE, "models", "conv.lib")).read()
+    m = re.search(r"^\.model dbat54 (.*)$", lib, re.M)
+    if not m:
+        raise SystemExit("BAT54 model not found in conv.lib")
+    dt = temp - 27
+    return (f".subckt BAT54S_PAIR_T A K C\nD1 A C dbat54t dtemp={dt}\nD2 C K dbat54t dtemp={dt}\n"
+            f".model dbat54t {m.group(1)}\n.ends BAT54S_PAIR_T")
+
+
+def with_diode_temp(text):
+    t, n = re.subn(r"\sBAT54S_PAIR\s*$", " BAT54S_PAIR_T", text, flags=re.M)
+    if n < 3:
+        raise SystemExit("BAT54S instances not found")
+    return t
+
+
+TEMPS = (-10, 0, 25, 60)
+TLOADS = (100.0, 115.0, 130.0)
+
+
+def trip_power(points, th):
+    """points: [(P, det)]; fit det = a + b sqrt(P); P where det = th."""
+    x = np.sqrt([p for p, _ in points])
+    y = np.array([d for _, d in points])
+    b, a = np.polyfit(x, y, 1)
+    return ((th - a) / b) ** 2
+
+
+def temp_part(text):
+    text = with_diode_temp(text)
+    ok = True
+    pts, ths = {}, {}
+    print("== reflected-power trip against temperature (15 W incident, 7.1 MHz)")
+    for t in TEMPS:
+        pts[t] = []
+        for rl in TLOADS:
+            r = tran_run(text, rl, temp=t)
+            if r["_errors"]:
+                print("   ngspice:", r["_errors"][:3]); ok = False
+            g = (rl - 50) / (rl + 50)
+            pts[t].append((15 * g * g, r.get("refl_det", 0.0)))
+            ths[t] = r.get("refl_th")
+        print(f"   {t:4d} C: PA_REFL_TH {ths[t]:.4f} V, detector "
+              + ", ".join(f"{p:.2f} W -> {d:.4f} V" for p, d in pts[t]), flush=True)
+    p25 = trip_power(pts[25], ths[25])
+    for t in TEMPS:
+        pc = trip_power(pts[t], ths[t])
+        pf = trip_power(pts[t], ths[25])
+        dc, df = pc / p25 - 1, pf / p25 - 1
+        lim = t in (0, 60)
+        good = abs(dc) <= 0.10 if lim else True
+        ok &= good
+        print(f"   {'PASS' if good else 'FAIL' if lim else 'info'}  {t:4d} C: trip {pc:5.2f} W "
+              f"({dc * 100:+5.1f} %)   fixed threshold (first design): {pf:5.2f} W ({df * 100:+5.1f} %)"
+              + ("   limit +-10 %" if lim else ""))
+    return ok
 
 
 def main(parts):
@@ -128,8 +204,10 @@ def main(parts):
         for k, v in lim.items():
             ok &= v
             print(f"   {'PASS' if v else 'FAIL'}  {k}")
+    if "temp" in parts:
+        ok &= temp_part(text)
     return ok
 
 
 if __name__ == "__main__":
-    sys.exit(0 if main(sys.argv[1:] or ["ac", "tran"]) else 1)
+    sys.exit(0 if main(sys.argv[1:] or ["ac", "tran", "temp"]) else 1)

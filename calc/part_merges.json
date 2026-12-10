@@ -1235,6 +1235,19 @@
      "new_n": 4,
      "old_pF": 112.0,
      "new_pF": 108
+    },
+    {
+     "kind": "L",
+     "arm": 7,
+     "old_string": [
+      100
+     ],
+     "new_string": [
+      56,
+      22,
+      22
+     ],
+     "note": "current rating, not a merge: 1812SMS-R10 is rated 1.7 A, the worst-case RMS current is 1.77 A (VSWR 3). 56 + 22 + 22 nH (3.0 A parts), same total. Monte Carlo A2 40.79 -> 38.82 dB (5 % 22 nH parts): accepted with the trim positions (hardware/pa/gen_05_lpf.py)."
     }
    ],
    "6m": [

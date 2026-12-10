@@ -983,32 +983,32 @@
     {
      "f_MHz": 2300.0,
      "if_MHz": 60,
-     "gain_dB": 42.9,
-     "nf_frontend_dB": 2.64,
-     "nf_total_dB": 3.07,
+     "gain_dB": 39.8,
+     "nf_frontend_dB": 3.06,
+     "nf_total_dB": 3.84,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 8.55,
-     "adc_clip_input_dBm": -32.9
+     "adc_clip_input_dBm": -29.8
     },
     {
      "f_MHz": 2350.0,
      "if_MHz": 60,
-     "gain_dB": 42.9,
-     "nf_frontend_dB": 2.67,
-     "nf_total_dB": 3.1,
+     "gain_dB": 39.7,
+     "nf_frontend_dB": 3.09,
+     "nf_total_dB": 3.87,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 8.55,
-     "adc_clip_input_dBm": -32.9
+     "adc_clip_input_dBm": -29.7
     },
     {
      "f_MHz": 2400.0,
      "if_MHz": 60,
-     "gain_dB": 42.9,
-     "nf_frontend_dB": 2.7,
-     "nf_total_dB": 3.13,
+     "gain_dB": 39.7,
+     "nf_frontend_dB": 3.12,
+     "nf_total_dB": 3.9,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 8.57,
-     "adc_clip_input_dBm": -32.9
+     "adc_clip_input_dBm": -29.7
     }
    ],
    "lo_side_centre": "high",
@@ -1043,7 +1043,16 @@
      "rf_MHz": 3645.0,
      "rej_dB": 40.5
     }
-   ]
+   ],
+   "mix_in_max": {
+    "f_MHz": 2300.0,
+    "psat_dBm": 21.0,
+    "loss_dB": 9.28,
+    "at_limiter_dBm": 11.7,
+    "limiter": true,
+    "pad_dB": 3.05,
+    "mix_in_max_dBm": 7.1
+   }
   },
   "RF2": {
    "kind": "saw2",
@@ -1253,32 +1262,32 @@
     {
      "f_MHz": 2400.0,
      "if_MHz": 60,
-     "gain_dB": 43.6,
-     "nf_frontend_dB": 2.64,
-     "nf_total_dB": 3.01,
+     "gain_dB": 40.4,
+     "nf_frontend_dB": 3.0,
+     "nf_total_dB": 3.69,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 7.86,
-     "adc_clip_input_dBm": -33.6
+     "adc_clip_input_dBm": -30.4
     },
     {
      "f_MHz": 2441.8,
      "if_MHz": 60,
-     "gain_dB": 44.6,
-     "nf_frontend_dB": 2.58,
-     "nf_total_dB": 2.88,
+     "gain_dB": 41.5,
+     "nf_frontend_dB": 2.87,
+     "nf_total_dB": 3.44,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 6.79,
-     "adc_clip_input_dBm": -34.6
+     "adc_clip_input_dBm": -31.5
     },
     {
      "f_MHz": 2483.5,
      "if_MHz": 60,
-     "gain_dB": 43.4,
-     "nf_frontend_dB": 2.69,
-     "nf_total_dB": 3.08,
+     "gain_dB": 40.3,
+     "nf_frontend_dB": 3.07,
+     "nf_total_dB": 3.77,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 7.98,
-     "adc_clip_input_dBm": -33.4
+     "adc_clip_input_dBm": -30.3
     }
    ],
    "lo_side_centre": "high",
@@ -1313,7 +1322,16 @@
      "rf_MHz": 3782.6,
      "rej_dB": 40.5
     }
-   ]
+   ],
+   "mix_in_max": {
+    "f_MHz": 2408.4,
+    "psat_dBm": 21.0,
+    "loss_dB": 7.51,
+    "at_limiter_dBm": 13.5,
+    "limiter": true,
+    "pad_dB": 3.05,
+    "mix_in_max_dBm": 8.2
+   }
   },
   "RF3": {
    "kind": "lc",
@@ -1524,32 +1542,32 @@
     {
      "f_MHz": 1525.0,
      "if_MHz": 140,
-     "gain_dB": 45.2,
-     "nf_frontend_dB": 1.88,
-     "nf_total_dB": 2.64,
+     "gain_dB": 42.1,
+     "nf_frontend_dB": 2.01,
+     "nf_total_dB": 3.41,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 4.35,
-     "adc_clip_input_dBm": -35.2
+     "adc_clip_input_dBm": -32.1
     },
     {
      "f_MHz": 1580.0,
      "if_MHz": 140,
-     "gain_dB": 46.0,
-     "nf_frontend_dB": 1.9,
-     "nf_total_dB": 2.54,
+     "gain_dB": 42.8,
+     "nf_frontend_dB": 2.01,
+     "nf_total_dB": 3.21,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 3.28,
-     "adc_clip_input_dBm": -36.0
+     "adc_clip_input_dBm": -32.8
     },
     {
      "f_MHz": 1635.0,
      "if_MHz": 140,
-     "gain_dB": 46.0,
-     "nf_frontend_dB": 1.93,
-     "nf_total_dB": 2.56,
+     "gain_dB": 42.8,
+     "nf_frontend_dB": 2.04,
+     "nf_total_dB": 3.23,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 3.0,
-     "adc_clip_input_dBm": -36.0
+     "adc_clip_input_dBm": -32.8
     }
    ],
    "lo_side_centre": "low",
@@ -1584,7 +1602,16 @@
      "rf_MHz": 3020.0,
      "rej_dB": 56.1
     }
-   ]
+   ],
+   "mix_in_max": {
+    "f_MHz": 1624.0,
+    "psat_dBm": 21.0,
+    "loss_dB": 3.69,
+    "at_limiter_dBm": 17.3,
+    "limiter": true,
+    "pad_dB": 3.05,
+    "mix_in_max_dBm": 10.5
+   }
   },
   "RF4": {
    "kind": "lc",
@@ -1795,32 +1822,32 @@
     {
      "f_MHz": 1670.0,
      "if_MHz": 140,
-     "gain_dB": 44.2,
-     "nf_frontend_dB": 2.0,
-     "nf_total_dB": 2.91,
+     "gain_dB": 41.0,
+     "nf_frontend_dB": 2.16,
+     "nf_total_dB": 3.83,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 4.68,
-     "adc_clip_input_dBm": -34.2
+     "adc_clip_input_dBm": -31.0
     },
     {
      "f_MHz": 1690.0,
      "if_MHz": 140,
-     "gain_dB": 44.3,
-     "nf_frontend_dB": 2.0,
-     "nf_total_dB": 2.89,
+     "gain_dB": 41.2,
+     "nf_frontend_dB": 2.16,
+     "nf_total_dB": 3.77,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 4.43,
-     "adc_clip_input_dBm": -34.3
+     "adc_clip_input_dBm": -31.2
     },
     {
      "f_MHz": 1710.0,
      "if_MHz": 140,
-     "gain_dB": 44.0,
-     "nf_frontend_dB": 2.03,
-     "nf_total_dB": 2.96,
+     "gain_dB": 40.9,
+     "nf_frontend_dB": 2.19,
+     "nf_total_dB": 3.89,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 4.67,
-     "adc_clip_input_dBm": -34.0
+     "adc_clip_input_dBm": -30.9
     }
    ],
    "lo_side_centre": "low",
@@ -1855,7 +1882,16 @@
      "rf_MHz": 2960.0,
      "rej_dB": 55.8
     }
-   ]
+   ],
+   "mix_in_max": {
+    "f_MHz": 1686.0,
+    "psat_dBm": 21.0,
+    "loss_dB": 5.08,
+    "at_limiter_dBm": 15.9,
+    "limiter": true,
+    "pad_dB": 3.05,
+    "mix_in_max_dBm": 9.7
+   }
   },
   "RF5": {
    "kind": "lc",
@@ -2066,32 +2102,32 @@
     {
      "f_MHz": 1240.0,
      "if_MHz": 140,
-     "gain_dB": 47.2,
-     "nf_frontend_dB": 1.66,
-     "nf_total_dB": 2.18,
+     "gain_dB": 44.0,
+     "nf_frontend_dB": 1.75,
+     "nf_total_dB": 2.75,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 4.37,
-     "adc_clip_input_dBm": -37.2
+     "adc_clip_input_dBm": -34.0
     },
     {
      "f_MHz": 1270.0,
      "if_MHz": 140,
-     "gain_dB": 47.5,
-     "nf_frontend_dB": 1.68,
-     "nf_total_dB": 2.16,
+     "gain_dB": 44.3,
+     "nf_frontend_dB": 1.76,
+     "nf_total_dB": 2.69,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 3.83,
-     "adc_clip_input_dBm": -37.5
+     "adc_clip_input_dBm": -34.3
     },
     {
      "f_MHz": 1300.0,
      "if_MHz": 140,
-     "gain_dB": 46.9,
-     "nf_frontend_dB": 1.71,
-     "nf_total_dB": 2.25,
+     "gain_dB": 43.8,
+     "nf_frontend_dB": 1.8,
+     "nf_total_dB": 2.84,
      "adc_snr_dBFS": 68.1,
      "bank_il_dB": 4.16,
-     "adc_clip_input_dBm": -36.9
+     "adc_clip_input_dBm": -33.8
     }
    ],
    "lo_side_centre": "low",
@@ -2126,7 +2162,16 @@
      "rf_MHz": 3250.0,
      "rej_dB": 47.3
     }
-   ]
+   ],
+   "mix_in_max": {
+    "f_MHz": 1270.0,
+    "psat_dBm": 21.0,
+    "loss_dB": 4.4,
+    "at_limiter_dBm": 16.6,
+    "limiter": true,
+    "pad_dB": 3.05,
+    "mix_in_max_dBm": 10.1
+   }
   },
   "RF6": {
    "kind": "saw2",
@@ -2336,32 +2381,32 @@
     {
      "f_MHz": 1559.1,
      "if_MHz": 60,
-     "gain_dB": 47.1,
-     "nf_frontend_dB": 1.96,
-     "nf_total_dB": 2.16,
+     "gain_dB": 43.9,
+     "nf_frontend_dB": 2.15,
+     "nf_total_dB": 2.54,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 6.25,
-     "adc_clip_input_dBm": -37.1
+     "adc_clip_input_dBm": -33.9
     },
     {
      "f_MHz": 1582.5,
      "if_MHz": 60,
-     "gain_dB": 46.9,
-     "nf_frontend_dB": 1.98,
-     "nf_total_dB": 2.19,
+     "gain_dB": 43.8,
+     "nf_frontend_dB": 2.18,
+     "nf_total_dB": 2.57,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 6.24,
-     "adc_clip_input_dBm": -36.9
+     "adc_clip_input_dBm": -33.8
     },
     {
      "f_MHz": 1605.9,
      "if_MHz": 60,
-     "gain_dB": 46.8,
-     "nf_frontend_dB": 2.0,
-     "nf_total_dB": 2.21,
+     "gain_dB": 43.6,
+     "nf_frontend_dB": 2.2,
+     "nf_total_dB": 2.61,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 6.26,
-     "adc_clip_input_dBm": -36.8
+     "adc_clip_input_dBm": -33.6
     }
    ],
    "lo_side_centre": "low",
@@ -2396,7 +2441,16 @@
      "rf_MHz": 20.0,
      "rej_dB": 39.7
     }
-   ]
+   ],
+   "mix_in_max": {
+    "f_MHz": 1559.1,
+    "psat_dBm": 21.0,
+    "loss_dB": 6.87,
+    "at_limiter_dBm": 14.1,
+    "limiter": true,
+    "pad_dB": 3.05,
+    "mix_in_max_dBm": 8.6
+   }
   },
   "RF7": {
    "kind": "lc",
@@ -2606,32 +2660,32 @@
     {
      "f_MHz": 430.0,
      "if_MHz": 60,
-     "gain_dB": 38.5,
-     "nf_frontend_dB": 2.33,
-     "nf_total_dB": 3.5,
+     "gain_dB": 35.4,
+     "nf_frontend_dB": 3.29,
+     "nf_total_dB": 5.08,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 4.25,
-     "adc_clip_input_dBm": -28.5
+     "adc_clip_input_dBm": -25.4
     },
     {
      "f_MHz": 435.0,
      "if_MHz": 60,
-     "gain_dB": 38.5,
-     "nf_frontend_dB": 2.34,
-     "nf_total_dB": 3.52,
+     "gain_dB": 35.3,
+     "nf_frontend_dB": 3.31,
+     "nf_total_dB": 5.12,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 4.24,
-     "adc_clip_input_dBm": -28.5
+     "adc_clip_input_dBm": -25.3
     },
     {
      "f_MHz": 440.0,
      "if_MHz": 60,
-     "gain_dB": 38.3,
-     "nf_frontend_dB": 2.38,
-     "nf_total_dB": 3.59,
+     "gain_dB": 35.2,
+     "nf_frontend_dB": 3.38,
+     "nf_total_dB": 5.22,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 4.33,
-     "adc_clip_input_dBm": -28.3
+     "adc_clip_input_dBm": -25.2
     }
    ],
    "lo_side_centre": "low",
@@ -2666,7 +2720,16 @@
      "rf_MHz": 1065.0,
      "rej_dB": 58.2
     }
-   ]
+   ],
+   "mix_in_max": {
+    "f_MHz": 430.0,
+    "psat_dBm": 23.6,
+    "loss_dB": 5.58,
+    "at_limiter_dBm": 18.0,
+    "limiter": true,
+    "pad_dB": 3.05,
+    "mix_in_max_dBm": 10.9
+   }
   },
   "RF8": {
    "kind": "lc",
@@ -2877,32 +2940,32 @@
     {
      "f_MHz": 135.0,
      "if_MHz": 60,
-     "gain_dB": 41.9,
-     "nf_frontend_dB": 1.67,
-     "nf_total_dB": 2.33,
+     "gain_dB": 38.8,
+     "nf_frontend_dB": 2.2,
+     "nf_total_dB": 3.35,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 3.86,
-     "adc_clip_input_dBm": -31.9
+     "adc_clip_input_dBm": -28.8
     },
     {
      "f_MHz": 141.5,
      "if_MHz": 60,
-     "gain_dB": 42.3,
-     "nf_frontend_dB": 1.63,
-     "nf_total_dB": 2.24,
+     "gain_dB": 39.2,
+     "nf_frontend_dB": 2.12,
+     "nf_total_dB": 3.2,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 3.37,
-     "adc_clip_input_dBm": -32.3
+     "adc_clip_input_dBm": -29.2
     },
     {
      "f_MHz": 148.0,
      "if_MHz": 60,
-     "gain_dB": 41.5,
-     "nf_frontend_dB": 1.73,
-     "nf_total_dB": 2.45,
+     "gain_dB": 38.3,
+     "nf_frontend_dB": 2.31,
+     "nf_total_dB": 3.53,
      "adc_snr_dBFS": 72.2,
      "bank_il_dB": 4.09,
-     "adc_clip_input_dBm": -31.5
+     "adc_clip_input_dBm": -28.3
     }
    ],
    "lo_side_centre": "high",
@@ -2937,7 +3000,16 @@
      "rf_MHz": 343.0,
      "rej_dB": 47.6
     }
-   ]
+   ],
+   "mix_in_max": {
+    "f_MHz": 137.6,
+    "psat_dBm": 22.7,
+    "loss_dB": 4.59,
+    "at_limiter_dBm": 18.1,
+    "limiter": true,
+    "pad_dB": 3.05,
+    "mix_in_max_dBm": 11.0
+   }
   }
  },
  "tx_bank": {

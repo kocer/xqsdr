@@ -10,8 +10,8 @@ Checks (limits from the data sheets and DECISIONS.md):
    no fault; short circuit -> current 271-347 mA (CONNECTIONS.md 2) and
    FAULT low after the deglitch time; EN low -> output off.
 3. Front end small-signal gain and noise figure from RF_WB_RX_IN (50 ohm
-   source, bias-tee off) to the mixer input node RF_WB_MIX_RF at each band
-   centre, with the band selected on both SKY13418 and the LNA2 setting of
+   source, bias-tee off) to the mixer input node RF_WB_MIX_RF (after the
+   mixer limiter and the 3 dB pad, sheet 06) at each band centre, with the band selected on both SKY13418 and the LNA2 setting of
    the band (bypass below 1 GHz). SAW arms are the data sheet pass-band loss
    in SPICE; the rejection is in calc/wb_filters.py.
 4. LNA1 bypass: gain change at 435 MHz.
@@ -26,7 +26,7 @@ import sys
 import sim
 
 RAILS = {"5V0_LNA": 5.0, "5V0_IF": 5.0, "3V3_A": 3.3, "1V8_D": 1.8, "V5P6": 5.6,
-         "3V3_D": 3.3, "5V0_TX": 5.0, "3V3_LO1": 3.3, "3V3_LO2": 3.3}
+         "3V3_D": 3.3, "5V0_TX": 5.0, "5V0_TXMIX": 5.0, "3V3_LO1": 3.3, "3V3_LO2": 3.3}
 
 # band: (centre Hz, (V1,V2,V3), LNA2 in path)
 BANDS = {
@@ -119,7 +119,8 @@ print nf
 """
         r = sim.run(cir, bench, f"bench_wb_rx_{name}", rails=RAILS, clocks=False)
         res[name] = (r.get("g"), r.get("nf"))
-        # limits: gain of LNA1 (+LNA2) minus arm loss; NF from the cascade
+        # limits: gain of LNA1 (+LNA2) minus arm loss and the 3 dB mixer pad;
+        # NF from the cascade
         # The GHz LC arms are drawn with ideal L and C in SPICE (no ESL, no
         # via, no pad capacitance, no inductor loss): their response there is
         # detuned and not meaningful. calc/wb_filters.py has the part models;

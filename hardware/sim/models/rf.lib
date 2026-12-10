@@ -84,7 +84,10 @@ Co int_o GND 10n
 * frequency conversion. EN before VCC: the ESD diode EN -> VCC1 conducts.
 * Pins: IN+ IN- LO+ LO- EN VCC1 VCC2 OUT+ OUT- IADJ TEMP LGND TP GND
 .subckt LTC5510 INP INN LOP LON EN VCC1 VCC2 OUTP OUTN IADJ TEMP LGND TP GND
-Bon int_on GND V = (V(EN,GND) > 1.8 ? 1 : 0) * (V(VCC1,GND) > 2.9 ? 1 : 0)
+* Smooth enable (step width 20 mV): a hard step of the 105 mA supply
+* current stops the transient solver when VCC ramps slowly (Figure 17
+* soft-start network on sheets 06 and 07).
+Bon int_on GND V = 0.25*(1+tanh((V(EN,GND)-1.8)/0.02))*(1+tanh((V(VCC1,GND)-2.9)/0.02))
 * supply currents (5 V mode)
 Bv1 VCC1 GND I = 0.0205 * V(int_on) + 1e-6*V(VCC1,GND)
 Bv2 VCC2 GND I = 0.0205 * V(int_on) + 1e-6*V(VCC2,GND)

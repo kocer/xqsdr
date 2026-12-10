@@ -38,8 +38,9 @@ DC_IN (XT30, 9-16 V) - fuse 3 A - P-FET (AO3407A) - TVS1800 -+-> TPS2121 (IN1 = 
               |                            (DC input only)                                   |
   TPS7A2050 (EN from FPGA):                          |                 TPS62A02A: 3V3_D --> LP5907-2.5: 2V5_AUX (ECP5 VCCAUX)
     5V0_LNA, 5V0_IF, 5V0_HF          TPS7A2050: 5V0_TX (EN_5V0_TX)                     --> TPS7A2018: 1V8_D
-  TPS7A2050 (always on):             TPS7A2050 x2 (sheet 07): 5V0_IQ,  TPS62A02A: 1V1_CORE (ECP5 VCC)
-    5V0_USBC (HD3SS3220 VDD5)          5V0_IQ2 (EN_5V0_IQ)             TPS62A02A: 1V2_FX3 (FX3 VDD, AVDD, U3 PHY)
+  TPS7A2050 (always on):             TPS7A2050: 5V0_TXMIX (EN_5V0_TXMIX)
+    5V0_USBC (HD3SS3220 VDD5)        TPS7A2050 x2 (sheet 07): 5V0_IQ,  TPS62A02A: 1V1_CORE (ECP5 VCC)
+                                       5V0_IQ2 (EN_5V0_IQ)             TPS62A02A: 1V2_FX3 (FX3 VDD, AVDD, U3 PHY)
   V5P6 direct: TPS2553 bias-tee,                                       TPS7A2033: 3V3_LO1, 3V3_LO2 (MAX2871 #1, #2)
     relay coils (TPL7407LA)                                            LP5907-3.3: 3V3_CLK (sheet 02)
                                                                        LP5907-3.3: 3V3_A --> TPS7A2018: 1V8_A (AD9251 AVDD)
@@ -52,11 +53,12 @@ Rail loads:
 | 5V0_LNA | PGA-103+ (LNA1) 120, TQL9092 (LNA2) 85: 205 mA, 68 % |
 | 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ) 113, PGA-103+ IF amplifier 120: 233 mA, 78 % |
 | 5V0_HF | PHA-13LN+ HF preamp: 162 mA, 54 %. The preamp bypass relays K307/K308 are on V5P6 |
-| 5V0_TX | PHA-1+ driver 180, LTC5510 TX (EN = rail through 10 kΩ) 113: 293 mA, 98 %. Input V5P6_TX |
+| 5V0_TX | PHA-1+ driver: 180 mA, 60 %. Input V5P6_TX |
+| 5V0_TXMIX | LTC5510 TX (EN = rail through 10 kΩ): 113 mA, 38 %. TPS7A2050 on sheet 01 from V5P6_TX, EN_5V0_TXMIX from the FPGA |
 | 5V0_IQ | ADL5375-05: 203 mA, 68 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ from the FPGA |
 | 5V0_IQ2 | PGA-103+ TX pre-driver: 120 mA, 40 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ |
 | V5P6 | 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_USBC LDOs; TPS2553 bias-tee 347; relay coils through TPL7407LA (6 on at most: 147): 1095 mA, TPS63070 55 % |
-| V5P6_TX | 5V0_TX, 5V0_IQ, 5V0_IQ2 LDOs: 616 mA, TPS62933F 21 % |
+| V5P6_TX | 5V0_TX, 5V0_TXMIX, 5V0_IQ, 5V0_IQ2 LDOs: 616 mA, TPS62933F 21 % |
 | 3V3_LO1, 3V3_LO2 | MAX2871 #1, #2 |
 | 3V3_CLK | SiT9365, LMK00105, TCXO, 1V8_CLK LDO (sheet 02) |
 | 3V3_A | AD9744 analog, PE4312, PE42420, SKY13418 VDD (switch VDD rail), 1V8_A |
@@ -74,9 +76,14 @@ Rail loads:
   The buck needs VSYS of about 5.8 V or more, so the transmit rails work
   only from the DC input. Its EN is EN_5V0_TX: each transmit mode needs the
   PHA-1+ driver on 5V0_TX, so the converter is on only when a transmit path
-  can be on and does not switch during receive. FPGA rule: EN_5V0_TX and
-  EN_5V0_IQ stay low when PWR_ST_DC is low (USB only), and go low within
-  1 ms when PWR_ST_DC falls.
+  can be on and does not switch during receive. FPGA rule: EN_5V0_TX,
+  EN_5V0_TXMIX and EN_5V0_IQ stay low when PWR_ST_DC is low (USB only),
+  and go low within 1 ms when PWR_ST_DC falls.
+- CHANGE 2026-12-10 (5V0_TX load): 5V0_TX carried the PHA-1+ driver and
+  the LTC5510 TX mixer, 293 mA max, 98 % of the TPS7A2050 rating. The TX
+  mixer now has its own TPS7A2050 (same part) on 5V0_TXMIX, input
+  V5P6_TX, enable EN_5V0_TXMIX from the FPGA (100 kΩ pull-down). The mixer
+  EN connects to 5V0_TXMIX through 10 kΩ (section 3.2).
 - CHANGE 2026-12-10: TPS62A02 (VIN max 5.5 V) and LP5907 (VIN max 5.5 V)
   cannot run from V5P6 (5.46-5.76 V). They run from the new V3P8 rail.
   5V0_RX is split into 5V0_LNA, 5V0_IF and 5V0_HF; 3V3_A is split into
@@ -94,7 +101,7 @@ Rail loads:
   over the V5P6 range (100–105 %). TPL7407LA, not TPL7407L: full drive
   from VCOM 6.5 V instead of 8.5 V.
 - Power-good and enables to the FPGA: `main/nets/01_power.json`
-  (PWR_ST_DC, PG_V5P6, PG_3V3_A, EN_5V0_LNA/IF/HF/TX, PWR_SYNC_V5P6) and
+  (PWR_ST_DC, PG_V5P6, PG_3V3_A, EN_5V0_LNA/IF/HF/TX/TXMIX, PWR_SYNC_V5P6) and
   `main/nets/07_wb_tx.json` (EN_5V0_IQ). EN_5V0_TX is also the EN of the
   V5P6_TX converter.
 - Sequencing (bench `sim/bench_power.py`): V5P6 and 5V0_USBC before 3V3_D
@@ -102,8 +109,8 @@ Rail loads:
   (TPS3808G33 on 3V3_A enables 1V8_D); 3V3_D and 1V8_D before 1V1_CORE,
   2V5_AUX and 1V2_FX3 (Lattice: VCCIO before or with VCC/VCCAUX); FX3
   RESET# (PG_DIG + RC on sheet 10) after all FX3 rails. V5P6_TX starts
-  only with EN_5V0_TX (after FPGA configuration); the 5V0_TX, 5V0_IQ and
-  5V0_IQ2 LDOs follow its soft start (33 nF: 4.8 ms).
+  only with EN_5V0_TX (after FPGA configuration); the 5V0_TX, 5V0_TXMIX,
+  5V0_IQ and 5V0_IQ2 LDOs follow its soft start (33 nF: 4.8 ms).
 - TPS2553 (bias-tee): RILIM = 86.6 kΩ (271 / 306 / 347 mA min / nom / max).
   Supply from V5P6 (absolute maximum 7 V). EN has a pull-down, so the bias-tee
   stays off at power-up. FAULT is open drain and needs a pull-up.
@@ -112,15 +119,26 @@ Rail loads:
 
 ## 3. FPGA bank plan (LFE5U-25F, caBGA256)
 
-| Bank | IO | VCCIO | Connected to |
+The ball assignment is generated: `hardware/main/fpga_pinmap.py` reads the
+`main/nets/*.json` files and writes `main/ball_map.json`. The table below is
+the bank plan of ball_map.json (2026-12-10). If they differ, ball_map.json
+is correct.
+
+| Bank | IO used | VCCIO | Connected to |
 |---|---|---|---|
-| 6 | 32 | 1.8 V | AD9251 data (14) + DCO + OR, AD9251 SPI (3), SKY13418 control (RX pair 3, TX pair 3), FPGA sample clock from LMK bank A (1, clock pin) |
-| 7 | 32 | 1.8 V | FX3 GPIF II, 16 bit: DQ0–DQ15, PCLK, CTL lines (SLCS, SLWR, SLRD, SLOE, PKTEND, A0, A1, FLAGA, FLAGB), FX3 GPIO to FPGA (reset, mode) |
-| 0 | 24 | 3.3 V | LEDs (3), spare IO header (8), debug UART (2), I2C temperature sensor (2), TPS2121 status (USB-C current level: HD3SS3220 over I2C, bank 1) |
-| 2 | 32 | 3.3 V | AD9744 data (14) + SLEEP, MAX2871 x2 (CLK, DATA shared; LE, CE, RFOUT_EN, MUX, LD each), LTC5510 EN x2 |
-| 3 | 32 | 3.3 V | PE4312 serial (3), PE42420 control (2), LNA and IF amplifier enables, WB TX driver enable, bias-tee EN and FAULT, HF preamp bypass, HF BPF relay drivers (7), ADC-B relay, RS-485 (TX, RX, DE), PTT_OUT, INTERLOCK_IN, GPS UART (2), PPS, GPS reset, TCXO clock (squared, clock pin) |
-| 1 | 32 | 3.3 V | Power-good inputs, regulator enables, HD3SS3220 interrupt and I2C, spare |
+| 6 | 31 | 1.8 V | AD9251 data D0–D13 + DCO + OR (16), AD9251 SPI (3), FPGA sample clock CLK_FPGA from LMK bank A (1, clock pin), RF switch controls (11): SKY13418 RX pair (WBRX_SB_V1–V3) and TX pair (WBTX_SB_V1–V3), PE42420 pairs (WBRX_L1_SEL, WBRX_L2_SEL, WBRX_IF_SEL, WBTX_MOD_SEL, WBTX_PRE_SEL) |
+| 7 | 30 | 1.8 V | FX3 GPIF II, 16 bit: DQ0–DQ15, PCLK, SLCS, SLWR, SLRD, SLOE, PKTEND, A0, A1, FLAGA–FLAGD, FX3 GPIO to FPGA (reset, mode) |
+| 0 | 17 | 3.3 V | LEDs (3), spare IO header (8), debug UART (2), I2C temperature sensor (3, with ALERT), TPS2121 status PWR_ST_DC |
+| 1 | 26 | 3.3 V | AD9744 #2 data TXQ_D0–TXQ_D13 (Q channel, sheet 07), regulator enables EN_5V0_LNA / IF / HF / TX / TXMIX / IQ, power-good PG_V5P6 and PG_3V3_A, PWR_SYNC_V5P6, HD3SS3220 interrupt and I2C (3) |
+| 2 | 28 | 3.3 V | AD9744 #1 data DAC_D0–DAC_D13 + DAC_SLEEP + DAC_IF_SEL (HF/IF split relay, sheet 05), MAX2871 x2 (LO_SPI_CLK, LO_SPI_DATA shared; LE, CE, RFOUT_EN, MUX, LD each) |
+| 3 | 25 | 3.3 V | PE4312 serial (3), HF BPF relay drivers (6), HF preamp bypass, ADC-B relay (ADCB_SEL), DAC I/Q relay (DAC_IQ_SEL, sheet 05), bias-tee EN and FAULT, RS-485 (TX, RX, DE), PA_PTT_N, PA_INTLK_DRV, PA_INTLK_IN, GPS UART (2), PPS, GPS reset, TCXO clock CLK_TCXO_SQ (squared, clock pin) |
 | 8 | config | 3.3 V | Slave SPI configuration from FX3: CCLK, MOSI, MISO, CSSPIN, PROGRAMN, INITN, DONE, CFG straps |
+
+- No LTC5510 EN is on the FPGA. The mixer EN connects to the mixer supply
+  (section 3.2); EN_5V0_IF and EN_5V0_TXMIX (bank 1) switch the LDO of that
+  supply and thus the mixer.
+- The amplifiers have no separate enable lines: EN_5V0_LNA, EN_5V0_IF,
+  EN_5V0_HF, EN_5V0_TX and EN_5V0_IQ switch their supplies.
 
 - GPIF II width is 16 bit at 100 MHz (200 MB/s). Reason: in the 32-bit mode
   the FX3 SPI pins (GPIO53–56) become UART pins (datasheet 001-52136 Rev *Z,
@@ -133,9 +151,8 @@ Rail loads:
   master SPI configuration as a fallback.
 - The SKY13418 control pins have a +3.0 V absolute maximum. They are on a 1.8 V
   bank for this reason.
-- OPEN: the exact ball assignment is generated from the symbol pin data and
-  checked by a script (`hardware/common/`), with clock-capable pins for DCO, the
-  LMK clock and the TCXO clock.
+- The ball assignment uses clock-capable balls for ADC_DCO, CLK_FPGA and
+  CLK_TCXO_SQ (`fpga_pinmap.py`, `clock: true` in the nets files).
 
 ## 3.1 USB 3 and FX3
 
@@ -159,9 +176,18 @@ Rail loads:
 ## 3.2 Rules from the RF part datasheets
 
 - LTC5510 (5510fa p.22): a voltage on EN before VCC can damage the part.
-  Thus EN connects to the mixer's own supply rail through 10 kΩ, and the LDO
-  enable of that rail turns the mixer on and off (5V0_TX LDO EN for the TX
-  mixer, 5V0_IF LDO EN for the RX mixer). The FPGA never drives an LTC5510 EN.
+  Thus EN connects to the mixer's own supply (WBRX_MIX_VCC, WBTX_MIX_VCC)
+  through 10 kΩ, and the LDO enable of that rail turns the mixer on and off
+  (5V0_TXMIX LDO EN for the TX mixer, 5V0_IF LDO EN for the RX mixer). The
+  FPGA never drives an LTC5510 EN.
+- LTC5510 supply ramp (5510fa p.23): > 1 ms recommended, ≤ 20 V/ms. Each
+  mixer supply has the Figure 17 network: 1 Ω from the rail, 220 µF to GND
+  (sheets 06 and 07). IADJ is open on both mixers (5 V, fOUT < 1200 MHz,
+  Table 7).
+- LTC5510 RX input: absolute maximum +15 dBm. A limiter (two BAT15-04W,
+  two diodes in series per polarity) and a 3 dB pad between RF_WB_SB_OUT
+  and RF_WB_MIX_RF keep a saturated LNA below +11 dBm at the mixer
+  (calc/wb_filters.py mixer_in_max).
 - SKY13418 and the pSemi switches: sequence VDD, then control, then RF. The
   switch VDD comes from a rail that rises before 1V8_D. Each control line has
   a 1 kΩ series resistor at the switch. It limits the current into the control
@@ -194,9 +220,13 @@ Rail loads:
 - All five outputs are in use. The DAC data leaves the FPGA in the Q1 domain.
   The FPGA PLL phase setting aligns the data to the DAC CLOCK (setup and hold
   from the AD9744 datasheet).
-- TCXO 40 MHz clipped sine: 10 nF DC block, load about 10 kΩ ∥ 10 pF, then a
-  74LVC1G14-class squarer on 3V3_A with a mid-supply bias, then the FPGA bank 3
-  clock pin.
+- TCXO 40 MHz clipped sine (net CLK_TCXO_RAW): 10 nF DC block
+  (CLK_TCXO_AC), then a 74LVC1GU04 (unbuffered inverter) with 1 MΩ from
+  output to input: it biases itself at its switching threshold and amplifies
+  the 0.8 V p-p clipped sine. A 74LVC1G04 makes full-swing edges. Both on
+  3V3_D. 33 Ω source termination, then CLK_TCXO_SQ to the FPGA bank 3 clock
+  pin. A Schmitt-trigger input (74LVC1G14) is not used: its hysteresis is
+  close to the signal amplitude.
 - SiT9365: 0.1 µF and 10 µF on VDD. OE pull-up (10 kΩ) when no signal drives it.
   LVDS output: VOD 300–450 mV, VOS 1.125–1.375 V. DC coupling into the LMK00105
   is allowed (input VCM 0.5–2.2 V). 100 Ω differential termination at the
@@ -233,7 +263,23 @@ with `CLK_`, control nets with the block name.
 
 - PTT is a hardware signal. The PA bias turns on only if PTT is active AND the
   interlock is closed AND the PA MCU enables it. A logic gate on the PA board
-  combines the three signals. Software cannot override it.
+  combines the three signals. Software cannot override it. The bias also
+  waits at least 5.8 ms after each PTT edge (T/R and filter relays closed),
+  needs a valid band code (not 0) and a drain supply that is on
+  (`pa/gen_04_bias.py`).
+
+PA DC supply (not part of the cable; `pa/gen_01_power.py`):
+- The PA board takes 11-15 V at about 4 A on its XT60 input. The board fuse
+  is a 7.5 A mini blade fuse (breaking capacity 1 kA at 32 VDC).
+- WIRING RULE: a battery lead has its own fuse at the battery terminal
+  (less than 20 cm from it), 10 A, with a breaking capacity above the
+  short-circuit current of the battery. A blade fuse breaks 1 kA; a large
+  LiFePO4 pack needs a MIDI, ANL or class T fuse. Wire 1.5 mm2 or more.
+- Firmware limit (DECISIONS.md 6.2, drain clamp): the PA trips when a
+  drain peak exceeds about 30 V. The drain peak is PA_VIN + RF swing, so
+  the firmware lowers the drive above PA_VIN 14.0 V and with the measured
+  reflected power. A 15 V supply with a mismatched antenna gives trips,
+  not damage.
 RJ45 pinout (straight cable, T568A or T568B, CAT5e or better):
 
 | RJ45 pin | Net | Pair | Signal |
@@ -259,12 +305,12 @@ Generators: `pa/gen_0N_*.py` (each docstring has the values and sources).
 
 | Sheet | Content |
 |---|---|
-| 01_power | DC input (XT60), fuse 7 A, reverse P-FET, SMBJ16A, drain supply switch (PA_TX_EN, soft start), LM317M 8.25 V and 5.1 V, TPS7A2033 3.3 V, driver supply switch |
+| 01_power | DC input (XT60), 7.5 A mini blade fuse (hand-fitted holder), reverse P-FET, SMBJ16A, drain supply switch (PA_TX_EN, soft start), LM317M 8.25 V and 5.1 V, TPS7A2033 3.3 V, driver supply switch |
 | 02_driver | 3 dB pad, PHA-13HLN+ (8 V), ADT4-6T+ (50 ohm to 12.5 ohm) to the gates |
 | 03_final | 2x PD55015-E in parallel, single-ended class A, R_PA 4.5 ohm; 2.2 ohm gate stoppers, 22 ohm swamping, 280 ohm + 560 nH drain-gate feedback per device; one SRP1265A-150M drain choke and one 2 x 100 nF DC block per device; ES1D + SMBJ28A drain clamp |
-| 04_bias | Per-device 20 mohm shunt + INA240A1, LM358 integrator servo, PWM setpoint (hardware limit 1.96 A), bias kill; LM339 trips (reflected power, over-current, over-temperature), fault latch, hardware enable gate (74HC21) |
-| 05_lpf | 7 transforming LPFs (calc/pa_lpf_real.json), G6S-2F relays (two per band), 74HC238 + TPL7407LA band select, toroid fallback and trim positions |
-| 06_tr_cpl | T/R relay (G6S-2F), return-conductor shunt coupler (antenna SMA shell island), ADA4891-2 sum/difference amplifiers, BAT54S detectors, sample output |
+| 04_bias | Per-device 20 mohm shunt + INA240A1, OPA2171 integrator servo, PWM setpoint (hardware limit 1.694 A), bias kill; LM339 trips (reflected power, over-current, over-temperature 52.5 C, open NTC), fault latch, hardware enable gate (74HC21); bias enable = TX delay (5.8 ms min, reset at each PTT off) AND drain power-good (with hysteresis) AND valid band |
+| 05_lpf | 7 transforming LPFs (calc/pa_lpf_real.json), G6S-2F relays (two per band), 74HC237 (band code latched while PA_TX_EN is high; Y0 = no filter to the bias gate) + TPL7407LA band select, toroid fallback (2512 7 A links) and trim positions |
+| 06_tr_cpl | T/R relay (G6S-2F), return-conductor shunt coupler (antenna SMA shell island: no other contact to GND, DECISIONS.md 6.2), 8.2 pF 250 V voltage sample, ADA4891-2 sum/difference amplifiers, BAT54S detectors, reflected-power threshold with a matched BAT54S (temperature compensation), sample output |
 | 07_mcu | STM32G031F8P6, RS-485 and PTT receiver (THVD1450), RJ45, interlock relay, TCA9534, TMP102, heat-sink NTC, fan drive, SWD |
 
 PA coax ports (same net names as the main board): `RF_HF_TX_OUT` (drive

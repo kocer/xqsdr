@@ -94,8 +94,13 @@ Bpg PG GND I = (1 - 0.5*(1+tanh((V(FB,GND)-0.95*VREF)/0.003))*V(int_en))*V(PG,GN
 *        Maximum duty 98 % (low dropout mode): RDROP = 0.15 ohm.
 *   Efficiency: Figure 8 family, 3.3 V out at 12 V in about 88 %:
 *        ETA = 0.87 used.
-.subckt TPS62933 VIN EN SS SW FB GND PARAMS: VREF=0.8 ILIM=3.5 RDROP=0.15
+*   BST: the averaged model has no switching, so the bootstrap capacitor
+*        (BST to SW) has no DC path (only the 1e12 ohm rshunt). 1 Mohm from
+*        BST to SW gives the node a defined DC level; no effect on the
+*        results.
+.subckt TPS62933 VIN EN SS SW FB GND BST PARAMS: VREF=0.8 ILIM=3.5 RDROP=0.15
 + ETA=0.87 GM=20 KI=2.5e5
+Rbst BST SW 1meg
 Ben int_enp GND V = 0.5*(1+tanh((V(EN,GND)-1.19)/0.01))
 Rend int_enp int_enpd 1k
 Cend int_enpd GND 1n

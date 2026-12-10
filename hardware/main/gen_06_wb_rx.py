@@ -8,7 +8,8 @@ Signal path (CONNECTIONS.md section 5):
   - LNA1 PGA-103+ with PE42420 bypass pair - RF_WB_LNA1_OUT
   - LNA2 (0.9 GHz high-pass + TQL9092) with PE42420 bypass pair - RF_WB_LNA2_OUT
   - RF_WB_SB_IN - SKY13418 - 8 arms - SKY13418 - RF_WB_SB_OUT
-  - pi-pad position - RF_WB_MIX_RF - TCM1-83X+ balun - LTC5510 (LO from RF_LO1)
+  - limiter (2 x BAT15-04W) - 3 dB pi pad (300 / 18 / 300 ohm)
+  - RF_WB_MIX_RF - TCM1-83X+ balun - LTC5510 (LO from RF_LO1)
   - TCM1-83X+ - IF_RX - PE42420 - IF band-pass 45-75 MHz (IF 60) or
     125-155 MHz (IF 140, DECISIONS.md 14) - PE42420 - IF_RX_BPF
   - IF amplifier PGA-103+ - pi-pad position - IF_RX_AMP
@@ -17,8 +18,9 @@ Interface to sheet 04 (ADC): IF_RX_AMP is a 50 ohm single-ended source
 (PGA-103+ output, output return loss 14 dB at 50 MHz). Sheet 04 terminates it
 in 50 ohm (ADC channel B full scale +10.0 dBm at IF_RX_AMP) and makes
 ADC_VINB_P/N. PGA-103+ P1dB is +20 dBm at 50 MHz: 10 dB above full scale.
-Gain to IF_RX_AMP about 45 dB at 145 MHz (ADC clips at -35 dBm input) and
-about 36 dB at 2.4 GHz (front-end noise near the ADC noise floor there).
+Gain to IF_RX_AMP (calc/wb_filters.py --cascade-only, with the 3 dB mixer
+pad): 39.2 dB at 141.5 MHz (ADC clips at -29 dBm input), 35.3 dB at 435 MHz,
+41-44 dB at 1.2-1.7 GHz, 40-42 dB at 2.3-2.48 GHz.
 
 Sources and values:
   - Bias-tee: TPS2553 (TI SLVS841) from V5P6, RILIM 86.6 kohm (271 / 306 /
@@ -56,9 +58,19 @@ Sources and values:
     output pins get VCC through 1 uH chokes, DC blocks to the balun),
     C3 0.9 pF across IN+/IN-, LGND to GND through a 0 ohm position (L3),
     IADJ open (fOUT < 1200 MHz, Table 7), TEMP open, TP to GND.
-    EN to 5V0_IF through 10 kohm: the 5V0_IF LDO enable switches the mixer
-    (CONNECTIONS.md 3.2; the FPGA never drives EN). LO: single-ended,
-    RF_LO1 through 1 nF to LO+, LO- to GND through 1 nF.
+    EN to the mixer supply WBRX_MIX_VCC through 10 kohm: the 5V0_IF LDO
+    enable switches the mixer (CONNECTIONS.md 3.2; the FPGA never drives
+    EN), and EN can never be above the VCC pins (5510fa p.22). LO:
+    single-ended, RF_LO1 through 1 nF to LO+, LO- to GND through 1 nF.
+  - Supply ramp (5510fa p.23 "Supply Voltage Ramping": ramp time > 1 ms
+    recommended, <= 20 V/ms): Figure 17 network. WBRX_MIX_VCC (VCC pins,
+    output chokes, EN pull-up) comes from 5V0_IF through 1 ohm with
+    220 uF to GND (wb_common.mix_soft_start). The TPS7A2050 current limit
+    (0.36-0.73 A, foldback to 0.16 A) charges 220 uF (-20 %: 176 uF)
+    and the 2 x 47 uF at the LDO (about 47 uF at 5 V): 10-90 % in
+    >= 223 uF x 4 V / 0.73 A = 1.2 ms at the maximum current limit;
+    bench_power.py (typical models): 5.2 ms, 0.76 V/ms. 1 ohm x 113 mA =
+    0.11 V drop: VCC >= 4.82 V (5 V mode 4.5-5.3 V).
   - IF band-pass: calc/filters_final.json key "if_rx_bpf" (calc/final.py)
     for IF 60 MHz; calc/wb_filters.json "if_rx_bpf140" for IF 140 MHz (the
     bands 1240-1300, 1525-1635, 1670-1710 MHz). PE42420 (20 MHz-6 GHz) pair,
@@ -75,6 +87,7 @@ import os
 from board import sheet, write, HERE
 from blocks import FP_C, FP_L0603
 import wb_common as W
+import conv_common as V
 
 s, b = sheet("06_wb_rx")
 W.wide_refs(b)
@@ -123,11 +136,12 @@ def pga103_stage(tag, rf_in, rf_out, rail, choke):
     W.c(b, "1nF", d, rf_out)
 
 
-def pi_pad(n1, n2):
-    """Pi attenuator position: series 0 ohm fitted, shunts not fitted."""
-    W.r(b, "0", n1, n2)
-    W.r(b, "300", n1, "GND", dnp=True)
-    W.r(b, "300", n2, "GND", dnp=True)
+def pi_pad(n1, n2, shunt=None, series="0"):
+    """Pi attenuator position. Default: series 0 ohm fitted, shunts (300 ohm)
+    not fitted. shunt/series: fitted pad values."""
+    W.r(b, series, n1, n2)
+    W.r(b, shunt or "300", n1, "GND", dnp=shunt is None)
+    W.r(b, shunt or "300", n2, "GND", dnp=shunt is None)
 
 
 # ---------------------------------------------------------------- input, bias-tee
@@ -255,8 +269,21 @@ for p in ports:
     else:                                    # spare port: pads only
         W.r(b, "0", i, o, dnp=True)
 
+# ---------------------------------------------------------------- mixer input protection
+# LTC5510 IN+/IN- absolute maximum +15 dBm (5510fa). A strong in-band signal
+# saturates the last LNA (PGA-103+ P1dB 20-22.5 dBm, TQL9092 +19 dBm, Psat
+# estimated 2 dB higher): up to +18.1 dBm reaches RF_WB_SB_OUT (RF8, 138
+# MHz; calc/wb_filters.py mixer_in_max). Limiter (two BAT15-04W, two diodes
+# in series for each polarity, pin 3 open) + 3 dB pi pad: +11.0 dBm worst
+# case at the mixer (design limit +13 dBm). Compression 0.07 dB at +5 dBm,
+# so the limiter is clean below the mixer P1dB (+11 dBm) region that the
+# receiver uses. Noise figure cost: calc/wb_filters.py --cascade-only.
+for a, k in (("RF_WB_SB_OUT", "GND"), ("GND", "RF_WB_SB_OUT")):
+    b.ic("Device:D_Dual_Series_AKC", "BAT15-04W", {"1": a, "2": k, "3": "NC"},
+         prefix="D", fp=V.PAIR_FP["BAT15"], fields=dict(V.PAIR_FIELDS["BAT15"]))
+
 # ---------------------------------------------------------------- mixer
-pi_pad("RF_WB_SB_OUT", "RF_WB_MIX_RF")
+pi_pad("RF_WB_SB_OUT", "RF_WB_MIX_RF", "300", "18")
 W.ic(b, "TCM1", {"3": "RF_WB_MIX_RF", "2": "GND", "5": "WBRX_MIX_TP", "4": "WBRX_MIX_TN",
                  "1": "NC", "6": "NC"})
 W.c(b, "1nF", "WBRX_MIX_TP", "WBRX_MIX_INP")
@@ -265,16 +292,17 @@ b.two("C", "0.9pF", "WBRX_MIX_INP", "WBRX_MIX_INN", fp=FP_C,
       fields={"LCSC": "C161350", "MPN": "GJM1555C1HR90WB01D"})
 W.ic(b, "LTC5510", {"2": "WBRX_MIX_INP", "3": "WBRX_MIX_INN", "15": "WBRX_MIX_LOP",
                     "14": "WBRX_MIX_LON", "5": "WBRX_MIX_EN", "1": "NC", "11": "WBRX_MIX_OP",
-                    "10": "WBRX_MIX_ON", "8": "NC", "6": "5V0_IF", "7": "5V0_IF",
+                    "10": "WBRX_MIX_ON", "8": "NC", "6": "WBRX_MIX_VCC", "7": "WBRX_MIX_VCC",
                     "4": "WBRX_MIX_LGND", "16": "GND", "9": "GND", "12": "GND", "13": "GND",
                     "17": "GND"})
 W.r(b, "0", "WBRX_MIX_LGND", "GND")                 # L3 position (DC1984A)
-W.r(b, "10k", "WBRX_MIX_EN", "5V0_IF")
-W.dec(b, "5V0_IF", ["10nF", "10nF", "1uF", "10uF"])
+W.r(b, "10k", "WBRX_MIX_EN", "WBRX_MIX_VCC")
+W.dec(b, "WBRX_MIX_VCC", ["10nF", "10nF", "1uF", "10uF"])
+W.mix_soft_start(b, "5V0_IF", "WBRX_MIX_VCC")
 W.c(b, "1nF", "RF_LO1", "WBRX_MIX_LOP")
 W.c(b, "1nF", "WBRX_MIX_LON", "GND")
 for x in ("P", "N"):
-    W.lpart(b, "1uH_1008", f"WBRX_MIX_O{x}", "5V0_IF", value="1uH")
+    W.lpart(b, "1uH_1008", f"WBRX_MIX_O{x}", "WBRX_MIX_VCC", value="1uH")
     W.c(b, "1nF", f"WBRX_MIX_O{x}", f"WBRX_IF_S{x}")
 W.ic(b, "TCM1", {"5": "WBRX_IF_SP", "4": "WBRX_IF_SN", "3": "IF_RX", "2": "GND",
                  "1": "NC", "6": "NC"})

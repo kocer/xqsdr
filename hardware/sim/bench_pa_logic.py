@@ -18,6 +18,15 @@ Cases (CONNECTIONS.md 6, DECISIONS.md 6):
   F PA_3V3 shorted (logic dead)  -> KILL high from PA_V8 -> Id 0
   G PA_5V and PA_3V3 shorted     -> Id 0 (INA240 dead: servo would run
                                     the gate up; the kill holds it)
+  H band code 0 (no filter), PTT -> TX_EN on (relays, drain), bias held
+                                    off by the valid-band term (Y0)
+  I heat-sink NTC open           -> open-sensor trip: fault latch set ->
+                                    TX off (an open NTC reads coldest)
+  J band change during TX        -> transient: code 3 (60-40 m) -> 7 (6 m)
+                                    at 2 ms with PTT on: the 74HC237
+                                    latch keeps the 60-40 m relays, the
+                                    bias stays on; PTT off at 10 ms: the
+                                    new code then moves the relays
 Loop check: resistance between PA_INTLK_SRC and PA_INTLK_RET through the
 relay contact (main-board source 3.3 V / 470 ohm, return 470 ohm + 10 k).
 """
@@ -28,10 +37,11 @@ import pa_bench as PB
 
 
 def case(text, name, tx_expected, extra="", ns=None, **kw):
+    band = kw.pop("band", "60-40m")
     wk = {k: v for k, v in kw.items() if k != "ptt_open"}
     if kw.get("ptt_open"):
         wk["ptt"] = False
-    w = PB.world("60-40m", **wk)
+    w = PB.world(band, **wk)
     analysis = "op"
     if kw.get("ptt_open"):
         # Power-up with the cable unplugged (10 Mohm instead of the driver):
@@ -40,7 +50,7 @@ def case(text, name, tx_expected, extra="", ns=None, **kw):
         w = PB.world("60-40m", ptt_open=True)
         analysis = "tran 1u 3m uic\nrun"
     bench = "\n".join([w, PB.load_r(50), "Rrf RF_HF_TX_OUT 0 50", extra,
-                       PB.opts(), PB.nodeset(tx=tx_expected, **(ns or {})),
+                       PB.opts(), PB.nodeset(tx=tx_expected, band=band, **(ns or {})),
                        ".control", analysis,
                        *([f"meas tran {n} find {e} at=3m" for n, e in
                           (("tx_en", "v(pa_tx_en)"), ("kill", "v(pa_kill)"), ("bias_1", "v(pa_bias_1)"),
@@ -55,12 +65,39 @@ def case(text, name, tx_expected, extra="", ns=None, **kw):
     return r
 
 
+def band_change(text):
+    """Case J: band code 3 -> 7 at 2 ms during transmit, PTT off at 10 ms."""
+    w = PB.world("60-40m", ptt_pwl="0 1 10m 1 10.01m 0")
+    # code 3 = A 1, B 1, C 0 -> code 7 = A 1, B 1, C 1: only bit C changes
+    import re
+    w, n = re.subn(r"^Vband2 int_band2 0 dc \S+$", "Vband2 int_band2 0 PWL(0 0 2m 0 2.001m 3.3)", w,
+                   flags=re.M)
+    if n != 1:
+        raise SystemExit("band source not found")
+    bench = "\n".join([w, PB.load_r(50), "Rrf RF_HF_TX_OUT 0 50", PB.opts(),
+                       PB.nodeset(tx=True, band="60-40m"), ".tran 5u 16m 0 20u",
+                       ".control", "run",
+                       "meas tran coil6040_max max v(pa_lpf_coil_6040) from=0 to=9.9m",
+                       "meas tran coil6_min min v(pa_lpf_coil_6) from=0 to=9.9m",
+                       "meas tran y7_max max v(pa_band_y7) from=0 to=9.9m",
+                       "meas tran id1_min min i(vmd1) from=3m to=9.9m",
+                       "meas tran biasen_min min v(pa_bias_en) from=0 to=9.9m",
+                       "meas tran coil6040_end find v(pa_lpf_coil_6040) at=15.9m",
+                       "meas tran coil6_end find v(pa_lpf_coil_6) at=15.9m",
+                       "meas tran id1_end find i(vmd1) at=15.9m",
+                       ".endc"])
+    return sim.run(text, bench, "bench_pa_logic_J_band_change", timeout=3000)
+
+
 def main():
     text = PB.netlist()
     ok = True
     import re
     # NTC 100 k, B 4250 K at 80 C: 100k x exp(4250 (1/353.15 - 1/298.15)) = 10.86 k
     ntc80, n = re.subn(r"^(R\d+\s+PA_3V3\s+PA_NTC_HS\s+)\S+", r"\g<1>10.86k", text, flags=re.M)
+    if n != 1:
+        raise SystemExit("NTC line not found")
+    ntc_open, n = re.subn(r"^(R\d+\s+PA_3V3\s+PA_NTC_HS\s+)\S+", r"\g<1>1e12", text, flags=re.M)
     if n != 1:
         raise SystemExit("NTC line not found")
     cases = [
@@ -71,6 +108,8 @@ def main():
         ("E_ntc_80C", False, ntc80, "", {}),
         ("F_3v3_dead", False, text, "Rshort3 PA_3V3 0 0.01", {}),
         ("G_5v_dead", False, text, "Rshort5 PA_5V 0 0.01", {}),
+        ("H_band0", True, text, "", {"band": None}),
+        ("I_ntc_open", False, ntc_open, "", {}),
     ]
     sel = sys.argv[1:]
     for name, tx, t, extra, kw in cases:
@@ -79,7 +118,11 @@ def main():
         ptt_open = kw.get("ptt_open", False)
         r = case(t, name, tx, extra, **kw)
         lim = {}
-        if tx:
+        if name.startswith("H"):
+            # TX_EN on (relays, drain switch), bias held off by code 0
+            lim = {"v(pa_tx_en)": (3.0, 3.4), "v(pa_bias_en)": (None, 0.4), "v(pa_kill)": (7.0, None),
+                   "i(vmd1)": (None, 0.01), "i(vmd2)": (None, 0.01), "v(pa_tr_coil)": (None, 0.5)}
+        elif tx:
             lim = {"v(pa_tx_en)": (3.0, 3.4), "v(pa_bias_en)": (3.0, 3.4), "v(pa_kill)": (None, 0.3),
                    "i(vmd1)": (1.55, 1.75) if name.startswith("A") else (None, 2.05),
                    "i(vmd2)": (1.55, 1.75) if name.startswith("A") else (None, 2.05),
@@ -87,14 +130,14 @@ def main():
         else:
             lim = {"v(pa_tx_en)": (None, 0.4), "v(pa_bias_1)": (None, 1.0), "v(pa_bias_2)": (None, 1.0),
                    "i(vmd1)": (None, 0.01), "i(vmd2)": (None, 0.01)}
-            if name.startswith(("B", "C", "D", "E")):
+            if name.startswith(("B", "C", "D", "E", "I")):
                 lim["v(pa_kill)"] = (7.0, None)
                 lim["v(pa_tr_coil)"] = (4.5, None)
-            if name.startswith(("D", "E")):
+            if name.startswith(("D", "E", "I")):
                 lim["v(pa_intlk_ret)"] = (None, 0.3)
             if name.startswith("C"):
                 lim["v(pa_ptt_rx_n)"] = (3.0, None)
-            if name.startswith("E"):
+            if name.startswith(("E", "I")):
                 lim["v(pa_fault_n)"] = (None, 0.4)
         vals = {}
         log = open(r["_log"], errors="replace").read()
@@ -118,6 +161,13 @@ def main():
             good = v is not None and (lo is None or v >= lo) and (hi is None or v <= hi)
             ok &= good
             print(f"   {'PASS' if good else 'FAIL'}  {k:16s} = {v!s:>14}   limits [{lo}, {hi}]")
+    if not sel or any("J".startswith(x[:1]) for x in sel):
+        r = band_change(text)
+        ok &= sim.check(r, {"coil6040_max": (None, 0.5), "coil6_min": (4.5, None),
+                            "y7_max": (None, 0.4), "biasen_min": (3.0, None),
+                            "id1_min": (1.55, 1.75), "coil6040_end": (4.5, None),
+                            "coil6_end": (None, 0.5), "id1_end": (None, 0.01)},
+                        "case J_band_change (code 3 -> 7 at 2 ms during TX, PTT off at 10 ms)")
     return ok
 
 

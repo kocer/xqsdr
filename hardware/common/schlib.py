@@ -277,7 +277,7 @@ class Sheet:
         return str(uuid.uuid4())
 
     def sym(self, lib_id, ref, val, x, y, rot=0, fp="", unit=1, mirror=None,
-            dnp=False, fields=None, sim=True):
+            dnp=False, fields=None, sim=True, in_bom=True):
         """dnp=True: the board gets the pads, but the part is not
         assembled.
 
@@ -309,6 +309,14 @@ class Sheet:
         x, y = g(x), g(y)
         if lib_id not in self.used:
             self.used.append(lib_id)
+        # No footprint given: use the default footprint of the library
+        # symbol. An empty Footprint property gives a part without pads
+        # (Q1001/Q1002 on the PA board had this error). ERC does not
+        # find it; fp_pin_check.py does.
+        if not fp:
+            pr = _prop(sym_def(lib_id), "Footprint")
+            mm = re.search(r'"Footprint"\s+"([^"]*)"', pr or "")
+            fp = mm.group(1) if mm else ""
         m = f" (mirror {mirror})" if mirror else ""
         # Extra hidden properties: MPN, LCSC code and the KiCad simulator
         # fields (Sim.Device, Sim.Library, Sim.Name, Sim.Pins, Sim.Params).
@@ -318,7 +326,7 @@ class Sheet:
             f'      (effects (font (size 1.27 1.27)) (hide yes)))'
             for k, v in (fields or {}).items())
         self.items.append(f'''  (symbol (lib_id "{lib_id}") (at {x} {y} {rot}){m} (unit {unit})
-    (exclude_from_sim {"no" if (sim and not dnp) else "yes"}) (in_bom yes) (on_board yes) (dnp {"yes" if dnp else "no"})
+    (exclude_from_sim {"no" if (sim and not dnp) else "yes"}) (in_bom {"yes" if in_bom else "no"}) (on_board yes) (dnp {"yes" if dnp else "no"})
     (uuid "{self._u()}")
     (property "Reference" "{ref}" (at {x} {y-5.08} 0)
       (effects (font (size 1.27 1.27))))

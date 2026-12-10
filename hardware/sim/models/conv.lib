@@ -347,11 +347,16 @@ D2 C K dbav99
 *   240 mV at 0.1 mA, 320 mV at 1 mA, 400 mV at 10 mA, 500 mV at 30 mA,
 *   800 mV at 100 mA; Cd 10 pF max at 1 V). Fit to the maximum values:
 *   IS 9.8e-8, N 1.34, RS 3.2 ohm (0.53 V at 30 mA, 0.80 V at 100 mA).
+* Temperature: EG 0.69 eV, XTI 2 (SPICE values for a Schottky barrier;
+*   ESTIMATE, the data sheet gives VF curves at other temperatures but no
+*   model). At 30 uA this gives about -1.8 mV/K per diode. The default
+*   (silicon, EG 1.11) would give about -3.2 mV/K, too much for a
+*   Schottky. Used by the PA reflected-power trip temperature bench.
 * Pins: A K C (as BAV99_PAIR)
 .subckt BAT54S_PAIR A K C
 D1 A C dbat54
 D2 C K dbat54
-.model dbat54 d is=9.8e-8 n=1.34 rs=3.2 cjo=10p bv=30
+.model dbat54 d is=9.8e-8 n=1.34 rs=3.2 cjo=10p bv=30 eg=0.69 xti=2
 .ends BAT54S_PAIR
 
 * ---------------------------------------------------------------------------

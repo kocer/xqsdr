@@ -15,9 +15,10 @@ POWER TREE (changes from CONNECTIONS.md section 2 are marked CHANGE)
    V5P6 = 5.61 V              V5P6_TX = 5.61 V, 500 kHz             V3P8 = 3.79 V, 500 kHz
         |                     (CHANGE: transmit rails only;               |
         |                      off in USB-only mode and in receive)      |
-   TPS7A2050 x3 (EN from the FPGA):          TPS7A2050: 5V0_TX     TPS62A02A buck: 3V3_D -> LP5907-2.5: 2V5_AUX
-     5V0_LNA 5V0_IF 5V0_HF                   TPS7A2050 x2 (sheet 07):                     -> TPS7A2018: 1V8_D
-   TPS7A2050: 5V0_USBC (HD3SS3220 VDD5)        5V0_IQ, 5V0_IQ2     TPS62A02A buck: 1V1_CORE
+   TPS7A2050 x3 (EN from the FPGA):          TPS7A2050: 5V0_TX,    TPS62A02A buck: 3V3_D -> LP5907-2.5: 2V5_AUX
+     5V0_LNA 5V0_IF 5V0_HF                     5V0_TXMIX (CHANGE 6)                       -> TPS7A2018: 1V8_D
+   TPS7A2050: 5V0_USBC (HD3SS3220 VDD5)      TPS7A2050 x2 (sheet 07):
+                                               5V0_IQ, 5V0_IQ2     TPS62A02A buck: 1V1_CORE
    V5P6 direct: TPS2553 bias-tee,                                  TPS62A02A buck: 1V2_FX3
      relay coils (TPL7407LA)                                       TPS7A2033: 3V3_LO1, 3V3_LO2
                                                                    LP5907-3.3: 3V3_CLK, 3V3_A -> TPS7A2018: 1V8_A
@@ -46,6 +47,16 @@ CHANGES FROM THE BRIEF AND THE REASONS (data sheet limits, not preferences)
      the TX rails are low). The converter EN is EN_5V0_TX: every transmit
      mode needs the PHA-1+ driver on 5V0_TX, so V5P6_TX is on exactly when
      a transmit path can be on, and off (no switching spurs) in receive.
+  6. CHANGE 2026-12-10 (5V0_TX load): 5V0_TX carried the PHA-1+ driver
+     (180 mA max) and the LTC5510 TX mixer (113 mA max): 293 mA, 98 % of
+     the TPS7A2050 300 mA rating. The TX mixer now has its own TPS7A2050
+     (part already on the board) on the rail 5V0_TXMIX, input V5P6_TX,
+     EN = EN_5V0_TXMIX from the FPGA (100 kohm pull-down). 5V0_TX now
+     carries only the PHA-1+ driver: 180 mA, 60 %. The LTC5510 EN connects
+     to 5V0_TXMIX through 10 kohm on sheet 07 (CONNECTIONS.md 3.2): the
+     LDO enable turns the mixer on and off. The FPGA never drives the
+     LTC5510 EN. V5P6_TX stays the converter of all transmit rails; its EN
+     stays EN_5V0_TX.
 
 CURRENT BUDGET (max or design value; typ in brackets). Sources: data sheets
 in DECISIONS.md section 3, collected 2026-12-10. Rating: TPS7A20 300 mA,
@@ -55,14 +66,13 @@ LP5907 250 mA, TPS62A02A 2 A, TPS62933F 3 A, TPS63070 2 A (VIN >= 4.5 V).
             TQL9092 (LNA2, 5.1k Vbias)              85 (65)            Qorvo Rev E: 65 typ; 85 = design
                                                                        value +30 % (ESTIMATE)
             total                                  205 (162)           68 %
-  5V0_IF    LTC5510 RX                             113 (105)           ADI 5510fa p.5 (max at R1 4.75k)
+  5V0_IF    LTC5510 RX                             113 (105)           ADI 5510fa p.5 (IADJ open, Table 7)
             PGA-103+ IF amplifier                  120 (97)            REV A p.2
             total                                  233 (202)           78 %
   5V0_HF    PHA-13LN+ (only load; the bypass relays
             K307/K308 are on V5P6)                 162 (139)           REV A p.2; 54 %
-  5V0_TX    PHA-1+ driver                          180 (146)           REV F p.2
-            LTC5510 TX                             113 (105)
-            total                                  293 (251)           98 % (both at max at once)
+  5V0_TX    PHA-1+ driver (only load)              180 (146)           REV F p.2; 60 %
+  5V0_TXMIX LTC5510 TX (only load, CHANGE 6)       113 (105)           5510fa p.5; 38 %
   5V0_IQ    ADL5375-05 (sheet 07 LDO)              203 (194)           Rev D Table 1; 68 %
   5V0_IQ2   PGA-103+ TX pre-driver (sheet 07 LDO)  120 (97)            40 %
   5V0_USBC  HD3SS3220 VDD5                           1                 SLLSES1E 5.5: 0.9 max
@@ -72,7 +82,8 @@ LP5907 250 mA, TPS62A02A 2 A, TPS62933F 3 A, TPS63070 2 A (VIN >= 4.5 V).
                                                                        213 ohm: 5.77 V / 235 ohm = 24.5 mA
             TPS2553 bias-tee (when on)             347                 SLVS841G, RILIM 86.6k max limit
             total                                 1095 (about 600)     TPS63070 55 %
-  V5P6_TX   5V0_TX 293 + 5V0_IQ 203 + 5V0_IQ2 120  616 (542)           TPS62933F 21 %
+  V5P6_TX   5V0_TX 180 + 5V0_TXMIX 113 + 5V0_IQ 203 + 5V0_IQ2 120
+                                                   616 (542)           TPS62933F 21 %
   3V3_LO1   MAX2871                                200 (165)           19-7106 Rev 4 p.2; 67 %
   3V3_LO2   MAX2871                                200 (165)           67 %
   3V3_CLK   SiT9365 79+4, LMK00105 core 30, bank B 32, bank A (via 1V8_CLK) 15, TCXO 2
@@ -124,7 +135,8 @@ DROPOUT (worst case: low input tolerance, high output tolerance)
   VBUS min 4.45 V at the connector minus the TPS2121 drop is enough.
 
 THERMAL (junction rise at max current, RthJA from the data sheets)
-  TPS7A2050 DQN (166 C/W): 5V0_TX 0.18 W +30 C, 5V0_IF +28 C, 5V0_LNA +24 C.
+  TPS7A2050 DQN (166 C/W): 5V0_IF +28 C, 5V0_LNA +24 C, 5V0_TX 0.11 W
+  +18 C, 5V0_TXMIX 0.07 W +11 C.
   TPS7A2033 DBV (187 C/W): 0.10 W +18 C.   LP5907 (193 C/W): +15 C.
   TPS7A2018 1V8_D 0.18 W +34 C, 1V8_A 0.13 W +24 C.
   TPS63070 (63 C/W, about 0.6 W in the IC at 6.1 W out): +38 C.
@@ -152,15 +164,24 @@ SEQUENCING (bench_power.py checks the order and the times)
      later (FX3 001-52136 Table 23: RESET# >= 1 ms after the supplies are
      stable; PMODE straps on VIO1 = 1V8_D are valid).
   8. V5P6_TX starts only when the FPGA sets EN_5V0_TX (after configuration,
-     DC input only). The 5V0_TX LDO (and the 5V0_IQ LDOs, EN_5V0_IQ) follow
-     the V5P6_TX soft start (33 nF: 4.8 ms, about 1.2 V/ms).
+     DC input only). The 5V0_TX and 5V0_TXMIX LDOs (and the 5V0_IQ LDOs,
+     EN_5V0_IQ) follow the V5P6_TX soft start (33 nF: 4.8 ms, about
+     1.2 V/ms). FPGA rule: EN_5V0_TX, EN_5V0_TXMIX and EN_5V0_IQ stay low
+     when PWR_ST_DC is low, and go low within 1 ms when PWR_ST_DC falls.
   The 5V0 RF rails stay off until the FPGA drives EN_5V0_*; 100 kohm
   pull-downs keep them off before configuration (ECP5 I/Os have weak
   pull-downs during configuration, FPGA-TN-02039 p.23). The LTC5510 EN rule
   (CONNECTIONS.md 3.2) is met on the RF sheets: mixer EN = its own rail.
-  LTC5510 supply ramp (5510fa p.22): <= 20 V/ms required, > 1 ms
-  recommended. 5V0_IF and 5V0_TX have 2 x 47 uF so that the TPS7A20 current
-  limit (foldback from 160 mA) gives a ramp of about 1 ms or slower.
+  LTC5510 supply ramp (5510fa p.23): <= 20 V/ms required, > 1 ms
+  recommended. The ramp of the LDO alone (internal soft start, about
+  0.55 ms 10-90 %) and of 2 x 47 uF X5R (about half the value at 5 V)
+  is not sufficient. Each mixer has the Figure 17 network on its sheet
+  (06: WBRX_MIX_VCC, 07: WBTX_MIX_VCC): 1 ohm from the rail and 220 uF
+  aluminium electrolytic. The TPS7A20 current limit (0.36-0.73 A, foldback
+  to 0.16 A) charges it and the LDO output capacitors: 10-90 % >= 1.2 ms
+  at the maximum current limit and -20 % capacitance; 5.2 / 4.2 ms (RX / TX) typ. bench_power.py measures the
+  ramp at WBRX_MIX_VCC and WBTX_MIX_VCC.
+  5V0_TX (PHA-1+ only since CHANGE 6) keeps its 2 x 47 uF.
 
 TPS2121 CONFIGURATION (SLVSEA3F, recalculated for 9-16 V DC and 5 V USB)
   CP2 = VBUS x 4.99k/(10.2k + 4.99k) = 0.3285 x VBUS: 1.46-1.81 V for
@@ -367,7 +388,7 @@ b.ic("Regulator_Switching:TPS62933F", "TPS62933FDRLR",
       "6": "PWR_V3P8_BST", "7": "PWR_V3P8_SS", "8": "PWR_V3P8_FB"},
      fp="Package_TO_SOT_SMD:SOT-583-8",
      fields={"LCSC": "C5219272", "MPN": "TPS62933FDRLR",
-             **sim("TPS62933", "3=VIN 2=EN 7=SS 5=SW 8=FB 4=GND")})
+             **sim("TPS62933", "3=VIN 2=EN 7=SS 5=SW 8=FB 4=GND 6=BST")})
 R("118k", "VSYS", "PWR_V3P8_EN")
 R("51.1k", "PWR_V3P8_EN", "GND")
 C("100nF/50V", "PWR_V3P8_BST", "PWR_V3P8_SW")
@@ -479,14 +500,15 @@ ldo_tps7a20("1V8_D", "3V3_D", "PG_3V3_A", "1.8", "DBV", "1uF/50V", ["4.7uF/16V"]
 ldo_lp5907("2V5_AUX", "3V3_D", "PWR_CORE_EN", "2.5")
 
 # ====================================================================== TPS62933F -> V5P6_TX
-# CHANGE 5: transmit rails (5V0_TX here, 5V0_IQ and 5V0_IQ2 on sheet 07).
+# CHANGE 5: transmit rails (5V0_TX and 5V0_TXMIX here, 5V0_IQ and 5V0_IQ2
+# on sheet 07).
 # Placed last so that the references of the other parts do not change.
 b.ic("Regulator_Switching:TPS62933F", "TPS62933FDRLR",
      {"1": "NC", "2": "EN_5V0_TX", "3": "VSYS", "4": "GND", "5": "PWR_V5P6TX_SW",
       "6": "PWR_V5P6TX_BST", "7": "PWR_V5P6TX_SS", "8": "PWR_V5P6TX_FB"},
      fp="Package_TO_SOT_SMD:SOT-583-8",
      fields={"LCSC": "C5219272", "MPN": "TPS62933FDRLR",
-             **sim("TPS62933", "3=VIN 2=EN 7=SS 5=SW 8=FB 4=GND")})
+             **sim("TPS62933", "3=VIN 2=EN 7=SS 5=SW 8=FB 4=GND 6=BST")})
 C("100nF/50V", "PWR_V5P6TX_BST", "PWR_V5P6TX_SW")
 C("33nF/50V", "PWR_V5P6TX_SS")
 L("6.8uH", "PWR_V5P6TX_SW", "V5P6_TX", FP_IHLP, "C506575", "IHLP2525CZER6R8M01")
@@ -499,6 +521,14 @@ for _ in range(3):
     C("22uF/25V", "V5P6_TX")
 flag("V5P6_TX")
 tp("V5P6_TX")
+
+# CHANGE 6: LTC5510 TX mixer LDO (5V0_TXMIX), input V5P6_TX. 113 mA max
+# (5510fa p.5): 38 % of 300 mA. 2 x 47 uF: LTC5510 supply ramp <= 20 V/ms
+# (5510fa p.22, see SEQUENCING). Placed last so that the references of the
+# other parts do not change.
+ldo_tps7a20("5V0_TXMIX", "V5P6_TX", "EN_5V0_TXMIX", "5.0", "DQN", "1uF/50V",
+            ["47uF/10V", "47uF/10V"])
+R("100k", "EN_5V0_TXMIX", "GND")
 
 write(s)
 
@@ -516,10 +546,12 @@ NETS = [
              "clock 2.1-2.8 MHz = synchronised switching"},
 ] + [{"net": f"EN_{r}", "dir": "out", "bank_v": 3.3, "clock": False, "group": "power",
       "note": f"TPS7A2050 EN for {r}, 100 kohm pull-down, high = on (VEN(HI) 0.9 V)"
-              + (" ; also turns the LTC5510 on (mixer EN = rail)" if r in ("5V0_IF", "5V0_TX") else "")
+              + (" ; also turns the LTC5510 on (mixer EN = rail)" if r in ("5V0_IF", "5V0_TXMIX") else "")
               + (" ; also EN of the TPS62933F V5P6_TX buck (all transmit rails). "
-                 "DC input only: keep low when PWR_ST_DC is low" if r == "5V0_TX" else "")}
-     for r in ("5V0_LNA", "5V0_IF", "5V0_HF", "5V0_TX")]
+                 "DC input only: keep low when PWR_ST_DC is low" if r == "5V0_TX" else "")
+              + (" ; input V5P6_TX (on only with EN_5V0_TX). "
+                 "DC input only: keep low when PWR_ST_DC is low" if r == "5V0_TXMIX" else "")}
+     for r in ("5V0_LNA", "5V0_IF", "5V0_HF", "5V0_TX", "5V0_TXMIX")]
 import json, os  # noqa: E402
 from board import HERE  # noqa: E402
 open(os.path.join(HERE, "nets", "01_power.json"), "w").write(

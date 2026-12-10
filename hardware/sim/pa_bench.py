@@ -30,7 +30,7 @@ EDGES = {"160m": (1.8e6, 2.0e6), "80m": (3.5e6, 4.0e6), "60-40m": (5.25e6, 7.3e6
          "12-10m": (24.89e6, 29.7e6), "6m": (50e6, 54e6)}
 VDD3 = 3.3
 SET_PER_A = 0.4                 # V per A at PA_ISNS (20 mohm x 20 V/V)
-PWM_DIV = 10.0 / 42.0           # PWM average to PA_BIAS_SET (sheet 04)
+PWM_DIV = 10.0 / 48.7           # PWM average to PA_BIAS_SET (sheet 04: 10k-28.7k-10k)
 
 
 def pwm_for(idq):
@@ -131,7 +131,8 @@ def nodeset(tx=True, vin=13.8, isns=0.66, vg=4.06, band="60-40m"):
 + v(pa_bias_2)=0.02 v(pa_g_1)=0.02 v(pa_g_2)=0.02 v(pa_srv_o_1)=0.66 v(pa_srv_o_2)=0.66
 + v(pa_srv_n_1)=0.66 v(pa_srv_n_2)=0.66 v(pa_isns_1)=0 v(pa_isns_2)=0 v(pa_dsw_g)={vin - 0.05}
 + v(pa_dsw_pd)={vin / 2} v(pa_tr_coil)=5.08 v(pa_clamp)=0 v(pa_ptt_act)=0 v(pa_ptt_rx_n)=3.3
-+ v(pa_ptt_a)=1.0 v(pa_ptt_b)=1.0
++ v(pa_ptt_a)=1.0 v(pa_ptt_b)=1.0 v(pa_tx_dly)=0.1
++ v(pa_clamp_sns)=0 v(pa_refl_th)=0.33 v(pa_refl_ref)=1.0 v(pa_ntc_open_th)=0.033
 {coils(band)}"""
     v = vin - 0.1
     return f""".nodeset v(pa_vin)={vin - 0.05} v(pa_vin_f)={vin - 0.03} v(pa_vdrain)={v} v(pa_df_1)={v - 0.05}
@@ -140,7 +141,8 @@ def nodeset(tx=True, vin=13.8, isns=0.66, vg=4.06, band="60-40m"):
 + v(pa_tx_en)=3.3 v(pa_bias_en)=3.3 v(pa_kill)=0 v(pa_intlk_ok)=3.3 v(pa_intlk_drv)=3.3 v(pa_fault_n)=3.3
 + v(pa_fault)=0 v(pa_intlk_coil)=0 v(pa_tr_coil)=0 v(pa_v8)=8.24 v(pa_5v)=5.09 v(pa_3v3)=3.3
 + v(pa_v8_drv)=8.24 v(pa_isns_1)={isns} v(pa_isns_2)={isns} v(pa_dsw_g)={v / 2} v(pa_dsw_pd)=0
-+ v(pa_clamp)={v} v(pa_ptt_act)=3.3 v(pa_ptt_rx_n)=0
++ v(pa_clamp)={v} v(pa_ptt_act)=3.3 v(pa_ptt_rx_n)=0 v(pa_tx_dly)=3.3
++ v(pa_clamp_sns)={v * 0.0348:.3f} v(pa_refl_th)=0.33 v(pa_refl_ref)=1.0 v(pa_ntc_open_th)=0.033
 {coils(band)}"""
 
 
@@ -150,7 +152,7 @@ TAGS = {"160m": "160", "80m": "80", "60-40m": "6040", "30-20m": "3020", "17-15m"
 
 def coils(band):
     """Nodeset line for the band relay coils and decoder outputs."""
-    parts = []
+    parts = [f"v(pa_band_y0)={0 if band else 3.3}"]
     for i, b in enumerate(BANDS):
         on = b == band
         parts.append(f"v(pa_lpf_coil_{TAGS[b]})={0.1 if on else 5.08}")

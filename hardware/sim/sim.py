@@ -37,13 +37,17 @@ def netlist(board):
     """Export the SPICE netlist of one board and return its text."""
     d, proj = BOARDS[board]
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, f"{proj}.cir")
+    # One file per process: benches run in parallel (up to 4 workers), and
+    # a shared path lets one bench read a file that another one is writing.
+    tmp = os.path.join(OUT, f"{proj}.{os.getpid()}.cir")
     r = subprocess.run(["kicad-cli", "sch", "export", "netlist", "--format", "spice",
-                        os.path.join(HW, d, f"{proj}.kicad_sch"), "-o", path],
+                        os.path.join(HW, d, f"{proj}.kicad_sch"), "-o", tmp],
                        capture_output=True, text=True, timeout=120)
     if r.returncode != 0:
         raise SystemExit(r.stdout + r.stderr)
-    return fix(open(path).read(), board)
+    text = open(tmp).read()
+    os.replace(tmp, os.path.join(OUT, f"{proj}.cir"))     # last export, for reading
+    return fix(text, board)
 
 
 def fix(text, board=""):
@@ -155,7 +159,10 @@ def run(cir, bench, name, timeout=600, rails=None, clocks=True):
             except ValueError:
                 pass
     errs = [l.strip() for l in open(log, errors="replace")
-            if re.search(r"error|fatal|timestep too small", l, re.I)]
+            if re.search(r"error|fatal|timestep too small|source stepping failed", l, re.I)]
+    # "source stepping failed" comes after "gmin stepping failed": the DC
+    # operating point did not converge and the printed values are not a
+    # solution (seen in bench_pa_power, reverse polarity, 2026-12-10).
     res["_errors"] = errs
     res["_log"] = log
     return res

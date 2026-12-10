@@ -1,0 +1,1786 @@
+{
+ "C113798": {
+  "kind": "C",
+  "mpn": "CC0603JRNPO9BN751",
+  "values": [
+   "750pF"
+  ],
+  "lib": "expand"
+ },
+ "C11660": {
+  "kind": "R",
+  "mpn": "0402WGF1022TCE",
+  "values": [
+   "10.2k"
+  ],
+  "lib": "expand"
+ },
+ "C11702": {
+  "kind": "R",
+  "mpn": "0402WGF1001TCE",
+  "values": [
+   "1k"
+  ],
+  "lib": "base"
+ },
+ "C1330579": {
+  "kind": "L",
+  "mpn": "LQW2UASR10G0CL",
+  "values": [
+   "100nH"
+  ],
+  "lib": "expand"
+ },
+ "C1330613": {
+  "kind": "L",
+  "mpn": "LQW18AN18NG80D",
+  "values": [
+   "18nH"
+  ],
+  "lib": "expand"
+ },
+ "C1333055": {
+  "kind": "L",
+  "mpn": "LQW2UASR82G00L",
+  "values": [
+   "820nH"
+  ],
+  "lib": "expand"
+ },
+ "C1333056": {
+  "kind": "L",
+  "mpn": "LQW2UASR56G00L",
+  "values": [
+   "560nH"
+  ],
+  "lib": "expand"
+ },
+ "C13585": {
+  "kind": "C",
+  "mpn": "CL31A106KBHNNNE",
+  "values": [
+   "10uF"
+  ],
+  "lib": "base"
+ },
+ "C137966": {
+  "kind": "R",
+  "mpn": "RC0402FR-074K75L",
+  "values": [
+   "4.75k"
+  ],
+  "lib": "expand"
+ },
+ "C14709": {
+  "kind": "FB",
+  "mpn": "BLM18PG121SN1D",
+  "values": [
+   "120R@100MHz"
+  ],
+  "lib": "base"
+ },
+ "C15195": {
+  "kind": "C",
+  "mpn": "CL05B103KB5NNNC",
+  "values": [
+   "10nF"
+  ],
+  "lib": "base"
+ },
+ "C1523": {
+  "kind": "C",
+  "mpn": "0402B102K500NT",
+  "values": [
+   "1nF"
+  ],
+  "lib": "base"
+ },
+ "C1525": {
+  "kind": "C",
+  "mpn": "CL05B104KO5NNNC",
+  "values": [
+   "100nF"
+  ],
+  "lib": "base"
+ },
+ "C1546": {
+  "kind": "C",
+  "mpn": "0402CG101J500NT",
+  "values": [
+   "100pF"
+  ],
+  "lib": "base"
+ },
+ "C1547": {
+  "kind": "C",
+  "mpn": "0402CG120J500NT",
+  "values": [
+   "12pF"
+  ],
+  "lib": "base"
+ },
+ "C1554": {
+  "kind": "C",
+  "mpn": "0402CG200J500NT",
+  "values": [
+   "20pF"
+  ],
+  "lib": "base"
+ },
+ "C1555": {
+  "kind": "C",
+  "mpn": "0402CG220J500NT",
+  "values": [
+   "22pF"
+  ],
+  "lib": "base"
+ },
+ "C1562": {
+  "kind": "C",
+  "mpn": "0402CG330J500NT",
+  "values": [
+   "33pF"
+  ],
+  "lib": "base"
+ },
+ "C1579": {
+  "kind": "C",
+  "mpn": "0402CG8R2C500NT",
+  "values": [
+   "8.2pF"
+  ],
+  "lib": "expand"
+ },
+ "C15849": {
+  "kind": "C",
+  "mpn": "CL10A105KB8NNNC",
+  "values": [
+   "1uF"
+  ],
+  "lib": "base"
+ },
+ "C15850": {
+  "kind": "C",
+  "mpn": "CL21A106KAYNNNE",
+  "values": [
+   "10uF"
+  ],
+  "lib": "base"
+ },
+ "C1604": {
+  "kind": "C",
+  "mpn": "0603B222K500NT",
+  "values": [
+   "2.2nF"
+  ],
+  "lib": "base"
+ },
+ "C160977": {
+  "kind": "FB",
+  "mpn": "BLM15PX601SN1D",
+  "values": [
+   "600R@100MHz"
+  ],
+  "lib": "expand"
+ },
+ "C161304": {
+  "kind": "C",
+  "mpn": "GJM1555C1H120FB01D",
+  "values": [
+   "12pF"
+  ],
+  "lib": "expand"
+ },
+ "C161306": {
+  "kind": "C",
+  "mpn": "GJM1555C1H130FB01D",
+  "values": [
+   "13pF"
+  ],
+  "lib": "expand"
+ },
+ "C161307": {
+  "kind": "C",
+  "mpn": "GJM1555C1H160GB01D",
+  "values": [
+   "16pF"
+  ],
+  "lib": "expand"
+ },
+ "C161309": {
+  "kind": "C",
+  "mpn": "GJM1555C1H1R3BB01D",
+  "values": [
+   "1.3pF"
+  ],
+  "lib": "expand"
+ },
+ "C161329": {
+  "kind": "C",
+  "mpn": "GJM1555C1H5R6BB01D",
+  "values": [
+   "5.6pF"
+  ],
+  "lib": "expand"
+ },
+ "C161331": {
+  "kind": "C",
+  "mpn": "GJM1555C1H6R2BB01D",
+  "values": [
+   "6.2pF"
+  ],
+  "lib": "expand"
+ },
+ "C161336": {
+  "kind": "C",
+  "mpn": "GJM1555C1H8R2BB01D",
+  "values": [
+   "8.2pF"
+  ],
+  "lib": "expand"
+ },
+ "C161350": {
+  "kind": "C",
+  "mpn": "GJM1555C1HR90WB01D",
+  "values": [
+   "0.9pF"
+  ],
+  "lib": "expand"
+ },
+ "C1623": {
+  "kind": "C",
+  "mpn": "CL10B474KA8NNNC",
+  "values": [
+   "470nF"
+  ],
+  "lib": "base"
+ },
+ "C162647": {
+  "kind": "L",
+  "mpn": "LQW18AN4N7G80D",
+  "values": [
+   "4.7nH"
+  ],
+  "lib": "expand"
+ },
+ "C1658": {
+  "kind": "C",
+  "mpn": "0603CG300J500NT",
+  "values": [
+   "30pF"
+  ],
+  "lib": "base"
+ },
+ "C17168": {
+  "kind": "R",
+  "mpn": "0402WGF0000TCE",
+  "values": [
+   "0"
+  ],
+  "lib": "base"
+ },
+ "C17888": {
+  "kind": "R",
+  "mpn": "1206W4F0000T5E",
+  "values": [
+   "0"
+  ],
+  "lib": "base"
+ },
+ "C17994": {
+  "kind": "R",
+  "mpn": "1206W4F5600T5E",
+  "values": [
+   "560"
+  ],
+  "lib": "expand"
+ },
+ "C1853085": {
+  "kind": "C",
+  "mpn": "CC0805JRNPO0BN620",
+  "values": [
+   "62pF"
+  ],
+  "lib": "expand"
+ },
+ "C1853375": {
+  "kind": "C",
+  "mpn": "CC0805GRNPO0BN121",
+  "values": [
+   "120pF"
+  ],
+  "lib": "expand"
+ },
+ "C1853576": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO0BN101",
+  "values": [
+   "100pF"
+  ],
+  "lib": "expand"
+ },
+ "C189912": {
+  "kind": "L",
+  "mpn": "SRP1265A-150M",
+  "values": [
+   "15uH"
+  ],
+  "lib": "expand"
+ },
+ "C19191634": {
+  "kind": "L",
+  "mpn": "4310LC-132KEC",
+  "values": [
+   "1.3uH"
+  ],
+  "lib": "expand"
+ },
+ "C19191646": {
+  "kind": "L",
+  "mpn": "1812SMS-22NJLC",
+  "values": [
+   "22nH"
+  ],
+  "lib": "expand"
+ },
+ "C19191656": {
+  "kind": "L",
+  "mpn": "1812SMS-47NJLC",
+  "values": [
+   "47nH"
+  ],
+  "lib": "expand"
+ },
+ "C19191687": {
+  "kind": "L",
+  "mpn": "1812SMS-R10GLC",
+  "values": [
+   "100nH"
+  ],
+  "lib": "expand"
+ },
+ "C19666": {
+  "kind": "C",
+  "mpn": "CL10A475KO8NNNC",
+  "values": [
+   "4.7uF"
+  ],
+  "lib": "base"
+ },
+ "C20417004": {
+  "kind": "L",
+  "mpn": "1812SMS-56NGLC",
+  "values": [
+   "56nH"
+  ],
+  "lib": "expand"
+ },
+ "C20417023": {
+  "kind": "L",
+  "mpn": "1812SMS-68NGLC",
+  "values": [
+   "68nH"
+  ],
+  "lib": "expand"
+ },
+ "C2043109": {
+  "kind": "L",
+  "mpn": "LQW2UASR15J0CL",
+  "values": [
+   "150nH"
+  ],
+  "lib": "expand"
+ },
+ "C2043907": {
+  "kind": "L",
+  "mpn": "LQW2UAS47NG0CL",
+  "values": [
+   "47nH"
+  ],
+  "lib": "expand"
+ },
+ "C2044316": {
+  "kind": "L",
+  "mpn": "LQW2UAS1R5G0CL",
+  "values": [
+   "1.5uH"
+  ],
+  "lib": "expand"
+ },
+ "C2048875": {
+  "kind": "L",
+  "mpn": "LQW18AN28NG80D",
+  "values": [
+   "28nH"
+  ],
+  "lib": "expand"
+ },
+ "C2048900": {
+  "kind": "L",
+  "mpn": "LQW18AN11NG80D",
+  "values": [
+   "11nH"
+  ],
+  "lib": "expand"
+ },
+ "C2049208": {
+  "kind": "L",
+  "mpn": "LQW18AN9N1G80D",
+  "values": [
+   "9.1nH"
+  ],
+  "lib": "expand"
+ },
+ "C2050436": {
+  "kind": "L",
+  "mpn": "LQW18AN34NG80D",
+  "values": [
+   "34nH"
+  ],
+  "lib": "expand"
+ },
+ "C2076776": {
+  "kind": "R",
+  "mpn": "ERJ-2RKF8662X",
+  "values": [
+   "86.6k"
+  ],
+  "lib": "expand"
+ },
+ "C21117": {
+  "kind": "C",
+  "mpn": "CL10B333KB8NNNC",
+  "values": [
+   "33nF"
+  ],
+  "lib": "base"
+ },
+ "C21519": {
+  "kind": "FB",
+  "mpn": "MPZ2012S601AT000",
+  "values": [
+   "600R@100MHz"
+  ],
+  "lib": "expand"
+ },
+ "C2168268": {
+  "kind": "C",
+  "mpn": "C0805C273F3GAC7800",
+  "values": [
+   "27nF"
+  ],
+  "lib": "expand"
+ },
+ "C2169634": {
+  "kind": "C",
+  "mpn": "GJM1555C1H2R5WB01D",
+  "values": [
+   "2.5pF"
+  ],
+  "lib": "expand"
+ },
+ "C2169708": {
+  "kind": "C",
+  "mpn": "GJM1555C1H110GB01D",
+  "values": [
+   "11pF"
+  ],
+  "lib": "expand"
+ },
+ "C2181496": {
+  "kind": "C",
+  "mpn": "GJM1555C1H1R4WB01D",
+  "values": [
+   "1.4pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220852": {
+  "kind": "C",
+  "mpn": "GJM1555C1H4R1WB01D",
+  "values": [
+   "4.1pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220864": {
+  "kind": "C",
+  "mpn": "GJM1555C1H3R8WB01D",
+  "values": [
+   "3.8pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220873": {
+  "kind": "C",
+  "mpn": "GJM1555C1H3R7WB01D",
+  "values": [
+   "3.7pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220890": {
+  "kind": "C",
+  "mpn": "GJM1555C1H3R4WB01D",
+  "values": [
+   "3.4pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220904": {
+  "kind": "C",
+  "mpn": "GJM1555C1H3R5WB01D",
+  "values": [
+   "3.5pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220915": {
+  "kind": "C",
+  "mpn": "GJM1555C1H3R1WB01D",
+  "values": [
+   "3.1pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220925": {
+  "kind": "C",
+  "mpn": "GJM1555C1H5R5WB01D",
+  "values": [
+   "5.5pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220990": {
+  "kind": "C",
+  "mpn": "GJM1555C1H2R1WB01D",
+  "values": [
+   "2.1pF"
+  ],
+  "lib": "expand"
+ },
+ "C2220993": {
+  "kind": "C",
+  "mpn": "GJM1555C1H2R3WB01D",
+  "values": [
+   "2.3pF"
+  ],
+  "lib": "expand"
+ },
+ "C23630": {
+  "kind": "C",
+  "mpn": "CL10A225KO8NNNC",
+  "values": [
+   "2.2uF"
+  ],
+  "lib": "base"
+ },
+ "C237497": {
+  "kind": "C",
+  "mpn": "GJM1555C1H180FB01D",
+  "values": [
+   "18pF"
+  ],
+  "lib": "expand"
+ },
+ "C25076": {
+  "kind": "R",
+  "mpn": "0402WGF1000TCE",
+  "values": [
+   "100"
+  ],
+  "lib": "base"
+ },
+ "C25079": {
+  "kind": "R",
+  "mpn": "0402WGF1200TCE",
+  "values": [
+   "120"
+  ],
+  "lib": "base"
+ },
+ "C25087": {
+  "kind": "R",
+  "mpn": "0402WGF2000TCE",
+  "values": [
+   "200"
+  ],
+  "lib": "base"
+ },
+ "C25091": {
+  "kind": "R",
+  "mpn": "0402WGF2200TCE",
+  "values": [
+   "220"
+  ],
+  "lib": "base"
+ },
+ "C25092": {
+  "kind": "R",
+  "mpn": "0402WGF220JTCE",
+  "values": [
+   "22"
+  ],
+  "lib": "base"
+ },
+ "C25101": {
+  "kind": "R",
+  "mpn": "0402WGF220KTCE",
+  "values": [
+   "2.2"
+  ],
+  "lib": "expand"
+ },
+ "C25102": {
+  "kind": "R",
+  "mpn": "0402WGF3000TCE",
+  "values": [
+   "300"
+  ],
+  "lib": "expand"
+ },
+ "C25104": {
+  "kind": "R",
+  "mpn": "0402WGF3300TCE",
+  "values": [
+   "330"
+  ],
+  "lib": "base"
+ },
+ "C25105": {
+  "kind": "R",
+  "mpn": "0402WGF330JTCE",
+  "values": [
+   "33"
+  ],
+  "lib": "base"
+ },
+ "C25117": {
+  "kind": "R",
+  "mpn": "0402WGF4700TCE",
+  "values": [
+   "470"
+  ],
+  "lib": "base"
+ },
+ "C25120": {
+  "kind": "R",
+  "mpn": "0402WGF499JTCE",
+  "values": [
+   "49.9"
+  ],
+  "lib": "base"
+ },
+ "C25123": {
+  "kind": "R",
+  "mpn": "0402WGF5100TCE",
+  "values": [
+   "510"
+  ],
+  "lib": "base"
+ },
+ "C25272": {
+  "kind": "R",
+  "mpn": "0805W8F160KT5E",
+  "values": [
+   "1.6"
+  ],
+  "lib": "expand"
+ },
+ "C25741": {
+  "kind": "R",
+  "mpn": "0402WGF1003TCE",
+  "values": [
+   "100k"
+  ],
+  "lib": "base"
+ },
+ "C25744": {
+  "kind": "R",
+  "mpn": "0402WGF1002TCE",
+  "values": [
+   "10k"
+  ],
+  "lib": "base"
+ },
+ "C25748": {
+  "kind": "R",
+  "mpn": "0402WGF1183TCE",
+  "values": [
+   "118k"
+  ],
+  "lib": "expand"
+ },
+ "C25752": {
+  "kind": "R",
+  "mpn": "0402WGF1202TCE",
+  "values": [
+   "12k"
+  ],
+  "lib": "base"
+ },
+ "C25756": {
+  "kind": "R",
+  "mpn": "0402WGF1502TCE",
+  "values": [
+   "15k"
+  ],
+  "lib": "base"
+ },
+ "C25764": {
+  "kind": "R",
+  "mpn": "0402WGF2003TCE",
+  "values": [
+   "200k"
+  ],
+  "lib": "base"
+ },
+ "C25768": {
+  "kind": "R",
+  "mpn": "0402WGF2202TCE",
+  "values": [
+   "22k"
+  ],
+  "lib": "base"
+ },
+ "C25769": {
+  "kind": "R",
+  "mpn": "0402WGF2402TCE",
+  "values": [
+   "24k"
+  ],
+  "lib": "expand"
+ },
+ "C25774": {
+  "kind": "R",
+  "mpn": "0402WGF3003TCE",
+  "values": [
+   "300k"
+  ],
+  "lib": "expand"
+ },
+ "C25779": {
+  "kind": "R",
+  "mpn": "0402WGF3302TCE",
+  "values": [
+   "33k"
+  ],
+  "lib": "base"
+ },
+ "C25782": {
+  "kind": "R",
+  "mpn": "0402WGF3903TCE",
+  "values": [
+   "390k"
+  ],
+  "lib": "expand"
+ },
+ "C25792": {
+  "kind": "R",
+  "mpn": "0402WGF4702TCE",
+  "values": [
+   "47k"
+  ],
+  "lib": "base"
+ },
+ "C25859": {
+  "kind": "R",
+  "mpn": "0402WGF1822TCE",
+  "values": [
+   "18.2k"
+  ],
+  "lib": "expand"
+ },
+ "C25867": {
+  "kind": "R",
+  "mpn": "0402WGF1501TCE",
+  "values": [
+   "1.5k"
+  ],
+  "lib": "base"
+ },
+ "C25888": {
+  "kind": "R",
+  "mpn": "0402WGF3742TCE",
+  "values": [
+   "37.4k"
+  ],
+  "lib": "expand"
+ },
+ "C25897": {
+  "kind": "R",
+  "mpn": "0402WGF4992TCE",
+  "values": [
+   "49.9k"
+  ],
+  "lib": "expand"
+ },
+ "C25900": {
+  "kind": "R",
+  "mpn": "0402WGF4701TCE",
+  "values": [
+   "4.7k"
+  ],
+  "lib": "base"
+ },
+ "C25903": {
+  "kind": "R",
+  "mpn": "0402WGF4991TCE",
+  "values": [
+   "4.99k"
+  ],
+  "lib": "expand"
+ },
+ "C25904": {
+  "kind": "R",
+  "mpn": "0402WGF5112TCE",
+  "values": [
+   "51.1k"
+  ],
+  "lib": "expand"
+ },
+ "C25905": {
+  "kind": "R",
+  "mpn": "0402WGF5101TCE",
+  "values": [
+   "5.1k"
+  ],
+  "lib": "base"
+ },
+ "C25913": {
+  "kind": "R",
+  "mpn": "0402WGF6041TCE",
+  "values": [
+   "6.04k"
+  ],
+  "lib": "expand"
+ },
+ "C26083": {
+  "kind": "R",
+  "mpn": "0402WGF1004TCE",
+  "values": [
+   "1M"
+  ],
+  "lib": "base"
+ },
+ "C26987": {
+  "kind": "R",
+  "mpn": "0402WGF7682TCE",
+  "values": [
+   "76.8k"
+  ],
+  "lib": "expand"
+ },
+ "C26988": {
+  "kind": "R",
+  "mpn": "0402WGF8452TCE",
+  "values": [
+   "84.5k"
+  ],
+  "lib": "expand"
+ },
+ "C27009": {
+  "kind": "R",
+  "mpn": "0402WGF4533TCE",
+  "values": [
+   "453k"
+  ],
+  "lib": "expand"
+ },
+ "C277503": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN470",
+  "values": [
+   "47pF"
+  ],
+  "lib": "expand"
+ },
+ "C277506": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN270",
+  "values": [
+   "27pF"
+  ],
+  "lib": "expand"
+ },
+ "C28260": {
+  "kind": "C",
+  "mpn": "CL21C222JBFNNNE",
+  "values": [
+   "2.2nF"
+  ],
+  "lib": "base"
+ },
+ "C28323": {
+  "kind": "C",
+  "mpn": "CL21B105KBFNNNE",
+  "values": [
+   "1uF"
+  ],
+  "lib": "base"
+ },
+ "C2836441": {
+  "kind": "C",
+  "mpn": "RVT220UF35V67RV0024",
+  "values": [
+   "220uF"
+  ],
+  "lib": "expand"
+ },
+ "C2909321": {
+  "kind": "R",
+  "mpn": "FRC0402F1500TS",
+  "values": [
+   "150"
+  ],
+  "lib": "expand"
+ },
+ "C2909342": {
+  "kind": "R",
+  "mpn": "FRC0402F2700TS",
+  "values": [
+   "270"
+  ],
+  "lib": "expand"
+ },
+ "C2929991": {
+  "kind": "R",
+  "mpn": "FRC0402F18R0TS",
+  "values": [
+   "18"
+  ],
+  "lib": "expand"
+ },
+ "C29402": {
+  "kind": "R",
+  "mpn": "0402WGF3012TCE",
+  "values": [
+   "30.1k"
+  ],
+  "lib": "expand"
+ },
+ "C2940749": {
+  "kind": "C",
+  "mpn": "C1206N104J101T",
+  "values": [
+   "100nF"
+  ],
+  "lib": "expand"
+ },
+ "C2998152": {
+  "kind": "R",
+  "mpn": "FRC0402F36R0TS",
+  "values": [
+   "36"
+  ],
+  "lib": "expand"
+ },
+ "C3010430": {
+  "kind": "C",
+  "mpn": "GRM1555C1H122JA01D",
+  "values": [
+   "1.2nF"
+  ],
+  "lib": "expand"
+ },
+ "C307331": {
+  "kind": "C",
+  "mpn": "CL05B104KB54PNC",
+  "values": [
+   "100nF"
+  ],
+  "lib": "base"
+ },
+ "C3223998": {
+  "kind": "L",
+  "mpn": "LQW2UASR22F0CL",
+  "values": [
+   "220nH"
+  ],
+  "lib": "expand"
+ },
+ "C3224367": {
+  "kind": "L",
+  "mpn": "LQW18AN68NG80D",
+  "values": [
+   "68nH"
+  ],
+  "lib": "expand"
+ },
+ "C3224634": {
+  "kind": "L",
+  "mpn": "LQW2UAS5R6J0CL",
+  "values": [
+   "5.6uH"
+  ],
+  "lib": "expand"
+ },
+ "C326759": {
+  "kind": "C",
+  "mpn": "CC0603JRNPO9BN272",
+  "values": [
+   "2.7nF"
+  ],
+  "lib": "expand"
+ },
+ "C326944": {
+  "kind": "C",
+  "mpn": "CC1206JRNPOBBN270",
+  "values": [
+   "27pF"
+  ],
+  "lib": "expand"
+ },
+ "C327068": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN390",
+  "values": [
+   "39pF"
+  ],
+  "lib": "expand"
+ },
+ "C327208": {
+  "kind": "C",
+  "mpn": "CC0603JRNPO9BN111",
+  "values": [
+   "110pF"
+  ],
+  "lib": "expand"
+ },
+ "C341771": {
+  "kind": "L",
+  "mpn": "LQH32DN150K53L",
+  "values": [
+   "15uH"
+  ],
+  "lib": "expand"
+ },
+ "C375689": {
+  "kind": "R",
+  "mpn": "PA2512FKE7W0R02E",
+  "values": [
+   "20m"
+  ],
+  "lib": "expand"
+ },
+ "C4109": {
+  "kind": "R",
+  "mpn": "0402WGF2001TCE",
+  "values": [
+   "2k"
+  ],
+  "lib": "base"
+ },
+ "C412266": {
+  "kind": "L",
+  "mpn": "LQW15AN2N4G80D",
+  "values": [
+   "2.4nH"
+  ],
+  "lib": "expand"
+ },
+ "C412333": {
+  "kind": "L",
+  "mpn": "LQW15AN4N3G80D",
+  "values": [
+   "4.3nH"
+  ],
+  "lib": "expand"
+ },
+ "C415391": {
+  "kind": "C",
+  "mpn": "GJM1555C1H360FB01D",
+  "values": [
+   "36pF"
+  ],
+  "lib": "expand"
+ },
+ "C423127": {
+  "kind": "R",
+  "mpn": "0402WGF8873TCE",
+  "values": [
+   "887k"
+  ],
+  "lib": "expand"
+ },
+ "C423162": {
+  "kind": "R",
+  "mpn": "0402WGF470LTCE",
+  "values": [
+   "0.47"
+  ],
+  "lib": "expand"
+ },
+ "C42418223": {
+  "kind": "L",
+  "mpn": "XR2929SQ-331JLC",
+  "values": [
+   "330nH"
+  ],
+  "lib": "expand"
+ },
+ "C42418224": {
+  "kind": "L",
+  "mpn": "XR2929SQ-361JLC",
+  "values": [
+   "360nH"
+  ],
+  "lib": "expand"
+ },
+ "C42418227": {
+  "kind": "L",
+  "mpn": "XR2929SQ-501JLC",
+  "values": [
+   "500nH"
+  ],
+  "lib": "expand"
+ },
+ "C426034": {
+  "kind": "C",
+  "mpn": "GJM1555C1H4R3BB01D",
+  "values": [
+   "4.3pF"
+  ],
+  "lib": "expand"
+ },
+ "C437506": {
+  "kind": "C",
+  "mpn": "GJM1555C1H5R1WB01D",
+  "values": [
+   "5.1pF"
+  ],
+  "lib": "expand"
+ },
+ "C441742": {
+  "kind": "C",
+  "mpn": "GJM1555C1H150FB01D",
+  "values": [
+   "15pF"
+  ],
+  "lib": "expand"
+ },
+ "C4555951": {
+  "kind": "L",
+  "mpn": "XAL4020-102MEC",
+  "values": [
+   "1uH"
+  ],
+  "lib": "expand"
+ },
+ "C45783": {
+  "kind": "C",
+  "mpn": "CL21A226MAQNNNE",
+  "values": [
+   "22uF"
+  ],
+  "lib": "base"
+ },
+ "C471379": {
+  "kind": "C",
+  "mpn": "GJM1555C1H1R7WB01D",
+  "values": [
+   "1.7pF"
+  ],
+  "lib": "expand"
+ },
+ "C497527": {
+  "kind": "C",
+  "mpn": "GJM1555C1H9R1BB01D",
+  "values": [
+   "9.1pF"
+  ],
+  "lib": "expand"
+ },
+ "C506575": {
+  "kind": "L",
+  "mpn": "IHLP2525CZER6R8M01",
+  "values": [
+   "6.8uH"
+  ],
+  "lib": "expand"
+ },
+ "C513551": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN471",
+  "values": [
+   "470pF"
+  ],
+  "lib": "expand"
+ },
+ "C513559": {
+  "kind": "C",
+  "mpn": "CC0603JRNPO9BN682",
+  "values": [
+   "6.8nF"
+  ],
+  "lib": "expand"
+ },
+ "C5182429": {
+  "kind": "C",
+  "mpn": "CC0402JRNPO9BN301",
+  "values": [
+   "300pF"
+  ],
+  "lib": "expand"
+ },
+ "C5182455": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN102",
+  "values": [
+   "1nF"
+  ],
+  "lib": "expand"
+ },
+ "C5182456": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN561",
+  "values": [
+   "560pF"
+  ],
+  "lib": "expand"
+ },
+ "C5182457": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN681",
+  "values": [
+   "680pF"
+  ],
+  "lib": "expand"
+ },
+ "C5182459": {
+  "kind": "C",
+  "mpn": "CC0603FRNPO9BN182",
+  "values": [
+   "1.8nF"
+  ],
+  "lib": "expand"
+ },
+ "C519493": {
+  "kind": "C",
+  "mpn": "CC0603FRNPO9BN430",
+  "values": [
+   "43pF"
+  ],
+  "lib": "expand"
+ },
+ "C524559": {
+  "kind": "C",
+  "mpn": "GJM1555C1H1R9WB01D",
+  "values": [
+   "1.9pF"
+  ],
+  "lib": "expand"
+ },
+ "C526981": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN560",
+  "values": [
+   "56pF"
+  ],
+  "lib": "expand"
+ },
+ "C526982": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN820",
+  "values": [
+   "82pF"
+  ],
+  "lib": "expand"
+ },
+ "C527075": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO0BN331",
+  "values": [
+   "330pF"
+  ],
+  "lib": "expand"
+ },
+ "C527190": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO9BN821",
+  "values": [
+   "820pF"
+  ],
+  "lib": "expand"
+ },
+ "C53547": {
+  "kind": "C",
+  "mpn": "0402CG102J500NT",
+  "values": [
+   "1nF"
+  ],
+  "lib": "expand"
+ },
+ "C541434": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN160",
+  "values": [
+   "16pF"
+  ],
+  "lib": "expand"
+ },
+ "C541435": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN240",
+  "values": [
+   "24pF"
+  ],
+  "lib": "expand"
+ },
+ "C541438": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN620",
+  "values": [
+   "62pF"
+  ],
+  "lib": "expand"
+ },
+ "C541470": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN181",
+  "values": [
+   "180pF"
+  ],
+  "lib": "expand"
+ },
+ "C541473": {
+  "kind": "C",
+  "mpn": "CC0402FRNPO9BN331",
+  "values": [
+   "330pF"
+  ],
+  "lib": "expand"
+ },
+ "C541503": {
+  "kind": "C",
+  "mpn": "CC1206JRNPO9BN392",
+  "values": [
+   "3900pF"
+  ],
+  "lib": "expand"
+ },
+ "C541517": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO9BN680",
+  "values": [
+   "68pF"
+  ],
+  "lib": "expand"
+ },
+ "C541518": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO9BN360",
+  "values": [
+   "36pF"
+  ],
+  "lib": "expand"
+ },
+ "C541566": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO9BN201",
+  "values": [
+   "200pF"
+  ],
+  "lib": "expand"
+ },
+ "C541572": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO9BN152",
+  "values": [
+   "1.5nF"
+  ],
+  "lib": "expand"
+ },
+ "C541573": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO9BN182",
+  "values": [
+   "1800pF"
+  ],
+  "lib": "expand"
+ },
+ "C541589": {
+  "kind": "C",
+  "mpn": "CC1206FRNPO9BN681",
+  "values": [
+   "680pF"
+  ],
+  "lib": "expand"
+ },
+ "C541594": {
+  "kind": "C",
+  "mpn": "CC1206FRNPO9BN222",
+  "values": [
+   "2200pF"
+  ],
+  "lib": "expand"
+ },
+ "C576705": {
+  "kind": "C",
+  "mpn": "CC0402JRNPO9BN131",
+  "values": [
+   "130pF"
+  ],
+  "lib": "expand"
+ },
+ "C576796": {
+  "kind": "C",
+  "mpn": "CC0603GRNPO9BN122",
+  "values": [
+   "1.2nF"
+  ],
+  "lib": "expand"
+ },
+ "C576897": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO0BN390",
+  "values": [
+   "39pF"
+  ],
+  "lib": "expand"
+ },
+ "C576898": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO0BN391",
+  "values": [
+   "390pF"
+  ],
+  "lib": "expand"
+ },
+ "C576899": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO0BN470",
+  "values": [
+   "47pF"
+  ],
+  "lib": "expand"
+ },
+ "C576900": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO0BN471",
+  "values": [
+   "470pF"
+  ],
+  "lib": "expand"
+ },
+ "C576903": {
+  "kind": "C",
+  "mpn": "CC0805FRNPO0BN561",
+  "values": [
+   "560pF"
+  ],
+  "lib": "expand"
+ },
+ "C576920": {
+  "kind": "C",
+  "mpn": "CC0805GRNPO0BN221",
+  "values": [
+   "220pF"
+  ],
+  "lib": "expand"
+ },
+ "C5788453": {
+  "kind": "L",
+  "mpn": "LQW2UAS3R3J0CL",
+  "values": [
+   "3.3uH"
+  ],
+  "lib": "expand"
+ },
+ "C6584871": {
+  "kind": "L",
+  "mpn": "LQW2UASR33G0CL",
+  "values": [
+   "330nH"
+  ],
+  "lib": "expand"
+ },
+ "C668467": {
+  "kind": "L",
+  "mpn": "LQW18AN10NG80D",
+  "values": [
+   "10nH"
+  ],
+  "lib": "expand"
+ },
+ "C6890567": {
+  "kind": "L",
+  "mpn": "LQW18AN8N4G80D",
+  "values": [
+   "8.4nH"
+  ],
+  "lib": "expand"
+ },
+ "C701162": {
+  "kind": "L",
+  "mpn": "LQW2UAS56NJ00L",
+  "values": [
+   "56nH"
+  ],
+  "lib": "expand"
+ },
+ "C703705": {
+  "kind": "L",
+  "mpn": "LQW2UASR27J00L",
+  "values": [
+   "270nH"
+  ],
+  "lib": "expand"
+ },
+ "C703706": {
+  "kind": "L",
+  "mpn": "LQW2UASR12G00L",
+  "values": [
+   "120nH"
+  ],
+  "lib": "expand"
+ },
+ "C703708": {
+  "kind": "L",
+  "mpn": "LQW2UAS82NG00L",
+  "values": [
+   "82nH"
+  ],
+  "lib": "expand"
+ },
+ "C703709": {
+  "kind": "L",
+  "mpn": "LQW2UAS68NG00L",
+  "values": [
+   "68nH"
+  ],
+  "lib": "expand"
+ },
+ "C703710": {
+  "kind": "L",
+  "mpn": "LQW2UAS4R7J00L",
+  "values": [
+   "4.7uH"
+  ],
+  "lib": "expand"
+ },
+ "C703712": {
+  "kind": "L",
+  "mpn": "LQW2UAS2R2J00L",
+  "values": [
+   "2.2uH"
+  ],
+  "lib": "expand"
+ },
+ "C703715": {
+  "kind": "L",
+  "mpn": "LQW2UAS1R0J00L",
+  "values": [
+   "1uH"
+  ],
+  "lib": "expand"
+ },
+ "C71280": {
+  "kind": "R",
+  "mpn": "NCP18WF104F12RB",
+  "values": [
+   "100k NTC"
+  ],
+  "lib": "expand"
+ },
+ "C72134": {
+  "kind": "C",
+  "mpn": "GJM1555C1H1R0WB01D",
+  "values": [
+   "1pF"
+  ],
+  "lib": "expand"
+ },
+ "C7216818": {
+  "kind": "L",
+  "mpn": "LQW15AN9N1G80D",
+  "values": [
+   "9.1nH"
+  ],
+  "lib": "expand"
+ },
+ "C7216857": {
+  "kind": "L",
+  "mpn": "LQW18AN4N3G80D",
+  "values": [
+   "4.3nH"
+  ],
+  "lib": "expand"
+ },
+ "C7500404": {
+  "kind": "C",
+  "mpn": "CC0603GRNPO9BN241",
+  "values": [
+   "240pF"
+  ],
+  "lib": "expand"
+ },
+ "C76899": {
+  "kind": "C",
+  "mpn": "GJM1555C1H1R2WB01D",
+  "values": [
+   "1.2pF"
+  ],
+  "lib": "expand"
+ },
+ "C76902": {
+  "kind": "C",
+  "mpn": "GJM1555C1H1R8BB01D",
+  "values": [
+   "1.8pF"
+  ],
+  "lib": "expand"
+ },
+ "C76907": {
+  "kind": "C",
+  "mpn": "GJM1555C1H3R9BB01D",
+  "values": [
+   "3.9pF"
+  ],
+  "lib": "expand"
+ },
+ "C76912": {
+  "kind": "C",
+  "mpn": "GJM1555C1HR50WB01D",
+  "values": [
+   "0.5pF"
+  ],
+  "lib": "expand"
+ },
+ "C845020": {
+  "kind": "L",
+  "mpn": "IHLP2525CZER1R5M01",
+  "values": [
+   "1.5uH"
+  ],
+  "lib": "expand"
+ },
+ "C86139": {
+  "kind": "L",
+  "mpn": "LQW18ANR22G00D",
+  "values": [
+   "220nH"
+  ],
+  "lib": "expand"
+ },
+ "C882557": {
+  "kind": "C",
+  "mpn": "GJM1555C1H6R0WB01D",
+  "values": [
+   "6pF"
+  ],
+  "lib": "expand"
+ },
+ "C883563": {
+  "kind": "C",
+  "mpn": "GJM1555C1H4R0WB01D",
+  "values": [
+   "4pF"
+  ],
+  "lib": "expand"
+ },
+ "C88881": {
+  "kind": "C",
+  "mpn": "GJM1555C1H1R6WB01D",
+  "values": [
+   "1.6pF"
+  ],
+  "lib": "expand"
+ },
+ "C88885": {
+  "kind": "C",
+  "mpn": "GJM1555C1H2R0WB01D",
+  "values": [
+   "2pF"
+  ],
+  "lib": "expand"
+ },
+ "C88886": {
+  "kind": "C",
+  "mpn": "GJM1555C1H2R2BB01D",
+  "values": [
+   "2.2pF"
+  ],
+  "lib": "expand"
+ },
+ "C88889": {
+  "kind": "C",
+  "mpn": "GJM1555C1H2R4WB01D",
+  "values": [
+   "2.4pF"
+  ],
+  "lib": "expand"
+ },
+ "C88890": {
+  "kind": "C",
+  "mpn": "GJM1555C1H2R7WB01D",
+  "values": [
+   "2.7pF"
+  ],
+  "lib": "expand"
+ },
+ "C88891": {
+  "kind": "C",
+  "mpn": "GJM1555C1H3R0BB01D",
+  "values": [
+   "3pF"
+  ],
+  "lib": "expand"
+ },
+ "C88892": {
+  "kind": "C",
+  "mpn": "GJM1555C1H3R3WB01D",
+  "values": [
+   "3.3pF"
+  ],
+  "lib": "expand"
+ },
+ "C88896": {
+  "kind": "C",
+  "mpn": "GJM1555C1H6R8BB01D",
+  "values": [
+   "6.8pF"
+  ],
+  "lib": "expand"
+ },
+ "C88900": {
+  "kind": "C",
+  "mpn": "GJM1555C1HR40WB01D",
+  "values": [
+   "0.4pF"
+  ],
+  "lib": "expand"
+ },
+ "C907950": {
+  "kind": "C",
+  "mpn": "GJM1555C1H2R6CB01D",
+  "values": [
+   "2.6pF"
+  ],
+  "lib": "expand"
+ },
+ "C908004": {
+  "kind": "L",
+  "mpn": "LQW15AN18NG80D",
+  "values": [
+   "18nH"
+  ],
+  "lib": "expand"
+ },
+ "C909847": {
+  "kind": "L",
+  "mpn": "LQW18AN5N6G80D",
+  "values": [
+   "5.6nH"
+  ],
+  "lib": "expand"
+ },
+ "C96123": {
+  "kind": "C",
+  "mpn": "CL31A476MPHNNNE",
+  "values": [
+   "47uF"
+  ],
+  "lib": "base"
+ }
+}

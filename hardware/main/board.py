@@ -38,7 +38,11 @@ def sheet(name):
     title = [t for n, t, d in SHEETS if n == name][0]
     desc = [d for n, t, d in SHEETS if n == name][0]
     s = schlib.Sheet(name, title, uu[name], desc, paper="A2", project=PROJECT)
-    return s, Board(s, int(name[:2]))
+    b = Board(s, int(name[:2]))
+    # R, C, L and FB without an LCSC code get one from common/passives.py
+    # (value, package, dielectric, voltage of the nets; JLC basic first).
+    b.auto_parts = True
+    return s, b
 
 
 def write(s):

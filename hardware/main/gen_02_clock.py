@@ -12,6 +12,8 @@ Sources:
   u-blox MAX-M10S integration manual UBX-20053088 R05 (VIO_SEL open for
     3.3 V, do not hold TIMEPULSE low at power-up).
   CONNECTIONS.md section 4.
+Part codes of R, C, L and FB: common/passives.py (board.py sets
+auto_parts): JLC basic parts first, values already on the board next.
 
 Rails used here:
   3V3_CLK  LDO rail for the oscillator, the buffer core and bank B, the TCXO.
@@ -122,7 +124,11 @@ b.two("R", "33", "GPS_PPS_S", "GPS_PPS")
 b.two("R", "10k", "GPS_RESET_N", "3V3_D")
 # Active antenna supply: VCC_RF through 10 ohm + 27 nH to the antenna line.
 b.two("R", "10", "GPS_VCC_RF", "GPS_ANT_BIAS")
-b.two("L", "27nH", "GPS_ANT_BIAS", "RF_GPS_ANT")
+# 27 nH choke (UBX-20053088 antenna supply circuit): wire-wound LQW18AN
+# (SRF above the GPS L1 band, 440 mA); passives.py selects the code.
+import passives
+b.two("L", "27nH", "GPS_ANT_BIAS", "RF_GPS_ANT",
+      fields=passives.pick("L", "27nH", "Inductor_SMD:L_0603_1608Metric", prefer=("LQW18AN",)))
 b.two("C", "47pF", "RF_GPS_ANT", "RF_GPS_IN")
 b.ic("Connector:Conn_Coaxial", "SMA", {"1": "RF_GPS_ANT", "2": "GND"},
      prefix="J", fp="Connector_Coaxial:SMA_Amphenol_132289_EdgeMount", sim=False)

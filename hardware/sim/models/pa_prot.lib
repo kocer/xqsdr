@@ -1,0 +1,85 @@
+* SPDX-FileCopyrightText: 2026 kocer
+* SPDX-License-Identifier: GPL-3.0-only
+* PA board models added with the protection review of 2026-12-10
+* (hardware/pa/gen_04_bias.py, gen_05_lpf.py). Behavioural ngspice
+* subcircuits; see GENERATORS.md "Simulation models".
+
+* ===========================================================================
+* Op-amp core (internal use; same structure as OPCORE in pa.lib, own name
+* so that this file has no dependency). A0 open-loop gain, FP dominant
+* pole (GBW = A0 x FP), output clamped VLO above V- and VHI below V+.
+.subckt OPCORE_P IP IN OUT VCC GND PARAMS: A0=1e5 FP=7 VLO=0.02 VHI=0.02 ROUT=20 CIN=0
+Gg 0 int_a IP IN {A0/1e6}
+Rg int_a 0 1e6
+Cg int_a 0 {1/(6.2832*FP*1e6)}
+Bhi int_hi 0 V = V(VCC) - {VHI} - 0.4
+Blo int_lo 0 V = V(GND) + {VLO} + 0.4
+Dh int_a int_hi DCLPP
+Dl int_lo int_a DCLPP
+.model DCLPP D(IS=1e-12 N=0.5)
+Bo int_o 0 V = V(int_a)
+Ro int_o OUT {ROUT}
+Ci1 IP GND {CIN+1e-15}
+Ci2 IN GND {CIN+1e-15}
+.ends OPCORE_P
+
+* ===========================================================================
+* OPA2171 dual op-amp (TI SBOS516H, Electrical Characteristics):
+*   supply 4.5-36 V (recommended); open-loop gain 130 dB typ (modelled
+*   1e6 = 120 dB); GBW 3 MHz; output swing 30 mV from each rail at
+*   RL 10 kohm (typ), (V+) - 0.35 V over temperature; input range
+*   (V-) - 0.1 V to (V+) - 2 V (not modelled: the servo inputs stay below
+*   1 V); IQ 475 uA per amplifier.
+* Pins (SOIC-8): 1 OUTA, 2 -INA, 3 +INA, 4 V-, 5 +INB, 6 -INB, 7 OUTB, 8 V+
+.subckt OPA2171 OUTA INAN INAP VSN INBP INBN OUTB VSP
+XA INAP INAN OUTA VSP VSN OPCORE_P A0=1e6 FP=3 VLO=0.03 VHI=0.03 ROUT=20
+XB INBP INBN OUTB VSP VSN OPCORE_P A0=1e6 FP=3 VLO=0.03 VHI=0.03 ROUT=20
+Iq VSP VSN 0.95m
+.ends OPA2171
+
+* ===========================================================================
+* 74HC237 3-to-8 decoder with address latches, active-high outputs
+* (Nexperia 74HC237; KiCad 74xx:74HC237 pin names): /LE LOW = latches
+* transparent, /LE HIGH = the address of the last LOW time is held. Yn
+* high when the (latched) address is n, /E1 low and E2 high.
+* Latch model: smooth switch (10 ohm while /LE is low; a B source, not an
+* S element: the hysteresis of S stops the DC operating point with a
+* reversed supply) into a 1 nF hold node. A 1 Gohm leak across the
+* switch gives the DC operating point the input address (the steady state of a latch that was
+* transparent before). Its time constant is 1 s: during a hold of 0.1 s
+* a held bit (0 or 1) moves less than 0.1 toward a changed input, so an
+* output stays above 90 % or below 10 % of VCC.
+* Pins: 1 A0, 2 A1, 3 A2, 4 /LE, 5 /E1, 6 E2, 7 Y7, 8 GND, 9 Y6, 10 Y5,
+* 11 Y4, 12 Y3, 13 Y2, 14 Y1, 15 Y0, 16 VCC
+.subckt HC237 A0 A1 A2 LEN E1N E2 Y7 GND Y6 Y5 Y4 Y3 Y2 Y1 Y0 VCC
+Bvcc int_vcc 0 V = max(min(V(VCC),6),0)
+Be int_e 0 V = 0.5*(1+tanh((V(int_vcc)/2-V(E1N))/0.05))*0.5*(1+tanh((V(E2)-V(int_vcc)/2)/0.05))
+Bi0 int_i0 0 V = 0.5*(1+tanh((V(A0)-V(int_vcc)/2)/0.05))
+Bi1 int_i1 0 V = 0.5*(1+tanh((V(A1)-V(int_vcc)/2)/0.05))
+Bi2 int_i2 0 V = 0.5*(1+tanh((V(A2)-V(int_vcc)/2)/0.05))
+Bc int_c 0 V = V(int_vcc)/2 - V(LEN)
+Bk int_k 0 V = 0.5*(1+tanh(V(int_c)/0.05))
+Bs0 int_i0 int_a0 I = V(int_i0,int_a0) * (1e-9 + 0.1*V(int_k))
+Bs1 int_i1 int_a1 I = V(int_i1,int_a1) * (1e-9 + 0.1*V(int_k))
+Bs2 int_i2 int_a2 I = V(int_i2,int_a2) * (1e-9 + 0.1*V(int_k))
+Ch0 int_a0 0 1n
+Ch1 int_a1 0 1n
+Ch2 int_a2 0 1n
+B0 int_y0 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*(1-V(int_a1))*(1-V(int_a2))
+B1 int_y1 0 V = V(int_vcc)*V(int_e)*V(int_a0)*(1-V(int_a1))*(1-V(int_a2))
+B2 int_y2 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*V(int_a1)*(1-V(int_a2))
+B3 int_y3 0 V = V(int_vcc)*V(int_e)*V(int_a0)*V(int_a1)*(1-V(int_a2))
+B4 int_y4 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*(1-V(int_a1))*V(int_a2)
+B5 int_y5 0 V = V(int_vcc)*V(int_e)*V(int_a0)*(1-V(int_a1))*V(int_a2)
+B6 int_y6 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*V(int_a1)*V(int_a2)
+B7 int_y7 0 V = V(int_vcc)*V(int_e)*V(int_a0)*V(int_a1)*V(int_a2)
+R0 int_y0 Y0 50
+R1 int_y1 Y1 50
+R2 int_y2 Y2 50
+R3 int_y3 Y3 50
+R4 int_y4 Y4 50
+R5 int_y5 Y5 50
+R6 int_y6 Y6 50
+R7 int_y7 Y7 50
+Iq VCC GND 10u
+.ends HC237

@@ -16,8 +16,19 @@ All sheets follow these rules. `main/gen_02_clock.py` is the reference sheet.
   Nets that leave the sheet must use the names in `CONNECTIONS.md`. Local nets
   start with the block name (for example `HFRX_`).
 - References are numbered per sheet automatically (sheet 03: R301 ...).
-- Each part has `fields={"LCSC": "...", "MPN": "..."}` when the part number is
-  known. A part without an LCSC code is a part that JLCPCB cannot assemble.
+- Each part has `fields={"LCSC": "...", "MPN": "..."}`. A part without an
+  LCSC code is a part that JLCPCB cannot assemble.
+  - R, C, L and FB: on the main board `board.py` sets `b.auto_parts`, and
+    `b.two()` gets a missing code from `common/passives.py` (value, package,
+    C0G for 1 nF and less, voltage rating 2 x the voltage in the net names,
+    1 % resistors; JLC basic parts first, then codes already on a board).
+    The selection is stored in `common/passives.json`. Filter parts keep
+    the codes of the calc JSON files.
+  - Connectors that are fitted by hand get `Assembly=hand` and an MPN, no
+    LCSC code (`blocks.HAND_FIT`: SMA edge-mount, pin headers).
+  - Test points (`Connector:TestPoint`, pad only) are not in the BOM.
+  - `common/bom_check.py` fails on a fitted part without a code and without
+    `Assembly=hand`.
 - Each value comes from a calculation or a datasheet. Write the source in the
   module docstring or in a comment above the block. Filter values come from
   `calc/filters_final.json` (read the file, do not copy numbers by hand).
@@ -27,8 +38,13 @@ All sheets follow these rules. `main/gen_02_clock.py` is the reference sheet.
 - RF connectors: `Connector:Conn_Coaxial`, footprint
   `Connector_Coaxial:SMA_Amphenol_132289_EdgeMount`.
 - Build: `main/build.sh` (all sheets, KiCad canonical form, ERC report in
-  `main/erc.rpt`). A sheet is complete when ERC shows no error that belongs
-  to that sheet.
+  `main/erc.rpt`, then `common/fp_pin_check.py`). A sheet is complete when
+  ERC shows no error that belongs to that sheet and fp_pin_check shows no
+  failure.
+- Symbol pin numbers must be the footprint pad numbers. ERC does not check
+  this: a symbol with pins 1-8 on a footprint with pads A1, A2, 11 ... 24
+  (G6K-2F-Y) has no copper connection and ERC is clean.
+  `common/fp_pin_check.py` compares each placed part with its footprint.
 
 ## Simulation models
 
