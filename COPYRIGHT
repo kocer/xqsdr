@@ -1,0 +1,17 @@
+Copyright (c) 2026 kocer (github.com/kocer)
+
+LICENCES
+--------
+Hardware and its documentation: schematics, layout, BOM, Gerber files,
+the scripts that generate them, and the design documents
+(DECISIONS.md, PLAN.md, calculation output).
+    CERN-OHL-S-2.0          (LICENSE-CERN-OHL-S-v2)
+
+HDL and software: gateware, FX3 firmware, host software (SoapySDR,
+SDRangel), simulation and calculation tools.
+    GPL-3.0-only            (LICENSE-GPL-3.0)
+
+THIRD PARTY
+-----------
+Symbols and footprints taken from other sources are listed in
+hardware/lib/ATTRIBUTION.md. Their own licences apply.

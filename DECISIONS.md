@@ -1,0 +1,340 @@
+# xqsdr design decisions
+
+xqsdr is a software-defined radio transceiver with one receive input and one
+transmit output. The HF path uses direct sampling. A built-in converter covers
+the bands from VHF to 2.5 GHz. The transceiver connects to a computer through
+USB 3 and works with SoapySDR and SDRangel.
+
+A previous four-channel, three-board design cost about 674 USD in parts. It was
+too expensive and too complex, so this design replaces it.
+
+All decisions in this file were made on 2026-12-10.
+
+---
+
+## 0. Constraint: one fabrication run
+
+There is no second board revision. The first order must contain all features.
+
+- There is no hardware pre-test with modules or development boards before the
+  order. Simulation, calculation and independent review do the verification.
+- Each block with risk has a fallback option on the board (see section 9).
+- The order contains more than one design: the main board, the PA board and an
+  aluminium MCPCB power module as a thermal fallback. If the cost is acceptable,
+  the order contains two assembled copies of each design. The JLCPCB quotation
+  sets the final quantity.
+- Parts must be in stock at JLCPCB where possible, because JLCPCB does the
+  assembly.
+
+## 1. Scope
+
+| Path | Receive | Transmit |
+|---|---|---|
+| HF, direct sampling | 1.8–54 MHz | 1.8–54 MHz (DAC at 160 MSPS) |
+| Wideband, converter | 7 sub-bands (section 13) | 4 sub-bands (section 13), about +10 dBm |
+| HF PA (separate board) | none | 15 W, class A, 1.8–54 MHz |
+
+- The HF path and the wideband path operate one at a time. A switch selects
+  the path.
+- The wideband receive and transmit paths have separate local oscillators.
+  Thus satellite full duplex is possible, for example 145 MHz up and 435 MHz down.
+- The 2.4 GHz band also supports WiFi analysis. The instantaneous bandwidth is
+  about 20–30 MHz, so the receiver sees one 20 MHz channel at a time.
+
+## 2. Block diagram
+
+```
+                       160 MHz XO --+-- DAC clock (160 MSPS)
+                                    +-- ADC clock (AD9251 internal /2 = 80 MSPS)
+                                    +-- 2x MAX2871 reference
+                       40 MHz TCXO -- FPGA counter (frequency reference, holdover)
+                       MAX-M10S 1PPS -- TCXO calibration (when GPS is available)
+
+HF RX IN (SMA) - protection - 6-band BPF + bypass - step attenuator - preamp (bypass)
+              - 54 MHz anti-alias LPF - transformer - AD9251 channel A
+WB RX IN (SMA, bias-tee) - LNA PGA-103+ (bypass) - sub-band filter (7) - 2nd LNA (GHz only)
+              - LTC5510 (LO1) - IF BPF 45-75 MHz - IF amplifier - AD9251 channel B (2nd Nyquist)
+PA coupler sample (SMA) - (during HF TX) - AD9251 channel B   [DPD and SWR]
+
+AD9744 (14 bit, 160 MSPS) - reconstruction LPF -+- HF TX OUT (SMA) -> PA board
+                                                +- LTC5510 (LO2) - sub-band filter
+                                                   - MMIC driver - WB TX OUT (SMA, about +10 dBm)
+
+AD9251 + AD9744 + 2x MAX2871 + control -- ECP5 LFE5U-25F -- GPIF II -- FX3 -- USB-C (USB 3)
+PA control (RJ45: RS-485 + PTT + interlock) -- ECP5
+```
+
+## 3. Part selection (JLCPCB data, 2026-12-10)
+
+| Function | Part | JLC price / stock | Note |
+|---|---|---|---|
+| ADC | AD9251BCPZ-80 | 34.8 USD / 303 | Dual 14 bit, 80 MSPS. Channel A = HF. Channel B = wideband IF or coupler sample. |
+| DAC | AD9744 (TSSOP-28) | 13.6 USD / 136 | 14 bit, rated to 210 MSPS. Operates at 160 MSPS. |
+| FPGA | LFE5U-25F-7BG256I | 22.0 USD / 784 | Open toolchain (yosys, nextpnr). |
+| USB 3 | CYUSB3014-BZXI (FX3) | 13.3 USD / 4117 | BGA-121, 0.8 mm pitch. |
+| LO, 2 pcs | MAX2871ETJ+T | 6.7 USD / 985 | 23.5–6000 MHz. Integer-N steps, fine tuning in the FPGA NCO. |
+| Mixer, 2 pcs | LTC5510 | 10–19 USD / 36 total | Covers 1 MHz–6 GHz. The stock is sufficient for two parts per board. |
+| WB LNA | PGA-103+ | 1.6 USD / 595 | Software bypass. |
+| Bias-tee protection | TPS2553 | 0.3 USD / 19k | Current limit and fault flag. |
+| GPS | MAX-M10S-00B | 10.6 USD / 1345 | 1PPS output. |
+| Reference | 40 MHz TCXO X1G0054210307 (Epson TG2520SMN) | 0.23 USD / about 4800 | ±0.5 ppm (−40 to 85 °C), clipped sine. |
+| Sample clock | SiT9365AI-2E2-33E160.000000 (C17365744) | 3.45 USD / 992 | LVDS, 0.215 ps typ / 0.265 ps max (12 kHz–20 MHz). |
+| Clock buffer | LMK00105SQX/NOPB (C962537) | 3.91 USD / 571 | LVDS input, 5 LVCMOS outputs, two VDDO banks. |
+| Power selector | TPS2121 | 0.5 USD / 17k | DC input has priority, USB is the fallback. |
+| PA final stage | 2x PD55015-E, push-pull | 16.8 USD / 92 | ST LDMOS, 13.6 V, class A. |
+| PA LPF inductors (upper 4 filters) | XR2929SQ / 1812SMS air core | 0.3–0.6 USD / high | |
+
+Rejected parts: AD9364 (230–345 USD, lifecycle not clear), AD9363 (137/145 MHz
+outside the specified range), R828D (not at distributors), AT86RF215 (no 2 m band),
+MRF101AN (JLC stock 0), 80 MHz VCXO/VCTCXO (JLC stock 0), AD9649-80 (stock 0).
+
+### 3.1 RF parts (research of 2026-12-10)
+
+| Function | Part | JLC code / stock / USD | Note |
+|---|---|---|---|
+| WB sub-band switch, 4 pcs | SKY13418-485LF SP8T | C150871 / 4179 / 0.49 | IL about 0.7 dB, isolation about 27–31 dB at 2.5 GHz. Control pin absolute maximum is +3.0 V, so the FPGA drives it from a 1.8 V bank. |
+| (fallback, 3.3 V logic) | PE42482A-X SP8T absorptive | C5121458 / 434 / 4.55 | IL 0.5 dB higher, isolation 36–48 dB. Internal negative-voltage generator makes a spur near 5 MHz. |
+| LNA bypass SPDT | PE42420F-Z | C3303823 / 86 / 1.44 | Isolation 62–68 dB. Low isolation makes a feedback loop with the LNA. |
+| ADC channel B routing | Relay G6K-2F-Y DC5 | C2982926 / 19824 / 0.69 | Switches only at PTT. No linearity problem. |
+| HF attenuator | PE4312C-Z | C500480 / 1503 / 1.36 | 0.5 dB steps, 31.5 dB range. PE43711 is rejected because of an 8.5 MHz spur. |
+| HF preamp | PHA-13LN+ | C3008204 / 179 / 8.38 | NF 1.2 dB at 20 MHz, OIP3 +40 dBm. Fallback: GALI-74+. |
+| WB TX driver | PHA-1+ | C2833465 / 393 / 1.75 | P1dB +22 dBm. If flat gain is more important, use GVA-62+. |
+| Bias-tee choke | Coilcraft 4310LC-132KEC | C19191634 / 740 / 3.58 | 1.3 µH, 2.7 A, loss below 0.5 dB from 15 MHz to 6 GHz. |
+| HF RX BPF inductors | Murata LQW2UAS (≤5.6 µH), Coilcraft 1812CS (≤10 µH) | high | Ceramic core. Q at HF is 20–35, so design with Q = 25. Use a top-C structure for 160 m. Do not use 22–30 µH values. Sunlord "FW" and Murata LQW18CN/LQW15CN have ferrite cores. Do not use them. |
+| PA LPF, upper 4 filters | XR2929SQ (copy of Coilcraft 2929SQ) | high | The datasheet is a copy of the Coilcraft datasheet. Do not trust Q or tolerance before a measurement. Genuine 2929SQ-501: 121 in stock, 9.7 USD. |
+| PA LPF, lower 3 filters | Series string of XR2929SQ-501, toroid as fallback (section 6) | C42418227 / high / 0.29 | 500 nH ±5 %, 16.5 mΩ, 4.3 A. The Coilcraft equivalent has Q = 180 at 50 MHz. No published measurement of the XR part exists. |
+
+- PGA-103+ (WB LNA) needs a stability network below 50 MHz: TB-761, 620 nH +
+  150 Ω + 330 pF. Its gain slope is about 15 dB across its range.
+- Budget trap: JLCPCB charges about 3 USD for each different "extended" part.
+  Keep the number of different values low. Use shared E-series values in the
+  filter banks.
+- Control voltage traps: SKY1341x and SKY13453 control pins exceed their absolute
+  maximum at 3.3 V. pSemi control pins must stay at or below 3.6 V and at or below
+  VDD. The FPGA must not drive a switch before the switch VDD is present.
+
+## 4. Clock and frequency
+
+- One 160 MHz XO supplies all sample clocks and both LOs. Thus TX, RX and the
+  two LOs are locked to each other. DPD and the VNA mode need this.
+- GPS lock is digital. The FPGA counts the XO against the TCXO all the time.
+  When GPS is available, the 1PPS pulse calibrates the TCXO. The FPGA applies the
+  ppm error to the NCOs and to the MAX2871 settings. The host receives the actual
+  sample rate.
+- Jitter budget: ADC SNR is about 74 dB. With 0.5 ps the jitter limit at 54 MHz
+  is about 75 dB. A low-cost XO with more jitter decreases the HF SNR.
+
+### 4.1 Clock distribution (research of 2026-12-10)
+
+- SiT9365 (LVDS) feeds an LMK00105:
+  - Bank A, 1.8 V: AD9251 CLK+ single-ended (CLK− to ground through
+    0.1 µF ∥ 39 kΩ), divider /2. Do not connect 3.3 V CMOS to the AD9251.
+  - Bank B, 3.3 V: AD9744 CLOCK (the TSSOP version needs single-ended CMOS and
+    does not accept LVDS), MAX2871 REF_IN x2 (AC coupled; it needs at least
+    0.7 Vpp, one LVDS leg is not sufficient).
+- MAX2871: 160 MHz reference, R = 2, 80 MHz PFD (integer-N limit is 140 MHz).
+- Jitter budget (oscillator ⊕ buffer ⊕ ADC aperture 0.1 ps): worst case 0.35 ps
+  gives a combined SNR of 72.9 dBFS at 54 MHz. The ADC alone gives 74.3 dBFS.
+  The result at the 60 MHz IF is similar.
+- Trap: the LMK00105 needs an input slew rate of at least 2 V/ns for its best
+  jitter. The SiT9365 LVDS output gives about 1 V/ns. The budget uses a buffer
+  contribution of up to 0.2 ps. A 160 MHz LVPECL oscillator has JLC stock 0.
+- The TCXO output is clipped sine. It cannot go directly into the FPGA. Use a
+  DC block and bias into an LVDS input, or a single-gate squarer.
+- The TCXO aging group at 40 MHz is not clear: ±0.5 or ±1.5 ppm per year. For
+  holdover the temperature slope (ppb/°C) is more important. The datasheet shows
+  it only as a graph.
+- Not verified: the SiT9365 jitter value is given at 156.25 MHz. The JLC
+  description is empty, so the specifications come from the part code. The
+  AD9251 clock input data comes from a secondary source.
+
+## 5. Main board
+
+- 6 layers with the JLCPCB impedance-controlled stack-up. The stack-up must be
+  defined before routing.
+- Connectors, all SMA: HF RX IN, HF TX OUT, WB RX IN (bias-tee), WB TX OUT,
+  coupler sample input, GPS antenna. RJ45 for PA control. USB-C.
+- Power: USB-C alone (receive only) or USB-C + DC 9–16 V. The TPS2121 selects
+  the source. Estimated consumption is 3–3.5 W.
+- Bias-tee: off at power-up. Software turns it on and the state is not stored.
+  The TPS2553 limits the current and sends a fault flag to the FPGA. The bias-tee
+  turns off automatically during WB transmit.
+- HF RX BPF: 6 bands (160 / 80 / 60-40 / 30-20 / 17-15-12-10 / 6 m) + bypass.
+  SMD inductors with ceramic or air core where possible, because ferrite causes IMD.
+- There is no enclosure at this time. A 3D-printed enclosure with a conductive
+  coating follows. Thus the board has shield-frame footprints on the RF areas.
+
+## 6. PA board (separate)
+
+- 15 W, class A, 2x PD55015-E push-pull, 13.6 V. During transmit about 30–45 W
+  becomes heat. The bias is on only during transmit. A stepped bias servo sets
+  the bias.
+- Heat path: 0.8 mm board, 2 oz copper, filled and capped via field under the
+  slug, bare copper on the bottom, heatsink and fan. The slug is the source and
+  connects to ground, so no insulation pad is necessary. Fallback: an aluminium
+  MCPCB power module in the same order.
+- The PA has its own DC input (XT60 or Anderson, about 4 A). The PA current
+  does not go through the main board.
+- TX LPF: 7 filters (160 / 80 / 60-40 / 30-20 / 17-15 / 12-10 / 6 m). The upper
+  4 filters use air-core SMD inductors. The lower 3 filters use series strings of
+  air-core inductors (XR2929SQ-501, 500 nH). JLCPCB assembles them, so no hand
+  work is necessary.
+  - A 7-pole Chebyshev design needs about 57 inductors (160 m about 31, 80 m
+    about 17, 60-40 m about 9). The design must keep the board cost low. An
+    elliptic (Cauer) topology needs fewer inductors. The inductors sit end to end
+    on a common axis. The mutual inductance increases the total value and is
+    repeatable. FastHenry calculates it.
+  - Tolerance averaging: with N inductors the error is about 5 %/√N. A trim
+    inductor (360/390/430 nH) at the end of each string corrects a systematic
+    batch error. The capacitor values follow the actual inductance. The final
+    adjustment uses a measurement on the assembled board.
+  - Each inductor position has a fallback toroid (T50-2) footprint. 0 Ω links
+    select the string or the toroid.
+  - The air-core field extends outside the inductors. The filter bank is far
+    from the driver and sits under a shield frame.
+- T/R: in "single antenna" mode the PA board sends the receive signal through
+  its own LPF to the main board. A "split" mode is also available.
+- A local MCU controls the bias servo, the relays, the protection and the
+  telemetry.
+- Main board to PA connections: coax for TX drive, coax for RX return, coax for
+  the coupler sample, RJ45 cable (RS-485 + PTT + hardware interlock).
+
+### 6.1 PD55015-E data (2026-12-10, datasheet Doc ID 12596 and AN1294)
+
+- Limits: BVdss 40 V, Id 5 A, Pdiss 73 W at Tc 70 °C, Tj max 165 °C,
+  Rth(j-c) 1.3 °C/W (use the AN1294 maximum). Slug area about 58 mm² (6.1 x 9.5 mm).
+- Operating point: load per drain 12.5 Ω (2:1 turns), Idq 1.6–1.7 A per device,
+  Vgs about 4.1–4.2 V. VGS(Q) spread is 2–5 V, so the bias servo must cover
+  about 2.5–6 V. This Idq is near the zero temperature coefficient point of Vgs,
+  so the risk of thermal runaway is low.
+- Heat: 22.4 W per device at idle, about 45 W in total. The design value for
+  junction to heatsink is 3.5–3.8 K/W. The via calculation gives 0.65–1.15 K/W,
+  but on the ST test board the interfaces dominate and the measured value is
+  2.5 K/W. The heatsink must stay at or below 55 °C. At 35 °C ambient this needs
+  Rsa ≤ 0.4 K/W with a fan.
+- AN1294 recommends the formed-lead package (-E) for Pdiss below 15 W. This
+  design operates at 22 W. The calculation is within limits, but the design is
+  outside the ST guideline.
+- JLCPCB probably does not offer filled and capped vias on a 2-layer board, and
+  it does not offer 0.2 mm holes there. Thus the PA board is 0.8 mm, 4 layers,
+  with POFV (via-in-pad). The alternative on 2 layers is 0.3 mm holes at 0.6 mm
+  pitch, 160 vias. That alternative has the same thermal resistance, but open
+  vias pull solder away from the slug.
+- BVdss is 40 V. With a mismatched load the drain peak can exceed 33 V. A fast
+  reflected-power foldback is mandatory, and the drain needs a TVS.
+- ST gives no data below 50 MHz, and no published HF design exists. No SPICE
+  model exists (an ADS model is listed but not verified). An ngspice VDMOS model
+  will be fitted to the datasheet curves and checked against the 50 MHz
+  S-parameters (Table 10, 1.2 A).
+- Topology: about 10 Ω gate swamping per device, drain-gate RC feedback,
+  separate bifilar drain choke, 1:4 transmission-line output transformer. At
+  1.8 MHz the output transformer needs a magnetising inductance of at least
+  5.5 µH (one turn on BN43-202 is not sufficient).
+- The DAC cannot drive the PA directly (about 38 mW drive plus losses). A driver
+  stage is mandatory.
+- There is no second source. The PD55025-E uses the same footprint (JLC stock 5,
+  29 USD).
+
+## 7. Digital and software
+
+- FPGA: raw mode (full 40 MHz band, 160 MB/s) or DDC/DUC mode. In full duplex
+  the DDC/DUC mode is used because of the USB bandwidth.
+- FX3: GPIF II to the FPGA, open firmware with libusb and GCC. The hardware
+  connections follow the Infineon reference design.
+- Host: a SoapySDR module and a native SDRangel plugin.
+
+## 8. Design method
+
+- Repeated blocks (filter banks) and the schematic come from Python generators.
+  The layout is done by hand in KiCad 10.
+- Routing: a manual route and an automatic route (fastroute) run in parallel
+  copies. Checker scripts compare the two.
+- Live placement support: a small MCP server on the KiCad IPC API (kipy).
+
+## 9. Repair margin
+
+- 0 Ω bypass links on blocks. They have no effect at HF and IF. At 2.5 GHz an
+  empty parallel pad is a stub. There the layout uses two series 0 Ω positions
+  with one populated, with pads at line width. openEMS verifies this.
+- Test points on supply rails and on nets that have no SMD part to probe.
+  Do not add too many.
+- A small number of U.FL connectors, only at critical RF nodes.
+- Spare FPGA IO header, JTAG, UART.
+
+## 10. Verification plan (no hardware pre-test)
+
+- ngspice: all filters (tolerance Monte Carlo), LNAs, PA (vendor model where
+  available), bias servo, power supply.
+- openEMS: 2.5 GHz lines, sub-band filters, 0 Ω selector pads, bias-tee choke.
+- Thermal: PA via-field calculation, FEM if possible.
+- Gateware: simulation and gate-level simulation after yosys.
+- Schematic: ERC, pin-by-pin interface check, line-by-line comparison with the
+  reference designs (FX3, ECP5, AD9251, MAX2871, LTC5510).
+- Independent review rounds before the order.
+
+## 11. Budget
+
+- Target: about 300 USD of parts per set, if possible with PCB and assembly
+  included. Quality must not decrease much. More funding would relax the limit.
+- Estimate: FX3 13 + ECP5 22 + ADC 35 + DAC 14 + converter about 55
+  (2x LTC5510) + clock, power, USB and connectors about 40 + filters about 20 +
+  PA board about 60 = about 260–300 USD.
+
+## 12. Open items
+
+1. IF frequency plan and image: decided, option A+ (section 13). Open: sub-band
+   filter design (SAW, printed or 7-pole LC) and the IF amplifier.
+2. 160 MHz XO jitter: decided, SiT9365 + LMK00105 (section 4.1). Open: confirm
+   the AD9251 clock input from the official datasheet.
+3. PD55015-E limits: done (section 6.1). Open: which layer count gives filled
+   vias on a 0.8 mm board at JLCPCB (check in the quotation).
+4. RF switches for the WB bands: done (section 3.1).
+5. Lower-band PA LPF: decided, series air-core string (section 6). Open:
+   elliptic synthesis and FastHenry optimisation of count and area.
+6. TCXO data: done, TG2520SMN (section 4.1). Open: square-wave conversion for
+   the FPGA.
+7. FX3 reference circuit (crystal, boot straps, power sequencing).
+8. USB bandwidth budget for each mode.
+9. JLCPCB quotation: 6 layers, 2 BGAs, via-in-pad, MCPCB, 0.8 mm PA board.
+
+## 13. Image rejection: decision A+
+
+In a single-mixer converter the image is 2 x IF away from the signal. With the
+ADC at 80 MSPS the first Nyquist zone allows an IF of about 35 MHz or less. Then
+the image is about 70 MHz away.
+
+- 135–148 MHz and 430–440 MHz: the filters are narrow (13 and 10 MHz). The image
+  is outside the filter. No problem.
+- 1200–1700 MHz (500 MHz wide) and 2300–2500 MHz (200 MHz wide): the image is
+  inside the filter.
+
+Calculation: `calc/wideband_chain.py`. Options:
+- (a) Move the IF to the second Nyquist zone (about 60 MHz, with an IF BPF).
+  The image is then about 120 MHz away. Split the wide bands into sub-bands of
+  about 100 MHz or less (23 cm, Inmarsat/GNSS, GOES/HRPT, 13 cm + QO-100, WiFi).
+  Jitter costs about 1–2 dB of SNR at 75 MHz.
+- (b) IQ demodulator in the GHz bands, with both AD9251 channels as I and Q
+  (the HF channel is off in WB mode). Digital calibration gives 50–60 dB of
+  image rejection.
+- (c) Keep the wide filters. Select the LO side (high or low) for each signal.
+  Software marks the image near the band edges.
+
+Selected: A+.
+- IF about 60 MHz in the second Nyquist zone of the ADC (40–80 MHz), IF BPF
+  45–75 MHz. Transmit: the DAC at 160 MSPS makes the 60 MHz IF directly. The same
+  sub-band filter removes the transmit image.
+- Receive sub-bands (7): 135–148 (2 m and weather satellites at 137 MHz),
+  430–440, 1240–1300, 1525–1635 (Inmarsat and GNSS), 1670–1710 (GOES/HRPT),
+  2300–2410 (13 cm and QO-100 uplink), 2400–2483 (WiFi).
+- Transmit sub-bands (4): 144–146, 430–440, 1240–1300, 2300–2450.
+- The second LNA (PGA-103+ or an LNA optimised for 2.4 GHz) operates only in the
+  GHz bands. At VHF and UHF it is bypassed. Without the bypass the gain is
+  61–68 dB, the ADC clips at −51 to −58 dBm and the SFDR is 77–82 dB.
+- Calculated with conservative 5-pole assumptions: NF 0.5 / 0.5 / 2.1 / 5.5 dB
+  (145 / 435 / 1575 / 2440 MHz), image rejection in the GHz bands 52–61 dB
+  (7 poles).
+- Jitter cost: ADC SNR decreases from 73.4 to 70.3 dB (0.5 ps, 75 MHz IF). The
+  front-end noise is dominant, so the effect on sensitivity is small.
+- Rejected: option (c), because 0 % of the wide bands is usable. Option (b),
+  because the transmit side then needs an IQ modulator and a second DAC, and
+  145 MHz needs a separate mixer. Parts and risk increase too much.
