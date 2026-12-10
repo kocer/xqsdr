@@ -25,23 +25,80 @@
 *   5.6: start-up time 750 us typ (EN high to 95 % VOUT): RC 0.25 ms.
 * Load regulation: transconductance GM = 20 A/V (15 mV at 300 mA; data
 * sheet load regulation 13-19 mV).
+*   6.3.7: reverse current from OUT to IN flows through the body diode of
+*        the PMOS pass device; limit it to 5 % of the rating (15 mA) for a
+*        short time. Absolute maximum VOUT <= VIN + 0.3 V (5.1).
+*        Body diode: silicon PN junction, about 0.7 V at 10 mA (IS 1e-14,
+*        N 1; estimate, the data sheet gives no curve). The bench reads the
+*        reverse current as a negative current into the IN pin.
+*   BODY=1 (main board, Sim.Params): body diode on, sink to GND.
+*   BODY=0 (default, the PA board models before 2026-12-10): no body diode,
+*        the 10 mA sink goes into IN (unchanged behaviour). sim.py sets
+*        BODY=0 on an instance whose output a bench replaces with an ideal
+*        source (else the diode feeds the unpowered input from the stub).
 .subckt TPS7A20 IN EN OUT GND PARAMS: VOUT=3.3 RDO=0.48 ICL=0.52 ISC=0.16
-+ GM=20 TAU=0.25m
++ GM=20 TAU=0.25m BODY=0
 Ren EN GND 500k
 Ben int_en GND V = 0.25*(1+tanh((V(EN,GND)-0.6)/0.02))*(1+tanh((V(IN,GND)-1.35)/0.02))
 Rss int_en int_ss 1k
 Css int_ss GND {TAU/1k}
 * The pass device sources up to the foldback limit. A small sink (10 mA)
-* while the input is present helps the DC operating point; no current
-* flows back into an unpowered input.
-Bo IN OUT I = 0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*max(-0.01, min(min(GM*(VOUT*V(int_ss)-V(OUT,GND)),
+* while the input is present helps the DC operating point; with BODY=1 it
+* goes to GND (feedback divider and control loop), not back into IN. The
+* channel does not conduct from OUT to IN; the body diode below does.
+Bo IN OUT I = 0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*max(-0.01*(1-BODY), min(min(GM*(VOUT*V(int_ss)-V(OUT,GND)),
 + max(0, V(IN,GND)-V(OUT,GND))/RDO), ISC + (ICL-ISC)*max(0, min(1, V(OUT,GND)/VOUT))))
+Bsk OUT GND I = BODY*0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*min(0.01, max(0, -GM*(VOUT*V(int_ss)-V(OUT,GND))))
+Dbody OUT IN DLDOBD7A20 area={BODY+1e-12}
 * discharge needs the input supply (5.5: VIN = 3.1 V)
 Bdis OUT GND I = (1-V(int_en))*0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*V(OUT,GND)/150
 * internal output divider / leakage: DC path of an unpowered output
 Rfbint OUT GND 1meg
 Bq IN GND I = 6.5u*0.5*(1+tanh((V(IN,GND)-0.5)/0.05))
 .ends TPS7A20
+* body diode model (global: an instance area scales it, BODY parameter)
+.model DLDOBD7A20 D(IS=1e-14 N=1 RS=0.5)
+
+* ---------------------------------------------------------------------------
+* TLV757P 1 A LDO (TLV75725PDBVR, 2V5_AUX). TI SBVS322 (Chinese edition
+* ZHCSH76C, March 2024), section 5.5:
+*   VIN 1.45-5.5 V. UVLO 1.21/1.30/1.44 V rising, 40 mV hysteresis: 1.3 V.
+*   Dropout 500/650 mV at 1 A (2.5 V <= VOUT < 3.3 V): RDO = 0.65 ohm.
+*   ICL 1.2/1.55/1.78 A at 0.9 VOUT, ISC 755 mA at VOUT = 0 V (foldback).
+*   EN: VHI 1.0 V min, VLO 0.3 V max: threshold 0.65 V. IGND 25 uA.
+*   Active discharge (P version) 95 ohm when disabled.
+*   tSTR 550 us typ (no minimum in the data sheet): RC 0.18 ms (95 % at
+*   3 tau). Load regulation 0.060 V/A (DBV): GM = 17 A/V.
+*   7.1.4: reverse current flows through the body diode of the pass device
+*   (absolute maximum VOUT <= VIN + 0.3 V); same diode model as TPS7A20.
+* Interface and port order as TPS7A20 (IN EN OUT GND).
+.subckt TLV757P IN EN OUT GND PARAMS: VOUT=2.5 RDO=0.65 ICL=1.55 ISC=0.755
++ GM=17 TAU=0.18m BODY=1
+Ren EN GND 10meg
+Ben int_en GND V = 0.25*(1+tanh((V(EN,GND)-0.65)/0.02))*(1+tanh((V(IN,GND)-1.3)/0.02))
+Rss int_en int_ss 1k
+Css int_ss GND {TAU/1k}
+Bo IN OUT I = 0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*max(0, min(min(GM*(VOUT*V(int_ss)-V(OUT,GND)),
++ max(0, V(IN,GND)-V(OUT,GND))/RDO), ISC + (ICL-ISC)*max(0, min(1, V(OUT,GND)/VOUT))))
+Bsk OUT GND I = 0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*min(0.01, max(0, -GM*(VOUT*V(int_ss)-V(OUT,GND))))
+Dbody OUT IN DLDOBD757 area={BODY+1e-12}
+Bdis OUT GND I = (1-V(int_en))*0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*V(OUT,GND)/95
+Rfbint OUT GND 1meg
+Bq IN GND I = 25u*0.5*(1+tanh((V(IN,GND)-0.5)/0.05))
+.ends TLV757P
+* body diode model (global: an instance area scales it, BODY parameter)
+.model DLDOBD757 D(IS=1e-14 N=1 RS=0.5)
+
+* ---------------------------------------------------------------------------
+* 1N5819WS Schottky diode, SOD-323 (Guangdong Hottech, LCSC C191023):
+*   IF(AV) 1 A, IFSM 25 A (8.3 ms), VR 40 V, VF 0.45 V typ / 0.60 V max at
+*   1 A, IR 0.5 mA max at 40 V (25 C).
+* Fit: VF 0.27 V at 10 mA, 0.36 V at 100 mA, 0.45 V at 1 A (typ).
+* Used as LDO reverse-current bypass (OUT anode, IN cathode).
+.subckt D1N5819WS K A
+D1 A K DSK5819
+.model DSK5819 D(IS=7.7e-7 N=1.1 RS=0.05 BV=40 IBV=0.5m CJO=60p)
+.ends D1N5819WS
 
 * ---------------------------------------------------------------------------
 * TPS62A02A 2 A buck, forced PWM, 2.4 MHz. TI SLUSEG9E (June 2024):
@@ -57,8 +114,18 @@ Bq IN GND I = 6.5u*0.5*(1+tanh((V(IN,GND)-0.5)/0.05))
 *        at 1 A for 1.8 V out; ETA = 0.85 used (lower VOUT, 3.8 V in).
 * Averaged current-mode buck: the SW pin sources the averaged inductor
 * current. Control: PI on (VREF*ss - VFB).
+* Dropout and turn-off (2026-12-10): the high-side FET at maximum duty
+* conducts both ways (FCCM), so the source current follows (VIN - SW) /
+* RDROP also when the output is above the input (VIN step down, power
+* loss); the reverse current returns its power to VIN (Bin), the clamp at
+* -1.0 A stands for the negative current limit. When the converter stops
+* with current in the inductor, the body diodes of the low-side and
+* high-side FETs (Dls, Dhs) carry it. Without this the solver stopped at
+* the SW/BST nodes (bench_power.py pdown and dc_drop). BODY=0 removes the
+* diodes (sim.py sets it when a bench replaces the output rail with an
+* ideal source: the diodes would feed the unpowered input from the stub).
 .subckt TPS62A02 VIN SW GND EN FB PG PARAMS: VREF=0.6 ILIM=2.7 RDROP=0.12
-+ ETA=0.85 TAU=0.33m GM=20 KI=2.5e5
++ ETA=0.85 TAU=0.33m GM=20 KI=2.5e5 BODY=1
 Ren EN GND 10meg
 Ben int_en GND V = 0.25*(1+tanh((V(EN,GND)-0.8)/0.02))*(1+tanh((V(VIN,GND)-2.35)/0.02))
 Rss int_en int_ss 1k
@@ -74,13 +141,16 @@ Cint int_i GND 1
 Rint int_i GND 0.01
 Bcl int_i GND I = (1-V(int_en))*V(int_i)*1e3 + (V(int_i) > ILIM ? (V(int_i)-ILIM)*100 : 0)
 + + (V(int_i) < -0.5 ? (V(int_i)+0.5)*100 : 0)
-Bisw int_isw GND V = V(int_en)*max(-0.5, min(min(ILIM, GM*(V(int_ref)-V(FB,GND)) + V(int_i)),
-+ max(0, (V(VIN,GND)-V(SW,GND))/RDROP)))
+Bisw int_isw GND V = V(int_en)*max(-1.0, min(min(ILIM, GM*(V(int_ref)-V(FB,GND)) + V(int_i)),
++ (V(VIN,GND)-V(SW,GND))/RDROP))
 Bsw GND SW I = V(int_isw)
-Bin VIN GND I = max(0, V(SW,GND)*V(int_isw))/(ETA*max(V(VIN,GND), 1)) + 23u*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))
+Bin VIN GND I = (max(0, V(SW,GND)*V(int_isw))/ETA + min(0, V(SW,GND)*V(int_isw))*ETA)/max(V(VIN,GND), 1) + 23u*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))
 Bdis SW GND I = (1-V(int_en))*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))*V(SW,GND)/30
 Bpg PG GND I = (1 - 0.5*(1+tanh((V(FB,GND)-0.95*VREF)/0.003))*V(int_en))*V(PG,GND)/100
+Dls GND SW DSWB_TPS62A02 area={BODY+1e-12}
+Dhs SW VIN DSWB_TPS62A02 area={BODY+1e-12}
 .ends TPS62A02
+.model DSWB_TPS62A02 D(IS=1e-12 N=1.2 RS=0.05)
 
 * ---------------------------------------------------------------------------
 * TPS62933F 3 A buck, 3.8-30 V, FCCM. TI SLUSEA4D (August 2022):
@@ -98,8 +168,18 @@ Bpg PG GND I = (1 - 0.5*(1+tanh((V(FB,GND)-0.95*VREF)/0.003))*V(int_en))*V(PG,GN
 *        (BST to SW) has no DC path (only the 1e12 ohm rshunt). 1 Mohm from
 *        BST to SW gives the node a defined DC level; no effect on the
 *        results.
+* Dropout and turn-off (2026-12-10): the high-side FET at maximum duty
+* conducts both ways (FCCM), so the source current follows (VIN - SW) /
+* RDROP also when the output is above the input (VIN step down, power
+* loss); the reverse current returns its power to VIN (Bin), the clamp at
+* -1.0 A stands for the negative current limit. When the converter stops
+* with current in the inductor, the body diodes of the low-side and
+* high-side FETs (Dls, Dhs) carry it. Without this the solver stopped at
+* the SW/BST nodes (bench_power.py pdown and dc_drop). BODY=0 removes the
+* diodes (sim.py sets it when a bench replaces the output rail with an
+* ideal source: the diodes would feed the unpowered input from the stub).
 .subckt TPS62933 VIN EN SS SW FB GND BST PARAMS: VREF=0.8 ILIM=3.5 RDROP=0.15
-+ ETA=0.87 GM=20 KI=2.5e5
++ ETA=0.87 GM=20 KI=2.5e5 BODY=1
 Rbst BST SW 1meg
 Ben int_enp GND V = 0.5*(1+tanh((V(EN,GND)-1.19)/0.01))
 Rend int_enp int_enpd 1k
@@ -119,12 +199,15 @@ Cint int_i GND 1
 Rint int_i GND 0.01
 Bcl int_i GND I = (1-V(int_en))*V(int_i)*1e3 + (V(int_i) > ILIM ? (V(int_i)-ILIM)*100 : 0)
 + + (V(int_i) < -0.5 ? (V(int_i)+0.5)*100 : 0)
-Bisw int_isw GND V = V(int_en)*max(-0.5, min(min(ILIM, GM*(V(int_ref)-V(FB,GND)) + V(int_i)),
-+ max(0, (V(VIN,GND)-V(SW,GND))/RDROP)))
+Bisw int_isw GND V = V(int_en)*max(-1.0, min(min(ILIM, GM*(V(int_ref)-V(FB,GND)) + V(int_i)),
++ (V(VIN,GND)-V(SW,GND))/RDROP))
 Bsw GND SW I = V(int_isw)
-Bin VIN GND I = max(0, V(SW,GND)*V(int_isw))/(ETA*max(V(VIN,GND), 1)) + 20u*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))
+Bin VIN GND I = (max(0, V(SW,GND)*V(int_isw))/ETA + min(0, V(SW,GND)*V(int_isw))*ETA)/max(V(VIN,GND), 1) + 20u*0.5*(1+tanh((V(VIN,GND)-1.0)/0.05))
 Rdis SW GND 10meg
+Dls GND SW DSWB_TPS62933 area={BODY+1e-12}
+Dhs SW VIN DSWB_TPS62933 area={BODY+1e-12}
 .ends TPS62933
+.model DSWB_TPS62933 D(IS=1e-12 N=1.2 RS=0.05)
 
 * ---------------------------------------------------------------------------
 * TPS63070 buck-boost, 2-16 V in. TI SLVSC58B (March 2019):

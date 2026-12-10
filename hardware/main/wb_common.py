@@ -18,9 +18,9 @@ if CALC not in sys.path:
 from blocks import FP_C, FP_R, FP_C0603, FP_C0805, FP_L0603  # noqa: E402
 
 FP_L0402 = "Inductor_SMD:L_0402_1005Metric"
-FP_L1008 = "Inductor_SMD:L_1008_2520Metric"
+FP_L1008 = "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 FP_C0805_ = FP_C0805
-FP_SOT89 = "Package_TO_SOT_SMD:SOT-89-3"
+FP_SOT89 = "xqsdr:SOT-89-3_MiniCircuits_DF782_ThermalVias"
 FP_SOT23 = "Package_TO_SOT_SMD:SOT-23"
 FP_SMA = "Connector_Coaxial:SMA_Amphenol_132289_EdgeMount"
 LIB = "../sim/models/rf.lib"

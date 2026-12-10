@@ -234,7 +234,8 @@ are replaced by the decision above.
 
 - Limits: BVdss 40 V, Id 5 A, Pdiss 73 W at Tc 70 °C, Tj max 165 °C,
   Rth(j-c) 1.3 °C/W (use the AN1294 maximum). Slug area about 58 mm² (6.1 x 9.5 mm).
-- Operating point: load per drain 12.5 Ω (2:1 turns), Idq 1.6–1.7 A per device,
+- Operating point: load per drain 12.5 Ω (2:1 turns), Idq 1.6–1.7 A per device
+  (first study; the design value is now 1.50 A, see 6.2 "Idq"),
   Vgs about 4.1–4.2 V. VGS(Q) spread is 2–5 V, so the bias servo must cover
   about 2.5–6 V. This Idq is near the zero temperature coefficient point of Vgs,
   so the risk of thermal runaway is low.
@@ -242,7 +243,8 @@ are replaced by the decision above.
   junction to heatsink is 3.5–3.8 K/W. The via calculation gives 0.65–1.15 K/W,
   but on the ST test board the interfaces dominate and the measured value is
   2.5 K/W. The heatsink must stay at or below 55 °C. At 35 °C ambient this needs
-  Rsa ≤ 0.4 K/W with a fan.
+  Rsa ≤ 0.4 K/W with a fan. (Superseded 2026-12-10: with Idq 1.50 A the
+  heat sink must be Rsa ≤ 0.39 K/W at 13.8 V, see section 6.2.)
 - AN1294 recommends the formed-lead package (-E) for Pdiss below 15 W. This
   design operates at 22 W. The calculation is within limits, but the design is
   outside the ST guideline.
@@ -290,13 +292,23 @@ sources; the benches are `hardware/sim/bench_pa_*.py`.
   clamp conducts on every RF cycle. No single TVS fits between the normal
   VSWR 2 peak (36 V) and BVDSS 40 V over its VBR spread and temperature
   drift. Change: the clamp node (a peak detector of both drains) has a
-  divider and a comparator: drain peak above about 30 V sets the fault
+  divider and a comparator: clamp node above 29.24 V sets the fault
   latch (below the TVS conduction at -10 C). The TVS stays as the fast
   clamp for load steps; it cannot conduct continuously.
+  TRIP WINDOW (second review): the trip must sit above the normal clamp
+  node (27.9 V: matched load, 15 V, 6 m) and below the SMBJ28A minimum
+  VBR at -10 C (30.0 V), target 28.3-29.8 V worst case. The first
+  divider (1 M / 36 k, 1 %, against PA_OC_TH from PA_3V3) gave
+  28.0-31.4 V. Now: 200 k / 18.7 k, 0.1 %, 25 ppm/K (JLC stock) against
+  a REF3325 2.5 V reference. Stack (-10 to +70 C): reference +-0.285 %
+  (0.15 % + 30 ppm/K x 45 K), LM339 offset 9 mV / 2.5 V +-0.36 %,
+  divider tolerance +-0.18 %, divider drift +-0.21 %: +-1.03 %; LM339
+  input bias current 250 nA into 17.1 kohm: trip 0-0.17 % lower.
+  Trip 29.24 V nominal, 28.89-29.54 V worst case (sheet 03).
   FIRMWARE VIN AND VSWR LIMIT: the drain peak is PA_VIN + RF swing.
   The firmware reduces the drive with the measured reflected power
   (PA_REFL_DET) and with PA_VIN (PA_VIN_MON) so that the drain peak stays
-  below the 30 V trip: matched load at 13.8 V gives 27.2 V on 6 m
+  below the 29.2 V trip: matched load at 13.8 V gives 27.2 V on 6 m
   (bench_pa_chain), so the margin for mismatch is small. Full 15 W only
   near a matched load; at VSWR 2 the 15 V, 6 m drain peak is 22-36 V
   depending on the load phase. Above PA_VIN 14.0 V the firmware lowers
@@ -305,7 +317,65 @@ sources; the benches are `hardware/sim/bench_pa_*.py`.
 - Bias: integrator servo per device (OPA2171, rail-to-rail output;
   the LM358 had less than 0.5 V margin for the worst-case gate voltage
   6.07 V; crossover about 100 Hz), PWM setpoint with a hardware limit of
-  1.694 A per device. Hardware gate: PTT AND interlock contact AND MCU
+  1.647 A per device nominal (10 k / 30.1 k / 10 k), 1.57-1.72 A over the
+  tolerance stack (PA_3V3 1.5 %, divider 1.6 %, shunt 1 %, INA240
+  0.28 %, OPA2171 offset 0.27 %: +-4.65 %). With 28.7 k (1.694 A) the high
+  corner was 1.77 A and Tj 152.5 C at the trip point. Consequence: Idq
+  1.65 A is 100 % PWM; the Idq spread between boards is the stack
+  (1.57-1.72 A, the low corner 2 % below the 1.6-1.7 A of 6.1; still
+  above the 1.29 A peak RF current per device). The firmware can only
+  lower it.
+  IDQ 1.50 A PER DEVICE (decision of 2026-12-10, was 1.65 A). Reason:
+  the setpoint must be below the hardware limit on every board (low
+  corner 1.57 A); 1.65 A was above the 1.647 A nominal limit. Effects
+  (bench_pa_thermal, bench_pa_imd, 13.8 V):
+  - heat: idle 20.5 W per device instead of 22.5 W (4.0 W less for
+    both); Tj with Rsa 0.4 K/W in steady state 130.5 C instead of
+    139.8 C (-9.3 K); at 15 V 137.2 C (heat sink at the 52.5 C trip).
+  - continuous class A transmit at 35 C ambient without the
+    over-temperature trip needs Rsa <= 0.40 K/W at 13.8 V (0.398) and
+    <= 0.37 K/W at 15 V (1.65 A: 0.36 / 0.34 K/W).
+  - class A range: current cutoff when the RF peak current per device
+    reaches Idq: (2 x 1.50 A)^2 x 4.5 ohm / 2 = 20 W (1.65 A: 24.5 W).
+    Still above the voltage limit (1 dB compression near 17 W), so
+    15 W stays class A.
+  - gain: -0.16 dB at 15 W PEP two-tone (tone 3.84 W instead of
+    3.98 W at the same drive); IMD3 -29.6 dBc instead of -30.3 dBc,
+    IMD5 -51.6 instead of -53.0 dBc (20 m, 14.15 + 14.25 MHz, 13.8 V,
+    bench_pa_imd). The main-board DPD covers the 0.7 dB. Single tone
+    (bench_pa_chain, 13.8 V): 15 W needs 0.22-0.29 dB more drive (still
+    -0.55 dBm or less); dissipation per device at 15 W 11.5-12.3 W
+    instead of 13.6-14.0 W; H2/H3 at the antenna -64 dBc or better;
+    small-signal gain 43.4-44.0 dB (flatness 0.69 dB).
+  Firmware setpoint table and trim rule: firmware/NOTES.md section 6.
+  Idq floor for full power (firmware/pa/README.md assumes 1.35 A for
+  the derating): the RF peak current per device at 15 W is 1.29 A
+  (11.6 V peak / 4.5 ohm / 2), so 1.35 A keeps 15 W in class A with
+  4.6 % margin (current cutoff at (2 x 1.35)^2 x 4.5 / 2 = 16.4 W).
+  Correct as a floor; the PEP limit for a measured Idq is
+  (2 x Idq)^2 x 2.25 ohm (W), so below 1.29 A the firmware must reduce
+  the power.
+- FAULT CAUSE NOT READABLE (firmware study, open item): the six trip
+  comparators (reflected power, over-current 1 and 2, over-temperature,
+  open NTC, drain over-voltage) are a wired OR on PA_FAULT_TRIP_N; the
+  MCU reads only the latched PA_FAULT (TCA9534 P5). Not added now: the
+  comparator outputs release within microseconds after the bias kill
+  (the RF stops), so a plain expander input (TCA9534, all 8 bits in use)
+  reads the idle state; the cause needs a latch per input. DECISION
+  (user, 2026-12-10): no expander; the firmware ring buffer below is the
+  method. A
+  PCAL9554B / PCAL6408A (input-latch feature, interrupt) with one 10 k
+  pull-up per comparator output and a BAT54A diode OR into
+  PA_FAULT_TRIP_N would do it (about 11 parts), but JLC stock is 2 / 32
+  pieces (2026-12-10). Firmware meanwhile: sample PA_ISNS_1/2,
+  PA_REFL_DET, PA_NTC_HS and PA_VIN_MON continuously in a ring buffer
+  and log the values before the PA_FAULT edge; a fault with all of them
+  normal points to the drain over-voltage trip (PA_CLAMP_SNS is not on
+  an ADC pin; test point TP4006).
+  Bias-enable comparators (PG, TX delay): 1 nF C0G in
+  parallel with each 1 Mohm hysteresis resistor (snap action; the
+  resistor alone acts with tau 5-9 ms, so a slow crossing could chatter
+  and pulse PA_KILL). Hardware gate: PTT AND interlock contact AND MCU
   enable AND no fault gives PA_TX_EN; the bias needs in addition
   (a) PA_TX_EN delayed by 5.8 ms minimum, reset at each PTT off (relay
   operate time 4 ms; the first design took the delay from the drain
@@ -322,12 +392,22 @@ sources; the benches are `hardware/sim/bench_pa_*.py`.
   ISLAND RULE: the antenna SMA body, its legs and the island copper touch
   GND only through the four 1.6 ohm shunt resistors. No contact to the
   front panel, the heat sink, the enclosure or the bottom GND copper
-  (keep-out under the island on all layers, no stitching vias, isolated
+  (keep-out under the island on all layers, no stitching vias; vertical
+  SMA, panel access by a short pigtail to an isolated bulkhead: isolated
   panel hole or insulating washer). A second path in parallel with the
   shunt makes the coupler wrong without a visible fault (directivity and
   reflected-power trip). A text note on sheet 06 repeats this rule.
   The voltage-sample capacitor on PA_ANT is C0G 250 V (58 V peak at
   VSWR 3).
+- SMA connectors (second review): the Amphenol 132289 edge-mount jack is
+  for 1.6 mm boards; the PA board is 0.8 mm. All four PA SMAs (J2001
+  RF_HF_TX_OUT, J6001 RF_HF_RX_IN, J6002 PA_ANT, J6003 RF_CPL_IN) are
+  vertical through-hole jacks, BAT WIRELESS BWSMA-KE-Z001 (LCSC C496549,
+  JLC THT assembly), footprint xqsdr:SMA_Amphenol_132134_Vertical_BWSMA-KE-Z001 (centre pad
+  1, four leg pads 2 on a 5.08 mm square). J6002 legs are on the
+  PA_ANT_SH island (island rule above). Panel access: a short pigtail to
+  an isolated bulkhead jack. J6002 carries 15 W, 58 V peak at VSWR 3
+  (no problem for an SMA). The main board keeps 132289 (1.6 mm).
 - Reflected-power trip threshold: made with a matched BAT54S (the same
   part as the detectors), so the trip power follows the detector diode
   drop over temperature (bench_pa_cpl "temp": 1.95-1.96 W from -10 to
@@ -337,20 +417,34 @@ sources; the benches are `hardware/sim/bench_pa_*.py`.
 - Filter inductors: each string part is rated at or above the worst-case
   RMS current of its arm (the generator stops otherwise). 12-10 m arm 7
   is 56 + 22 + 22 nH (3 A parts) instead of one 1.7 A part at 1.77 A.
+  12-10 m arms 1 and 3 (one 1812SMS-22N, 3.0 A) run 2.79 / 2.88 A at
+  VSWR 3 (margin 7 % / 4 %): accepted (22 nH is the smallest part, no
+  split without a new filter response; the reflected-power trip opens
+  at VSWR 2.2-2.7). Air-core strings: the mutual inductance adds about
+  5-10 % (ESTIMATE); the trim positions correct it.
   The DNP toroid fallback links are 2512 jumpers (7 A) for 2.7 A RMS.
 - Filter Monte Carlo misses (80 m, 30-20 m and 12-10 m A2, 6 m RL):
   accepted with trim positions for a measurement-based adjustment (reason
   in `pa/gen_05_lpf.py`). 12-10 m A3 on the board netlist 42 dB at about
   320 MHz (target 45 dB, board parasitics): accepted deviation.
-- Over-temperature trip at 52.5 C on the device copper, open-NTC trip,
-  hardware bias limit 1.694 A: worst case (15 V, 35 C ambient, Rsa
-  0.4 K/W, 3.8 K/W junction to heat sink, MCU fault at 100 % PWM) Tj
-  148 C (first design: 1.96 A, 60.4 C trip, Tj 170 C). Cost: with Rsa
-  0.4 K/W the trip opens continuous class A transmit above about 33 C
-  ambient at 13.8 V; Rsa 0.35 K/W keeps it below the trip at 35 C
-  (bench_pa_thermal).
-- DC input: 7.5 A mini blade fuse (1 kA breaking capacity at 32 VDC) in a
-  hand-fitted Keystone 3568 holder; the 1206 fuse of the first design
+- Over-temperature trip at 52.5 C heat-sink temperature: the NTC reads
+  the heat sink at HS5 (next to the mounting hole, via field to the
+  bottom-copper heat-sink contact area; sheet 07 layout note). Between
+  the device slugs it would read 22-31 K higher and trip normal class A
+  transmit at about 10 C ambient (pa/FLOORPLAN.md). Open-NTC trip,
+  hardware bias limit 1.647 A nominal, 1.723 A at the high tolerance
+  corner: worst case (15 V, 35 C ambient, Rsa 0.4 K/W, 3.8 K/W junction
+  to heat sink, MCU fault at 100 % PWM) Tj 149.7 C (first design:
+  1.96 A, 60.4 C trip, Tj 170 C; second: 28.7 k, 1.77 A, Tj 152.5 C).
+  With Idq 1.50 A and Rsa 0.4 K/W, continuous class A transmit at 13.8 V
+  and 35 C ambient gives a steady 52.6 C, 0.1 K above the trip: use
+  Rsa <= 0.39 K/W; 15 V needs Rsa <= 0.37 K/W (bench_pa_thermal).
+  DECISION (user, 2026-12-10): heat sink + fan specification
+  Rsa <= 0.39 K/W (13.8 V nominal supply). At 15 V the firmware derates
+  Idq to stay below the trip.
+- DC input: 7.5 A mini blade fuse (Littelfuse 029707.5WXNV, 32 VDC,
+  1 kA interrupting rating) in a hand-fitted Keystone 3568 holder (own
+  BOM line, symbol without pads); the 1206 fuse of the first design
   broke only 45 A. The battery lead needs its own fuse at the battery
   (CONNECTIONS.md 6).
 - Fan: 12 V fan directly on PA_VIN (up to 15 V). Use a fan rated for
@@ -492,3 +586,20 @@ Transmit, decided: IQ modulator for the bands at and above 400 MHz.
   least 60 dB in total.
 - 144–146 MHz transmit stays on the LTC5510 mixer path: there the image is
   120 MHz away and the LC filter removes it.
+
+## 15. FPGA configuration from its own flash (2026-12-10)
+
+- Decision (user): the ECP5 configures itself in master SPI mode
+  (CFG = 010) from its own W25Q128JVSIQ (U902, sheet 09) at every
+  power-up. Slave SPI from the FX3 stays as a hardware fallback (DNP
+  links, swapped straps).
+- Reason: in slave SPI the FX3 must hold the bitstream in its RAM (192 KB
+  free), but the LFE5U-25F bitstream is about 582 KB uncompressed, and
+  the FX3 boot flash shares the SPI bus, so the FX3 cannot stream it in
+  chunks (PROTOCOL.md 11.2).
+- Images: a primary and a golden image in the FPGA flash, dual boot per
+  Lattice FPGA-TN-02039 (golden image at a fixed address). Update path:
+  host -> FX3 -> GPIF -> gateware -> MSPI pins. Recovery: JTAG J901.
+- Hardware: INITN hold (Q901/Q902 from PG_DIG) so that the first flash
+  read happens with VCCIO8 = 3V3_D good (FPGA-DS-02012 3.5; the core
+  rails come up first, sheet 01 CHANGE 7).

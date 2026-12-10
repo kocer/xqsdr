@@ -31,8 +31,11 @@ COUPLER (no transformer, no toroid)
     this sheet): the antenna SMA body, its mounting legs and the island
     copper must not touch GND by any other path: no contact to the
     front panel, the heat sink, the enclosure or the bottom GND copper
-    (keep-out on all layers under the island, no stitching vias, an
-    insulating washer or an isolated panel hole for the SMA). A second
+    (keep-out on all layers under the island, no stitching vias). The
+    SMA jacks are vertical through-hole parts (BWSMA-KE-Z001, all four
+    leg pads on PA_ANT_SH); panel access is a short pigtail to an
+    isolated bulkhead jack (insulating washer or isolated panel hole),
+    so the pigtail shield also stays off the panel. A second
     path in parallel with the 0.4 ohm shunt makes the current sample
     wrong: the directivity and the reflected-power trip fail without
     any visible fault.
@@ -104,6 +107,11 @@ SAMPLE OUTPUT (RF_CPL_IN, SMA, coax to the main board ADC channel B,
   (16 dB below the ADC full scale; agreed range -10 to 0 dBm).
   bench_pa_cpl measures it.
 
+Antenna SMA: 15 W, 58 V peak at VSWR 3 (FILTERS.md 5.6); an SMA jack
+is rated far above this (typically 335 V RMS working voltage, several
+100 W at 30 MHz; ESTIMATE from common SMA ratings, check the BAT
+WIRELESS drawing).
+
 Sources: Omron G6S data sheet; Murata GQM1875C2E8R2CB12D (C0G 250 V); ADI ADA4891 Rev. E (2.7-5.5 V, 220 MHz,
 rail-to-rail output); Nexperia BAT54 series; UNI-ROYAL 0805W8F (0.125 W).
 """
@@ -129,8 +137,9 @@ b.note("ANTENNA SMA SHELL = COUPLER SHUNT ISLAND (PA_ANT_SH).\n"
        "SMA body, legs and island copper connect to GND ONLY through the\n"
        "four 1.6 ohm shunt resistors. No contact to the front panel, heat\n"
        "sink, enclosure or bottom GND copper: keep-out under the island on\n"
-       "all layers, no stitching vias, isolated panel hole or insulating\n"
-       "washer. DECISIONS.md 6.2.")
+       "all layers, no stitching vias. Vertical SMA: panel access by a\n"
+       "short pigtail to an ISOLATED bulkhead (washer or isolated hole).\n"
+       "J6002 carries 15 W, 58 V peak at VSWR 3. DECISIONS.md 6.2.")
 for _ in range(4):
     # simulation: 1.6 ohm with 0.75 nH (0805 part with pads and vias, ESTIMATE)
     b.two("R", "1.6", "PA_ANT_SH", "GND", fp=P.FP["0805"],

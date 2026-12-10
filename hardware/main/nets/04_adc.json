@@ -154,6 +154,16 @@
    "note": "AD9251 SDIO/DCS, 3-wire SPI data"
   },
   {
+   "net": "ADC_OEB",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "adc_oeb",
+   "ball": "K2",
+   "pull": "up",
+   "note": "AD9251 OEB (pin 47), 1 kohm pull-up to 1V8_D: outputs Hi-Z before configuration; the gateware drives it low (outputs on)"
+  },
+  {
    "net": "ADCB_SEL",
    "dir": "out",
    "bank_v": 3.3,

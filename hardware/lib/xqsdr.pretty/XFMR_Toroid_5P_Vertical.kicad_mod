@@ -1,6 +1,6 @@
 (footprint "XFMR_Toroid_5P_Vertical" (version 20240108) (generator "gen_fp")
   (layer "F.Cu")
-  (descr "Dik duran toroid TRAFO, 5 bacak: 1-2 birincil, 5 birincil ORTA UC, 3-4 ikincil. Itme-cekme kati icin: besleme orta uctan RF bogucu ile geliyor. T50/FT50/BN43/BN43-3312 govdesi icin.")
+  (descr "Vertical toroid transformer, 5 leads: 1-2 primary, 5 primary centre tap, 3-4 secondary. For a push-pull stage: the supply comes into the centre tap through an RF choke. For T50/FT50/BN43/BN43-3312 bodies.")
   (tags "transformer toroid rf center-tap push-pull")
   (attr through_hole)
   (fp_text reference "T**" (at 0 -9) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

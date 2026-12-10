@@ -126,17 +126,34 @@ Cpp COM1 COM2 0.5p
 * resistance 20 mohm, current limit 0.8 A (ST LM317M: 0.5 A rated, limit
 * above it; 20 ohm/A foldback slope in the model), quiescent current 5 mA (IN to OUT,
 * returns through the output divider). Output current from IN.
+* Input present: int_p = 0.5 (1 + tanh((V(IN) - V(OUT) - 0.8 V) / 0.1 V)),
+* 1 in normal operation (headroom 2 V or more), 0 with a reversed or
+* missing input. Iq is scaled with int_p; the input current is int_p x
+* the positive part of the output current (smooth): a negative output
+* current (the output source sinks) goes to ground, not into IN. With
+* int_p = 1 the operating points are those of the first model.
+* (First model: Iq constant and the input current mirrored also for a
+* negative output current: with a reversed input the rails fed PA_VIN,
+* +0.94 V in bench_pa_power.)
+* Not done (convergence): IADJ stays constant (50 uA from ground, no
+* effect on PA_VIN) and the output source still sinks without input, so
+* with a reversed input the rails rest at about -2.7 V (IN - 2 V) in the
+* model; a real LM317 has no such source. Tried: IADJ x int_p gave a
+* wrong operating point (rails near 0.5 V) in bench_pa_logic F (PA_3V3
+* short); an output target that follows V(OUT) without input, or is
+* clamped at 0 V, stopped the operating point of the same case.
 * Pins: IN ADJ OUT (KiCad LM317_TO-252: 3 VI, 1 ADJ, 2 VO)
 .subckt LM317 IN ADJ OUT
+Bp int_p 0 V = 0.5*(1 + tanh((V(IN) - V(OUT) - 0.8)/0.1))
 Iadj int_x ADJ 50u
 Vx int_x 0 0
 Bset int_v 0 V = (V(ADJ) + 1.25 + V(IN) - 2.0 - sqrt((V(ADJ) + 1.25 - V(IN) + 2.0)^2 + 0.01))/2
 + - 20*(i(Vsns) - 0.8 + sqrt((i(Vsns) - 0.8)^2 + 1e-4))/2
 Vsns int_v int_o 0
 Ro int_o OUT 0.02
-* the input supplies the output current (pass transistor)
-Fin IN 0 Vsns 1
-Iq IN OUT 5m
+* the input supplies the output current (pass transistor), sourcing only
+Bin IN 0 I = V(int_p)*(i(Vsns) + sqrt(i(Vsns)^2 + 1e-8))/2
+Bq IN OUT I = 5m*V(int_p)
 .ends LM317
 
 * ===========================================================================
@@ -400,3 +417,20 @@ Ls int_m 2 {L}
 Cs 1 int_m {C}
 Ls int_m 2 {LS}
 .ends CESL
+
+* ===========================================================================
+* REF33xx series voltage reference (TI REF33xx data sheet Rev. I, product
+* page 2026-12: initial +-0.15 %, 30 ppm/K, supply up to 5.5 V, output
+* +-5 mA, quiescent 3.9 uA). Model: OUT = VOUT x a smooth "input
+* present" step, 0.5 (1 + tanh((V(IN) - VOUT - 0.15 V) / 0.05 V)): VOUT
+* at 3.3 V input, 0 V without input (ESTIMATE of the dropout; a min()
+* form with square roots stopped the operating point of bench_pa_logic
+* G, PA_5V short); output resistance 0.1 ohm (ESTIMATE); the load
+* current comes from the internal source, not from IN (the load here is
+* the LM339 input, below 1 uA).
+* Pins: IN OUT GND (DBZ: 1 IN, 2 OUT, 3 GND)
+.subckt REF33 IN OUT GND PARAMS: VOUT=2.5
+Bv int_v GND V = {VOUT}*0.5*(1 + tanh((V(IN,GND) - {VOUT} - 0.15)/0.05))
+Ro int_v OUT 0.1
+Iq IN GND 3.9u
+.ends REF33

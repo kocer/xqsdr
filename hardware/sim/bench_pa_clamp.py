@@ -23,16 +23,19 @@ clamp node peak, mean TVS current and power.
 Result of the first run (SMBJ28A alone): at vbr_min the TVS conducts on
 every cycle (7 mA mean, 0.26 W at 0 deg); the drain peak without the
 clamp reaches 36.4 V (vbr_hot, 45 deg). Change (sheet 03/04): drain
-over-voltage trip on the clamp node, PA_CLAMP > 29.7 V (drain peak about
-30.1 V) sets the fault latch, so the clamp cannot conduct continuously.
+over-voltage trip on the clamp node, PA_CLAMP > 29.24 V nominal (28.89-29.54 V over the
+tolerance stack, sheet 03: 0.1 % divider 200 k / 18.7 k against a
+REF3325 2.5 V; the first divider against PA_OC_TH gave 28.0-31.4 V)
+sets the fault latch, so the clamp cannot conduct continuously.
 Limits per run: VDS peak <= 38 V; and either the clamp node stays below
 the trip level and the mean TVS current is <= 1 mA (the IBV point), or
 the clamp node is above the trip level (the PA trips: "TRIP", the
 firmware must fold back the drive, DECISIONS.md 6.2).
 "detect" run (no RF, seconds): the clamp node is driven through 10 ohm
-to the levels of the runs above (step at 2 us from the operating point
-to 31.5 V, the vbr_min clamp level at VSWR 2, 0 deg; and to 29.0 V,
-below the trip). Above the level: the comparator trips, the latch holds
+(step at 2 us from the operating point) to 29.8 V (upper end of the
+required window, above the 29.54 V worst-case trip), to 31.5 V (the
+vbr_min clamp level at VSWR 2, 0 deg) and to 28.3 V (lower end of the
+window, below the 28.89 V worst-case trip: no trip). Above the level: the comparator trips, the latch holds
 the fault and the bias kill acts (drain current below 0.1 A) within
 20 us; below the level: no trip. The kill stops the RF swing (as in
 bench_pa_foldback), so the TVS conduction ends with it.
@@ -59,7 +62,8 @@ import pa_bench as PB
 F = 52e6
 VIN = 15.0
 CORNERS = {"vbr_min": 31.1, "vbr_hot": round(34.4 * (1 + 0.001 * 45), 2)}
-OV_TRIP = 1.031 * (1000 + 36) / 36      # clamp node trip level, V (sheet 03/04)
+OV_REF = 2.5                             # PA_OVP_REF, REF3325 (sheet 04)
+OV_TRIP = OV_REF * (200 + 18.7) / 18.7   # clamp node trip level, V (sheet 03)
 PHASES = range(0, 360, 45)
 
 
@@ -151,7 +155,8 @@ def detect_run(vin=VIN):
     """No RF: clamp node forced through 10 ohm; trip above the level only."""
     text = PB.netlist()
     ok = True
-    for name, v, expect in (("above", 31.5, True), ("below", 29.0, False)):
+    for name, v, expect in (("above", 29.8, True), ("above_tvs", 31.5, True),
+                            ("below", 28.3, False)):
         T = 30e-6
         bench = "\n".join([PB.world("6m", vin=vin), "Rrf RF_HF_TX_OUT 0 50", PB.load_r(50),
                            f"Vcl int_cl 0 PWL(0 {vin - 0.45} 2u {vin - 0.45} 2.1u {v})",
@@ -177,8 +182,8 @@ def detect_run(vin=VIN):
             # no trip: the t_trip / t_kill measures find no crossing (expected)
             r["_errors"] = [e for e in r["_errors"] if "out of interval" not in e]
             ok &= sim.check(r, {"trip_min": (3.0, None), "fault_end": (3.0, None),
-                                "id_end": (1.55, 1.75)})
-        print(f"   info  PA_CLAMP_SNS at the end {r.get('sns_end')} V (trip at 1.031 V)")
+                                "id_end": (0.97 * PB.IDQ, 1.03 * PB.IDQ)})
+        print(f"   info  PA_CLAMP_SNS at the end {r.get('sns_end')} V (trip at {OV_REF} V)")
     return ok
 
 
@@ -213,7 +218,7 @@ def trip_run(vin=VIN, T=12e-6, ppc=60):
         print("   ngspice:", r["_errors"][:3])
     for k in range(1, 7):
         print(f"   info  t = {k * T / 6 * 1e6:5.1f} us: clamp node max {r.get(f'clamp_{k}')}  "
-              f"PA_CLAMP_SNS {r.get(f'sns_{k}')}  (trip at {1.031:.3f} V)")
+              f"PA_CLAMP_SNS {r.get(f'sns_{k}')}  (trip at {OV_REF:.3f} V)")
     return sim.check(r, {"t_trip": (0, 10e-6), "fault_end": (None, 0.4), "vds_pk": (None, 38.0),
                          "itvs_end": (None, 1e-3), "id_end": (None, 0.1)})
 

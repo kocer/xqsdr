@@ -63,7 +63,8 @@
    "clock": false,
    "group": "biastee",
    "pull": "up",
-   "note": "TPS2553 FAULT, open drain, 10 kohm pull-up to 3V3_D"
+   "ball": "M16",
+   "note": "TPS2553 FAULT, open drain, 10 kohm pull-up to 3V3_D. Ball M16: its pair ball M15 is free (pair rule, fpga_pinmap.py; it was on the pair of WBRX_BT_EN)"
   }
  ]
 }

@@ -10,7 +10,10 @@ cd "$(dirname "$0")"
 exec 9>.build.lock
 flock -w 300 9
 python3 -c "import sys; sys.path.insert(0,'../common'); import mkproject, board; mkproject.main('.', board.PROJECT, board.SHEETS)"
-gens=("$@"); [ ${#gens[@]} -eq 0 ] && gens=(gen_*.py)
+gens=("$@")
+# gen_09_fpga.py reads the nets files of all other sheets (ball map, .lpf):
+# it runs last, after every sheet has written its nets file.
+[ ${#gens[@]} -eq 0 ] && gens=($(ls gen_*.py | grep -v '^gen_09_fpga.py$') gen_09_fpga.py)
 for g in "${gens[@]}"; do [ -e "$g" ] || continue; echo "== $g"; python3 "$g"; done
 for g in "${gens[@]}"; do f="${g#gen_}"; f="${f%.py}.kicad_sch"; [ -e "$f" ] && kicad-cli sch upgrade --force "$f" >/dev/null 2>&1 || true; done
 kicad-cli sch upgrade --force xqsdr_main.kicad_sch >/dev/null 2>&1 || true

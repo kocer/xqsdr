@@ -8,7 +8,8 @@ PD55015 - DC block - LPF relays - LPF - T/R relay - antenna 50 ohm
 (PA_ANT to the shell island PA_ANT_SH, coupler shunt to GND).
 Supply 13.8 V on PA_VIN_RAW through the fuse, the reverse FET, the drain
 switch and the current shunts. PTT active, MCU enable, bias setpoint
-1.65 A per device (the servo finds VGS in the operating point).
+1.50 A per device (pa_bench.IDQ; the servo finds VGS in the operating
+point).
 
 For each band (centre frequency) the bench searches the drive level that
 gives 15 W at the antenna (or stops at +3.3 dBm, the main-board maximum

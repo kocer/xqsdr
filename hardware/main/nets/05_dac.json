@@ -6,7 +6,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB0 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB0 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D1",
@@ -14,7 +16,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB1 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB1 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D2",
@@ -22,7 +26,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB2 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB2 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D3",
@@ -30,7 +36,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB3 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB3 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D4",
@@ -38,7 +46,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB4 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB4 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D5",
@@ -46,7 +56,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB5 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB5 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D6",
@@ -54,7 +66,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB6 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB6 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D7",
@@ -62,7 +76,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB7 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB7 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D8",
@@ -70,7 +86,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB8 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB8 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D9",
@@ -78,7 +96,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB9 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB9 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D10",
@@ -86,7 +106,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB10 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB10 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D11",
@@ -94,7 +116,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB11 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB11 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D12",
@@ -102,7 +126,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB12 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB12 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_D13",
@@ -110,7 +136,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dac",
-   "note": "AD9744 DB13 (twos complement), 22 ohm at the FPGA, 160 MHz"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 DB13 (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"
   },
   {
    "net": "DAC_SLEEP",

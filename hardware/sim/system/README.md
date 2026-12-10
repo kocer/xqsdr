@@ -1,0 +1,349 @@
+# Complete-system simulation (PLAN.md S5)
+
+Both boards and the cables between them in one ngspice netlist. The
+circuit is the two KiCad schematics (kicad-cli export), not a copy.
+
+RESULTS: section 5. FOUND PROBLEMS AND FIX PROPOSALS: section 6.
+
+## 1. Files
+
+| File | Content |
+|---|---|
+| `system.py` | Netlist builder (export, rename of the PA nets, cables), outside world (FPGA pins, PA MCU pins, DAC drive), runner, waveform helpers, TX operating-point cache (`settle`) |
+| `scen_a_power.py` | a: power-up of both boards |
+| `scen_b_tx.py` | b: transmit on 20 m and 6 m (`tx`); d3: antenna open / short (`ant`) |
+| `scen_c_control.py` | c: T/R switching (`tr`); d1: cable unplugged (`unplug`); d2: PA supply loss (`vin_open`, `vin_short`); e: ground offset (`gnd`) |
+| `scen_e_ground.py` | e: ground network between the boards, then the `gnd` system run |
+| `out/` | decks, logs, waveform tables, JSON results (not in git) |
+
+Run (each script runs one ngspice process at a time; run at most two
+scripts in parallel; the long ones in the background):
+
+    cd hardware/sim/system
+    XQSDR_SYS_WORK=/tmp/s5 python3 scen_a_power.py          # 2 cases, about 4 min each
+    python3 scen_c_control.py tr unplug vin_open vin_short  # about 1.5 min each
+    python3 scen_e_ground.py                                # needs scen_c tr first
+    python3 scen_b_tx.py tx 30-20m 6m                       # settle + 6 RF runs per band
+    python3 scen_b_tx.py ant 30-20m 6m                      # needs scen_b tx first
+
+`XQSDR_SYS_WORK` is the directory for the kicad-cli netlist exports
+(default `out/`).
+
+## 2. Method
+
+1. `kicad-cli sch export netlist --format spice` for `main/xqsdr_main` and
+   `pa/xqsdr_pa`, then `sim.fix()` (0 ohm links, unmodelled parts). DNP
+   parts are removed if the export contains them.
+2. The PA netlist is renamed: every net gets the prefix `PB_`, every
+   element name gets `pb` after the type letter (`R2001` -> `Rpb2001`),
+   and the `.model` names that the PA netlist defines get `__pb`. `GND`
+   stays the global ground. Thus the nets with the same name on the two
+   boards (`RF_HF_TX_OUT`, `PA_PTT_A`, ...) connect only through the
+   cable models. Main-board nets keep their names.
+3. Cables (`system.cables`, CONNECTIONS.md 6):
+
+   | Link | Main board | PA board | Model |
+   |---|---|---|---|
+   | HF TX drive coax | J501 `RF_HF_TX_OUT` | J2001 `PB_RF_HF_TX_OUT` | 1.0 m, 50 ohm, 10 LC sections/m, series R for the loss |
+   | RX return coax | J301 `RF_HF_RX_IN` | J6001 `PB_RF_HF_RX_IN` | same |
+   | Coupler sample coax | J1102 `RF_PAIF_CPL_J` | J6003 `PB_RF_CPL_IN` | same |
+   | RJ45 pins 1, 2, 3, 6, 7, 8 | `PA_RS485_A/B`, `PA_PTT_A/B`, `PA_INTLK_SRC/RET` | `PB_` + same | 2.0 m, 50 ohm per conductor (100 ohm pair), 0.084 ohm/m, 4 sections |
+   | RJ45 pins 4, 5 (GND) and coax shields | GND | GND | common node; offset source `int_gpa` (below) |
+   | RJ45 shield | `PAIF_SHIELD` | `PB_PAIF_SHIELD` | 0.05 ohm + 1 uH |
+
+   The PA end of each conductor has a VCVS in series with the value
+   `V(int_gpa)`: the ground of the PA board relative to the main board
+   ground. Inside, both boards use ngspice node 0 (the models use node 0
+   internally, so a separate PA ground node is not possible). A ground
+   offset acts on the receivers only through the cable conductors, and
+   this is what the VCVS does. `int_gpa` = 0 V except in scenario e.
+   The unplug case opens each RJ45 conductor and the shield at the PA end
+   (conductance 1 kS -> 1 nS in 1 us).
+4. Outside world:
+   - FPGA (`system.fpga`): each output has the weak pull-down only (150 uA
+     max, FPGA-DS-02012 v3.4 Table 3.7) before configuration, then a
+     30 ohm driver to its level x VCCIO.
+   - PA MCU (`system.mcu`, STM32G031 not modelled): 50 ohm sources to
+     level x PA_3V3, high impedance before the MCU runs. Bias PWM as its
+     DC average (pa_bench.pwm_for, 1.50 A per device).
+   - DAC (`system.dac_drive`): mid code on D0-D12 and a sine on D13
+     (conv.lib AD9744: 3.3 V on D13 = full-scale sine). dBFS = digital
+     amplitude. The ZOH (sinc) loss at f is put on the amplitude.
+5. Operating points. Control scenarios (a, c, d1, d2, e) start from the
+   unpowered system (sources ramp from 0 V). The direct `.op` of the
+   complete system in the transmit state does not converge (gmin and
+   source stepping fail, the transient-op fallback did not finish in
+   10 min). Thus the RF scenarios (b, d3) use `system.settle()`: one run
+   from power-up through PTT to the settled bias servo (60 ms, no RF)
+   writes every node voltage; the RF run starts from it with `.nodeset`
+   and `.op` (converges at once), then the RF transient.
+
+## 3. Assumptions
+
+| Item | Value | Reason |
+|---|---|---|
+| Coax | RG316-class, 1.0 m, VF 0.695, loss 0.5 dB/m at 100 MHz x sqrt(f/100 MHz) | No cable in CONNECTIONS.md 6; about 2 x the usual RG316 data (conservative) |
+| RJ45 cable | CAT5e U/UTP, 2.0 m, 24 AWG | "CAT5e or better", upper end of 1-2 m |
+| Main board input (a) | DC 12 V, 2 ms ramp, no USB | bench_power seq |
+| PA input | 13.8 V, 1 ms ramp | pa_bench default |
+| FPGA configuration done | 60 ms after FX3 RESET# | FX3 boot + slave SPI bitstream; no measured value |
+| PA MCU running | 10 ms after PA_3V3 > 2.9 V | STM32G0 reset + firmware start |
+| Main board in c, d, e, b | rail stubs (sim.stub_rails, as conv_bench.RAILS + 1V1_CORE, 2V5_AUX) | The sequence is scenario a; stubs keep these runs short |
+| HF RX front end during TX | bypass (no BPF relay), preamp bypass, PE4312 at power-up 31.5 dB | power-up defaults |
+| Leakage limit at J301 | <= +15 dBm | 10 dB below the front-end survival level +25 dBm (gen_03_hf_rx) |
+| DPD headroom | 15 W at <= -1 dBFS | sheet 05 plans about 3 dB back-off |
+| ADC B headroom | <= -3 dBFS at 15 W | coupler sample for DPD must not clip |
+| Fault reaction limit (d1, d2) | bias off and drain current < 10 % within 1 ms | no number in DECISIONS |
+| RX recovery limit | T/R NC contact closed <= 10 ms after PTT off | no number in DECISIONS |
+| Ground network (e) | see `scen_e_ground.py` docstring | no wiring rule for the negative leads |
+
+## 4. Run times (asus, ngspice 44.2, one process each)
+
+| Run | Simulated time | Run time |
+|---|---|---|
+| a early_ptt / pa_first (full main power tree, 10 us max step) | 135 / 125 ms | 325 / 231 s |
+| c tr, d1 unplug (stub rails, 10 us max step) | 70 / 60 ms | 75 / 98 s |
+| d2 vin_open / vin_short | 70 ms | 285 / 363 s |
+| settle (TX operating point) 20 m / 6 m | 60 ms | 55 / 167 s |
+| b RF run, 25 periods, T/120 step: small signal / 15 W | 1.8 us (20 m), 0.5 us (6 m) | 20-30 s / 70-125 s |
+| b AC image run | - | < 30 s |
+| d3 RF run, 150 / 300 periods, T/100 step | 10.6 / 5.8 us | see section 5.4 |
+
+The netlist export of both boards takes about 6-9 s per script.
+
+## 5. Results
+
+Status: PASS / FAIL against the limit; "info" has no limit. The
+complete tables are printed by the scripts (`out/*.txt`, `out/*.json`).
+
+### 5.1 Scenario a: power-up of both boards
+
+| Item | early_ptt (main first, PTT asserted at configuration, PA at 95 ms) | pa_first (PA at 0.5 ms, main at 20 ms, no PTT) | Limit | Status |
+|---|---|---|---|---|
+| main 3V3_D in regulation | 14.9 ms | 34.4 ms | - | info |
+| FX3 RESET# / FPGA configured (assumed +60 ms) | 31.3 / 91.3 ms | 50.7 / 110.8 ms | - | info |
+| PA_3V3 > 3.0 V / MCU running (assumed +10 ms) | 95.9 / 105.8 ms | 1.4 / 11.3 ms | - | info |
+| PA interlock contact closed | 108.3 ms | 13.8 ms | - | info |
+| main PA_INTLK_IN high | 108.6 ms | 110.6 ms (at configuration) | - | info |
+| PTT active at the PA | 108.5 ms, 0.17 ms after the loop contact | never | after the contact | PASS |
+| bias enable after PTT at the PA | 9.99 ms | never | >= 5.8 ms | PASS |
+| gate > 2 V after PTT at the PA | 17.2 ms | never | >= 5.8 ms | PASS |
+| PA_TX_EN / PA_BIAS_EN max before PTT at the PA | 0.04 mV / 9.9 mV | 1.2 mV / 9.9 mV | < 0.8 V | PASS |
+| gate max / drain current max before PTT | 5.3 mV / 1.3 uA | 22 mV / 1.3 uA | < 1 V / < 20 mA | PASS |
+| gate peak, PTT to bias enable (driver switch step) | 1.06 V | - | < 2 V (VGS(th) min) | PASS |
+| PA_PTT_RX_N min while PA_3V3 > 3 V and no PTT | 2.65 V | 3.00 V | > 2.0 V | PASS |
+| main PA_INTLK_IN max, FPGA not configured | 0.01 mV | 37 mV | < 0.8 V | PASS |
+| PTT A-B at the PA, FPGA not configured | 0 V (driver disabled, idle bus, fail-safe high) | 0 V | - | info |
+| PA_PTT_ACT while PA_3V3 is 1.0-3.0 V | 2.55 V for 0.2 ms | 2.55 V | - | finding P2 |
+| PA_FAULT after power-up | 0 V (latch cleared by PA_MCU_EN low) | 0 V | < 0.8 V | PASS |
+
+### 5.2 Scenario b: transmit, DAC -> J501 -> coax -> PA -> LPF -> 50 ohm
+
+| Item | 20 m (14.2 MHz) | 6 m (52 MHz) | Limit | Status |
+|---|---|---|---|---|
+| J501 level at -20 dBFS (incl. sinc) | -16.8 dBm (+3.2 dBm FS) | -18.1 dBm (+1.9 dBm FS) | - | info |
+| gain PA input to antenna, small signal | 43.8 dB | 43.9 dB | - | info |
+| DAC level for 15 W | -3.83 dBFS | -2.08 dBFS | <= -1 dBFS | PASS |
+| J501 / PA input (after 1 m coax) at 15 W | -0.57 / -0.84 dBm | -0.24 / -0.78 dBm | - | info |
+| antenna power | 14.95 W | 14.89 W | >= 14.85 W | PASS |
+| H2 / H3 / H4 / H5 at the antenna | -61.5 / -68.8 / -68.4 / -72.1 dBc | -77.8 / -88.0 / -93.1 / -94.9 dBc | <= -43 / -60 dBc | PASS |
+| image 160 MHz - f at J501 (AC) | -74.4 dBc | -69.6 dBc | - | info |
+| image at the antenna (AC, ideal parts) | below -100 dBc (-159) | below -100 dBc (-146) | <= -43 / -60 dBc | PASS |
+| VDS max (last 10 periods) | 24.9 V | 26.5 V | < 36 V | PASS |
+| drain current at 15 W | 2.95 A (DC, scenario c) | 3.05 A | - | info |
+| fault latch | not set | not set | not set | PASS |
+| coupler sample at J1102 | -6.4 dBm | -7.4 dBm | -10..0 dBm | PASS |
+| ADC channel B | -16.4 dBFS | -17.4 dBFS | <= -3 dBFS | PASS |
+| leakage at J301 (main HF RX IN) during TX | -47.3 dBm | -24.9 dBm | <= +15 dBm | PASS |
+| 0 dBFS (no back-off): antenna power | 21.5 W | 19.6 W | - | info |
+| 0 dBFS: VDS max incl. RF start | 35.8 V | 31.8 V | < 40 V | PASS |
+| 0 dBFS: clamp node (last 10 periods) | 34.8 V (trip 29.24 V, TVS VBR min 31.1 V) | 26.8 V | - | finding P4 |
+| 0 dBFS: ADC channel B | -14.8 dBFS | -16.3 dBFS | <= 0 dBFS | PASS |
+
+Notes: the RF starts as a step at t = 0, so the first periods overshoot
+(VDS max 30.8 V at 15 W on 20 m in the first period, 24.9 V in steady
+state). The image numbers at the antenna come from the ideal LPF
+parts: the board coupling around the filter limits them in practice
+(DECISIONS 6.2: 42 dB at 320 MHz on 12-10 m); the J501 number is the
+input to that filter.
+
+### 5.3 Scenario c: T/R switching (PTT on 10 ms, off 55 ms, 20 m band, no RF)
+
+| Item | Value | Limit | Status |
+|---|---|---|---|
+| RS-485 frame (10 bits, 1 Mbit/s) at the PA receiver | 0 errors, low 10 mV, high 3.30 V | 0 errors | PASS |
+| PTT on -> PA receiver output low | 0.60 us | <= 10 us | PASS |
+| PTT on -> PA_TX_EN | 0.61 us | <= 20 us | PASS |
+| PTT on -> T/R contact closed | 4.00 ms (model = data sheet max 4 ms) | <= 4.05 ms | PASS |
+| PTT on -> bias enable | 9.97 ms | >= 5.8 ms | PASS |
+| T/R closed -> bias enable margin | 5.97 ms | >= 0 | PASS |
+| PTT on -> gate > 2 V / drain current 90 % | 16.0 / 26.5 ms | - / <= 50 ms | PASS |
+| gate peak / drain current, PTT to bias enable | 1.06 V / 78 uA | < 2 V / < 20 mA | PASS |
+| PA_V8 at PTT on (driver supply switch) | dips to 4.25 V from 8.2 V | - | finding P1 |
+| PA supply current peak at PTT on | 2.9 A | - | info |
+| drain current, steady | 2.95 A | 2.7-3.3 A | PASS |
+| main PA_INTLK_IN during TX | >= 3.00 V | >= 2.0 V | PASS |
+| PTT off -> bias enable low | 0.52 us | <= 100 us | PASS |
+| PTT off -> gate < 1 V / drain current < 10 % | 14.6 us / 4.4 us | <= 100 us | PASS |
+| PTT off -> T/R contact released | 3.77 ms | <= 10 ms | PASS |
+| drain current < 10 % before the T/R contact moves | 3.77 ms margin | >= 0 | PASS |
+| RX path recovery (T/R NC contact closed) | 3.77 ms after PTT off | <= 10 ms | PASS |
+| PA_VDRAIN after PTT off | stays at 13.4 V (switch open, no discharge path; DECISIONS 6.2 states 0.3-0.6 s) | - | info |
+| K401 (ADC B relay) | coil on with ADCB_SEL; G6K model has no operate time (data sheet 3 ms max < 5.8 ms bias delay) | - | proposal M2 |
+
+TX leakage into the main HF RX input: section 5.2 (-47 dBm on 20 m,
+-25 dBm on 6 m at 15 W; 40-72 dB below the +15 dBm limit). The main
+front end sees it at the BPF bank output without loss (bank in bypass).
+No limiter conducts, so the RX recovery is the T/R relay release time.
+
+### 5.4 Scenario d: faults
+
+d1, cable unplugged at the PA end during TX (all 8 conductors and the
+shield open at 50 ms; coax links stay):
+
+| Item | Value | Limit | Status |
+|---|---|---|---|
+| fault -> PA PTT receiver high (fail-safe, open bus) | 0.98 us | - | info |
+| fault -> PA_TX_EN low / bias enable low | 1.05 / 1.09 us | <= 1 ms | PASS |
+| fault -> gate < 1 V / drain current < 10 % | 15.2 / 4.9 us | <= 1 ms | PASS |
+| fault -> T/R contact released | 3.77 ms, 3.77 ms after the current is gone | margin >= 0 | PASS |
+| fault -> main PA_INTLK_IN low (main disables its PTT driver) | 17 us | <= 100 us | PASS |
+| gate max later than 2 ms after the fault | 22 mV | < 2 V | PASS |
+
+d2, PA supply loss during TX at 50 ms (no RF; PTT stays asserted):
+
+| Item | vin_open (lead off) | vin_short (0.1 ohm on the input) | Limit | Status |
+|---|---|---|---|---|
+| PA_VIN at 50 % | 0.66 ms | 0.03 ms | - | info |
+| fault -> drain current < 10 % | 1.00 ms (supply collapse) | 28 us | <= 1 ms | FAIL (marginal) / PASS |
+| fault -> bias enable low | 1.13 ms (fault latch at PA_3V3 droop) | 0.35 ms | <= 1 ms | FAIL / PASS |
+| fault -> T/R released, after current < 10 % | 4.75 ms, margin 3.75 ms | 3.81 ms, margin 3.78 ms | margin >= 0 | PASS |
+| gate max later than 2 ms after the fault | 1.31 V (kill FET loses its PA_V8 gate drive) | -0.63 V | < 2 V | PASS |
+| main PA_INTLK_IN low (PA MCU stops) | 6.6 ms | 5.6 ms | - | info |
+| PA_VIN min (reverse) | +1.9 V | -0.66 V | >= -0.5 V | FAIL: model artifact M1 |
+
+d3, antenna open / short and 0 dBFS overdrive: section 5.6.
+
+### 5.5 Scenario e: ground loop and common mode
+
+Ground network (assumptions in `scen_e_ground.py`; R_ic = 7.4 mohm,
+3 coax shields || RJ45 ground pair; PA supply current 3.35 A max):
+
+| Item | star (both leads to one supply terminal) | lead_open (PA negative lead off) | Limit | Status |
+|---|---|---|---|---|
+| share of the PA current in the cables (DC) | 22 % | 100 % | - | info |
+| current through the cables and the main board ground | 0.75 A | 3.35 A | - | finding P5 |
+| ground offset, DC | 5.6 mV | 24.9 mV | RS-485 CM -7..+12 V | PASS |
+| ground offset spike at PTT off (dI/dt 0.31 A/us, L_ic 0.5 uH) | 62 mV | 155 mV | same | PASS |
+| current per RJ45 GND conductor | 27 mA | 0.12 A | <= 0.5 A (assumed) | PASS |
+| current per coax shield | 0.23 A | 1.04 A | - | info |
+
+System run with the PA ground offset in series with every cable
+conductor (`scen_c_control.py gnd`): offset = the lead_open DC value
+(25 mV) plus a 1.0 V, 3 us pulse after each PTT edge (6 x the computed
+inductive spike). The offset source is independent: a source that
+follows the PA current with its derivative made a loop through the
+cable receivers and stopped the solver at the PTT edge. Result: all
+items of case tr PASS with the same values (RS-485 0 errors, PTT delay
+0.59 us, interlock 3.00 V, bias kill 0.53 us, T/R release 3.77 ms); the
+gate peak at the PTT edge is 1.21 V instead of 1.06 V, drain current
+0.3 mA. Run time 471 s.
+
+## 6. Found problems and fix proposals
+
+Design (owners: the generators named; this work does not change them):
+
+- P1 PA_V8 dip at each PTT (pa/gen_01_power.py). The driver supply
+  switch Q1004 (AO3401A, gate 10 k / 10 k) has no soft start. At PTT it
+  connects C2004 (10 uF, PA_V8_DRV) to C1013 (10 uF, PA_V8): charge
+  sharing pulls PA_V8 from 8.2 V to 4.25 V for about 0.1 ms; the PA
+  input current peaks at 2.9 A. PA_V8 supplies the OPA2171 servos and
+  the PA_KILL pull-up: the kill gates fall to 4.4 V (still on) and the
+  gates step to 1.06 V for about 5 us (below VGS(th) 2 V; drain supply
+  still off, drain current 78 uA). No damage now, but the margin is used
+  by a rail transient. Fix: soft start like the drain switch, for
+  example 100 nF from PA_V8SW_G to PA_V8 (gate-source): turn-on tau
+  5 kohm x 100 nF = 0.5 ms, inrush about 10 uF x 8 V / 0.5 ms = 0.16 A;
+  the driver supply is ready long before the 5.8 ms bias delay. Re-run
+  scen_c tr: PA_V8 min should stay above 7.5 V.
+- P2 PA_PTT_RX_N has no defined level during PA power-up
+  (pa/gen_07_mcu.py). Below about 2.8 V VCC the THVD1450 receiver output
+  is not driven (model), and the net has no pull-up: PA_PTT_ACT is high
+  (2.55 V) for about 0.2 ms while PA_3V3 rises through 1-3 V. The 74HC21
+  gate holds PA_TX_EN low (interlock and MCU enable are low), so there is
+  no bias; but the TCA9534 input (P3) may see a false PTT edge. Fix: 100 kohm
+  from PA_PTT_RX_N to PA_3V3 (the inactive level). Confirm the receiver
+  output state below UVLO in SLLSEY3E.
+- P3 No undervoltage lockout of the bias on PA_VIN (pa/gen_04_bias.py).
+  Drain power-good compares PA_VDRAIN with PA_VIN, so it cannot see a
+  falling supply. Supply lead off during TX (vin_open): the bias stays on
+  for 1.13 ms while PA_VIN falls from 13.6 V to 4.5 V and the PA keeps
+  transmitting from its bulk capacitors (drain current < 10 % only at
+  1.0 ms, by collapse); the bias goes off only when PA_3V3 droops and a
+  comparator trips with its reference. The main board sees the open
+  interlock only after 6.6 ms (PA MCU stops) and keeps PTT and the DAC
+  on. No overvoltage results (VDS falls), and the T/R relay moves 3.75 ms
+  after the current is gone. Risk: a bouncing XT60 contact re-applies
+  PA_VIN with the gates at Idq. Fix: one of the three unused LM339
+  comparators of U3: PA_VIN divider against PA_OVP_REF (REF3325), trip
+  below about 10.5 V (DC input minimum 11 V), output into the
+  PA_FAULT_TRIP_N wired-OR: latch, PA_TX_EN low, interlock open, main
+  board PTT driver off in 17 us (d1). Expected bias off about 0.25 ms
+  after a lead loss.
+- P4 DAC full scale overdrives the PA (firmware/gateware, DECISIONS 6.2
+  firmware limit). 15 W needs -3.83 dBFS on 20 m and -2.08 dBFS on 6 m
+  (13.8 V). At 0 dBFS: 21.5 W / 19.6 W, VDS 35.8 / 31.8 V, and on 20 m
+  the clamp node reaches 34.8 V: above the OVP trip (29.24 V) and above
+  the SMBJ28A minimum VBR (31.1 V). The OVP latch is the backstop
+  (section 5.6, fs50). Thus a DUC gain error or a full-scale test tone
+  trips the PA. The DPD headroom on 6 m is 2.1 dB, not the 3 dB of sheet
+  05. Fix: a hard amplitude clamp in the gateware DUC output per band
+  (register written by the host, clamped to a per-band maximum stored
+  with the calibration), and the firmware band table of DECISIONS 6.2
+  (drive vs PA_VIN and reflected power). No hardware change.
+- P5 Ground loop through the cables (CONNECTIONS.md 6 wiring rule). With
+  a common negative (one supply, or two supplies with joined negatives,
+  or a mains-earthed supply plus a USB host), 22 % of the PA current
+  (0.75 A) returns through the three coax shields, the RJ45 ground pair
+  and the main board ground to the main DC input. With the PA negative
+  lead open, all 3.35 A takes this path (1.0 A per coax shield, 0.12 A
+  per RJ45 ground conductor, 3.35 A through the main board ground and its
+  XT30 negative, or through the USB cable ground to the host if the main
+  board runs from USB). The offsets (6-25 mV DC, 62-155 mV spikes) are
+  harmless for the signals (gnd run PASS with 1 V pulses), but the PA
+  current in the main board ground plane is a noise path into the ADC
+  and clock area. Fix (wiring rule, no board change): both boards from
+  one supply, each with its own positive and negative lead to the supply
+  terminals (star at the supply), the PA negative lead at least
+  1.5 mm2 and with a locking connector; never power the PA from a
+  supply that shares the negative with the USB host unless the PA
+  negative lead is short and heavy. Add the rule to CONNECTIONS.md 6.
+
+Simulation models (proposals; this work does not change the models):
+
+- M1 LM317 (models/pa.lib): with no input the output source still sinks
+  and pulls the rails to IN - 2 V: before the PA is powered PA_V8 and
+  PA_5V sit at about -2.7 V and PA_3V3 at -8.9 V (scenario a), and after
+  a supply loss PA_3V3 goes to -3.4 V and PA_VIN to -0.66 V (d2,
+  vin_short: the only FAIL caused by the model). Proposal: make the
+  output one-quadrant: multiply the sink part of the output current by
+  int_p (as Bin already does for the input current), or add a smooth
+  max(target, 0) on Bset and a 10 kohm bleed from OUT to ground inside
+  the subcircuit. Then re-run bench_pa_power and bench_pa_logic F.
+- M2 G6K (models/conv.lib) has no operate / release time; the G6S model
+  has a 4 ms first-order delay. Proposal: the same delay network with
+  the G6K data sheet operate / release time (3 ms max), so that K401,
+  K501 and the HF BPF relays show their timing in the system runs.
+- M3 THVD1450 (models/digital.lib): check the receiver output state
+  below the supply UVLO against SLLSEY3E (P2 depends on it).
+- M4 PA LEDs D4003-D4005 (pa sheet 04, added 2026-12-10): the exported
+  SPICE lines have the cathode net first (`Dpb4005 PA_LED_FLT_K
+  PA_LED_FLT_A`), so the LEDs are reversed in the simulation. Set
+  Sim.Pins so that symbol pin 2 (A) is the model anode.
+- M5 sim.py: the direct `.op` of the complete system in the transmit
+  state does not converge. `system.settle()` (power-up transient, then
+  `.nodeset` of every node) solves it; a block bench with a hard
+  operating point can use the same method.
+- M6 RF benches start the carrier as a step: the first period
+  overshoots (VDS 30.8 V instead of 24.9 V at 15 W on 20 m). Use a
+  steady-state window for VDS limits, or ramp the drive over 3-5 periods.

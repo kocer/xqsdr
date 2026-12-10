@@ -52,7 +52,7 @@ P.r(b, "330", "PA_PAD_OUT", "GND")
 P.c(b, "1uF", "PA_PAD_OUT", "PA_DRV_IN")
 
 b.ic("xqsdr:PHA-13LN", "PHA-13HLN+", {"1": "PA_DRV_IN", "3": "PA_DRV_OUT", "2": "GND"},
-     fp="Package_TO_SOT_SMD:SOT-89-3",
+     fp="xqsdr:SOT-89-3_MiniCircuits_DF782_ThermalVias",   # FOOTPRINTS.md (DF782 land pattern)
      fields=P.fields("PHA-13HLN+", P.sim("PHA13HLN", "1=RFIN 3=RFOUT 2=GND")))
 P.r(b, "1.5k", "PA_DRV_OUT", "PA_DRV_FB")
 P.c(b, "100nF", "PA_DRV_FB", "PA_DRV_IN")

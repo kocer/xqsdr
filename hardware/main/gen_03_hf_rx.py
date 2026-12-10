@@ -200,7 +200,7 @@ V.r(b, "49.9", "HFRX_PRE_TO", "GND")
 V.limiter(b, "BAT54S", "HFRX_PRE_I")
 V.c(b, "100nF", "HFRX_PRE_I", "HFRX_PRE_G")                 # input DC block
 b.ic("xqsdr:PHA-13LN", "PHA-13LN+", {"1": "HFRX_PRE_G", "3": "HFRX_PRE_D", "2": "GND"},
-     fp="Package_TO_SOT_SMD:SOT-89-3",
+     fp="xqsdr:SOT-89-3_MiniCircuits_DF782_ThermalVias",
      fields={"LCSC": "C3008204", "MPN": "PHA-13LN+", "Sim.Device": "SUBCKT",
              "Sim.Library": V.LIB, "Sim.Name": "PHA13LN",
              "Sim.Pins": "1=RFIN 3=RFOUT 2=GND"})

@@ -108,18 +108,27 @@ Rin RF_IN GND 50
 *   turn-on time 80 us typ (150 us max): RC 0.1 ms.
 * Smooth thresholds (tanh) so that a slow input ramp does not make the
 * solver step on a discontinuity. Interface unchanged (IN GND EN OUT, VOUT).
-.subckt LP5907 IN GND EN OUT PARAMS: VOUT=1.8 RDO=1.0 ILIM=0.5 GM=20
+* BODY=1 (main board, Sim.Params): body diode on and the sink to GND;
+* BODY=0 (default): the model before 2026-12-10 (sink into IN, no diode).
+.subckt LP5907 IN GND EN OUT PARAMS: VOUT=1.8 RDO=1.0 ILIM=0.5 GM=20 BODY=0
 Ren EN GND 1meg
 Ben int_en GND V = 0.25*(1+tanh((V(EN,GND)-1.2)/0.02))*(1+tanh((V(IN,GND)-1.6)/0.02))
 Rs int_en int_ens 1k
 Cs int_ens GND 100n
 * The pass device sources up to ILIM. A small sink (10 mA) while the input
-* is present helps the DC operating point; no current flows back into an
-* unpowered input.
-Bo IN OUT I = 0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*max(-0.01, min(min(GM*(VOUT*V(int_ens)-V(OUT,GND)),
+* is present helps the DC operating point; it goes to GND (feedback divider,
+* loop), not back into IN. Reverse current: body diode below.
+Bo IN OUT I = 0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*max(-0.01*(1-BODY), min(min(GM*(VOUT*V(int_ens)-V(OUT,GND)),
 + max(0, V(IN,GND)-V(OUT,GND))/RDO), ILIM))
+Bsk OUT GND I = BODY*0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*min(0.01, max(0, -GM*(VOUT*V(int_ens)-V(OUT,GND))))
 Bdis OUT GND I = (1-V(int_en))*0.5*(1+tanh((V(IN,GND)-1.0)/0.05))*V(OUT,GND)/230
 * internal output divider / leakage: DC path of an unpowered output
 Rfbint OUT GND 1meg
 Bq IN GND I = 12u*0.5*(1+tanh((V(IN,GND)-0.5)/0.05))
+* PMOS pass device body diode (absolute maximum VOUT <= VIN + 0.3 V,
+* SNVS798Q 6.1): conducts when the input falls faster than the output
+* (estimate, same as the TPS7A20 model in power.lib).
+Dbody OUT IN DLDOBD5907 area={BODY+1e-12}
 .ends LP5907
+* body diode model (global: an instance area scales it, BODY parameter)
+.model DLDOBD5907 D(IS=1e-14 N=1 RS=0.5)

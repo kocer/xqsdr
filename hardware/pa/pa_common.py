@@ -23,7 +23,13 @@ CLOCK = "../sim/models/clock.lib"
 POWER = "../sim/models/power.lib"
 DIGITAL = "../sim/models/digital.lib"
 PROT = "../sim/models/pa_prot.lib"
-FP_SMA = "Connector_Coaxial:SMA_Amphenol_132289_EdgeMount"
+# Vertical through-hole SMA jack (BAT WIRELESS BWSMA-KE-Z001, LCSC C496549):
+# centre pin and four legs on a 5.08 mm square, the KiCad 132134 land
+# pattern with 1.5 mm leg holes (the BWSMA legs are 0.9 mm square; the
+# KiCad 1.7 mm holes are too loose; hardware/lib/FOOTPRINTS.md). The
+# edge-mount 132289 is for a 1.6 mm board; the PA board is 0.8 mm
+# (DECISIONS.md 6.1), so it does not fit.
+FP_SMA = "xqsdr:SMA_Amphenol_132134_Vertical_BWSMA-KE-Z001"
 FP_TP = "TestPoint:TestPoint_Pad_D1.0mm"
 
 FP = {"0402": "Resistor_SMD:R_0402_1005Metric", "0603": "Resistor_SMD:R_0603_1608Metric",
@@ -87,6 +93,17 @@ def fields(mpn, extra=None):
 def r(b, value, n1, n2, pkg="0402", dnp=False):
     mpn = r_mpn(value, pkg)
     return b.two("R", value, n1, n2, fp=FP[pkg], fields=fields(mpn), dnp=dnp)
+
+
+# 0.1 % thin-film resistors, 0603, +-25 ppm/K, 75 V (JLC catalogue text):
+# value -> MPN. Only where a 1 % part does not meet the tolerance stack
+# (drain over-voltage trip divider, sheet 03/04).
+RPREC = {"200k": "RT0603BRD07200KL",      # Yageo RT, C728585
+         "18.7k": "ARG03BTC1872"}         # Viking ARG, C2686443
+
+
+def r_prec(b, value, n1, n2):
+    return b.two("R", value, n1, n2, fp=FP["0603"], fields=fields(RPREC[value]))
 
 
 # Capacitors: name -> (value text, footprint, MPN). Rating >= 2 x working
@@ -166,10 +183,26 @@ def tp(b, net):
 
 
 def sma(b, net, value="SMA", shell="GND"):
-    """Edge-mount SMA (Amphenol 132289), fitted by hand (JLC stock is low
-    and the part is an edge clip, see DECISIONS.md 6.2)."""
+    """Vertical through-hole SMA jack, BAT WIRELESS BWSMA-KE-Z001 (LCSC
+    C496549, JLC THT assembly). Symbol pin 1 = centre (pad 1), pin 2 =
+    shell (the four leg pads 2 of the 132134 land pattern).
+    Panel access: a short pigtail to an isolated bulkhead jack
+    (DECISIONS.md 6.2)."""
     return b.ic("Connector:Conn_Coaxial", value, {"1": net, "2": shell},
-                prefix="J", fp=FP_SMA, sim=False, fields=hand("132289"))
+                prefix="J", fp=FP_SMA, sim=False, fields=fields("BWSMA-KE-Z001"))
+
+
+def bom_only(b, value, mpn, fp, prefix="XF", extra=None):
+    """A BOM line without board pads (on_board no), fitted by hand: for
+    example a fuse holder whose pads are on the fuse symbol. Without its
+    own line a hand-fit order list from the BOM misses the part."""
+    x, y = b._next(10.16, 10.16)
+    r = b.ref(prefix)
+    f = hand(mpn, extra)
+    b.s.sym("Mechanical:Housing", r, value, x, y, fp=fp, fields=f, sim=False,
+            on_board=False)
+    b.parts.append((r, "Mechanical:Housing", value, f))
+    return r
 
 
 def n7002(b, g, s, d):

@@ -25,68 +25,308 @@
    "note": "status LED, active high, 1 kohm series"
   },
   {
-   "net": "SPARE_IO0",
+   "net": "EXP_IO0",
    "dir": "inout",
    "bank_v": 3.3,
    "clock": false,
-   "group": "spare",
-   "note": "spare IO header J903"
+   "group": "exp_b0",
+   "ball": "A2",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 0, 33 ohm, ESD at the header (default SPI SCK)"
   },
   {
-   "net": "SPARE_IO1",
+   "net": "EXP_IO1",
    "dir": "inout",
    "bank_v": 3.3,
    "clock": false,
-   "group": "spare",
-   "note": "spare IO header J903"
+   "group": "exp_b0",
+   "ball": "B3",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 1, 33 ohm, ESD at the header (default SPI MOSI)"
   },
   {
-   "net": "SPARE_IO2",
+   "net": "EXP_IO2",
    "dir": "inout",
    "bank_v": 3.3,
    "clock": false,
-   "group": "spare",
-   "note": "spare IO header J903"
+   "group": "exp_b0",
+   "ball": "A3",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 2, 33 ohm, ESD at the header (default SPI MISO)"
   },
   {
-   "net": "SPARE_IO3",
+   "net": "EXP_IO3",
    "dir": "inout",
    "bank_v": 3.3,
    "clock": false,
-   "group": "spare",
-   "note": "spare IO header J903"
+   "group": "exp_b0",
+   "ball": "A4",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 3, 33 ohm, ESD at the header (default SPI CS)"
   },
   {
-   "net": "SPARE_IO4",
+   "net": "EXP_IO4",
    "dir": "inout",
    "bank_v": 3.3,
    "clock": false,
-   "group": "spare",
-   "note": "spare IO header J903"
+   "group": "exp_b0",
+   "ball": "E4",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 4, 33 ohm, ESD at the header"
   },
   {
-   "net": "SPARE_IO5",
+   "net": "EXP_IO5",
    "dir": "inout",
    "bank_v": 3.3,
    "clock": false,
-   "group": "spare",
-   "note": "spare IO header J903"
+   "group": "exp_b0",
+   "ball": "D4",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 5, 33 ohm, ESD at the header"
   },
   {
-   "net": "SPARE_IO6",
+   "net": "EXP_IO6",
    "dir": "inout",
    "bank_v": 3.3,
    "clock": false,
-   "group": "spare",
-   "note": "spare IO header J903"
+   "group": "exp_b0",
+   "ball": "C4",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 6, 33 ohm, ESD at the header"
   },
   {
-   "net": "SPARE_IO7",
+   "net": "EXP_IO7",
    "dir": "inout",
    "bank_v": 3.3,
    "clock": false,
-   "group": "spare",
-   "note": "spare IO header J903"
+   "group": "exp_b0",
+   "ball": "B4",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 7, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO8",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b0",
+   "ball": "A8",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 8, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO9",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b2",
+   "ball": "J15",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 9, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO10",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b2",
+   "ball": "J16",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 10, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO11",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b2",
+   "ball": "K15",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 11, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO12",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b2",
+   "ball": "K16",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 12, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO13",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b3",
+   "ball": "L15",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 13, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO14",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b3",
+   "ball": "M15",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 14, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO15",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b3",
+   "ball": "N11",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 15, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO16",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b3",
+   "ball": "P11",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 16, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO17",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b3",
+   "ball": "P12",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 17, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_IO18",
+   "dir": "inout",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b3",
+   "ball": "R16",
+   "slew": "SLOW",
+   "note": "expansion P1 GPIO 18, 33 ohm, ESD at the header"
+  },
+  {
+   "net": "EXP_SCL",
+   "dir": "od",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b0",
+   "ball": "B6",
+   "note": "expansion I2C clock, 4.7 kohm pull-up"
+  },
+  {
+   "net": "EXP_SDA",
+   "dir": "od",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b0",
+   "ball": "B7",
+   "note": "expansion I2C data, 4.7 kohm pull-up"
+  },
+  {
+   "net": "EXP_PTT_OUT",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b0",
+   "ball": "C7",
+   "note": "2N7002 gate (100 kohm pull-down): high = P2 PTT_OUT pulled low (PTT active)"
+  },
+  {
+   "net": "EXP_PWR_EN",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b0",
+   "ball": "D7",
+   "note": "TPS2553 (3V3_EXP) and TPS7A2050 (5V0_EXP) enable, 100 kohm pull-down"
+  },
+  {
+   "net": "EXP_PWR_FAULT_N",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b0",
+   "ball": "E7",
+   "note": "TPS2553 FAULT (3V3_EXP over-current), open drain, 10 kohm pull-up",
+   "pull": "up"
+  },
+  {
+   "net": "EXP_REF_IN",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": true,
+   "group": "exp_b1",
+   "ball": "C8",
+   "note": "external 10 MHz reference after the squarer (P2), 10 MHz",
+   "freq_mhz": 10.0
+  },
+  {
+   "net": "EXP_TRIG_IN",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b1",
+   "ball": "D8",
+   "note": "P2 trigger input, 1 kohm series, 100 kohm pull-down",
+   "pull": "down"
+  },
+  {
+   "net": "EXP_PTT_IN_N",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b1",
+   "ball": "E8",
+   "note": "P2 PTT input, active low, 1 kohm series, 10 kohm pull-up",
+   "pull": "up"
+  },
+  {
+   "net": "EXP_UART_RX",
+   "dir": "in",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b1",
+   "ball": "B8",
+   "note": "P2 UART receive, 1 kohm series, 100 kohm pull-up (idle high)",
+   "pull": "up"
+  },
+  {
+   "net": "EXP_UART_TX",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b1",
+   "ball": "A15",
+   "note": "P2 UART transmit, 33 ohm"
+  },
+  {
+   "net": "EXP_PPS_N",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_b1",
+   "ball": "B14",
+   "note": "P2 PPS out through a 74LVC1G04 (inverted), 4.7 kohm pull-up: output low before configuration",
+   "pwrup_high": false
+  },
+  {
+   "net": "EXP_VSYS_EN",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "exp_vsys",
+   "ball": "N12",
+   "note": "VSYS_EXP switch (2N7002 -> AO3407A), 100 kohm pull-down; pair ball of WBRX_BT_EN (both outputs with pull-downs)"
   },
   {
    "net": "DBG_UART_TX",

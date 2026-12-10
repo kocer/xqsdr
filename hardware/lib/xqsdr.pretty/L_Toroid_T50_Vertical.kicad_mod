@@ -1,6 +1,6 @@
 (footprint "L_Toroid_T50_Vertical" (version 20240108) (generator "gen_fp")
   (layer "F.Cu")
-  (descr "Elde sarilmis T50 toz demir toroid, dikey, 2 uc. Govde 12.70 mm dis cap, 7.70 mm ic cap. Ped araligi 10.16 mm.")
+  (descr "Hand-wound T50 iron-powder toroid, vertical, 2 leads. Body 12.70 mm outer diameter, 7.70 mm inner diameter. Pad spacing 10.16 mm.")
   (tags "inductor toroid hand-wound T50")
   (attr through_hole)
   (property "Reference" "L" (at 0 -8.55 0) (layer "F.SilkS")

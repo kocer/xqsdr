@@ -1,6 +1,6 @@
 (footprint "L_Toroid_T68_Vertical" (version 20240108) (generator "gen_fp")
   (layer "F.Cu")
-  (descr "Elde sarilmis T68 toz demir toroid, dikey, 2 uc. Govde 17.53 mm dis cap, 9.40 mm ic cap. Ped araligi 14.02 mm.")
+  (descr "Hand-wound T68 iron-powder toroid, vertical, 2 leads. Body 17.53 mm outer diameter, 9.40 mm inner diameter. Pad spacing 14.02 mm.")
   (tags "inductor toroid hand-wound T68")
   (attr through_hole)
   (property "Reference" "L" (at 0 -10.96 0) (layer "F.SilkS")

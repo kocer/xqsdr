@@ -134,8 +134,10 @@ b.ic("Analog_DAC:AD9744", "AD9744ARUZRL7", m, fp="Package_SO:TSSOP-28_4.4x9.7mm_
              "Sim.Pins": pins + " 15=SLEEP 16=REFLO 17=REFIO 18=FSADJ 20=ACOM 21=IOUTB "
                                 "22=IOUTA 24=AVDD 25=MODE 26=DCOM 27=DVDD 28=CLOCK"})
 for i in range(14):
-    V.r(b, "22", f"TXQ_D{i}", f"TXQ_D{i}_P")
-W.r(b, "33", "CLK_DAC", "TXQ_CLK")
+    V.r(b, "33", f"TXQ_D{i}", f"TXQ_D{i}_P")     # TIMING.md S1, at the FPGA end
+# CLK_DACQ: own 33 ohm branch at the LMK00105 (sheet 02, review B4: no T
+# at the load); 0 ohm link here for bring-up isolation.
+W.r(b, "0", "CLK_DACQ", "TXQ_CLK")
 V.c(b, "100nF", "TXQ_REFIO", "GND")
 V.r(b, "2k", "TXQ_FSADJ", "GND")
 V.fb(b, "3V3_A", "TXQ_AVDD")
@@ -220,13 +222,13 @@ b.ic("Regulator_Linear:TPS7A20xxxDQN", "TPS7A2050PDQNR",
      fp="Package_SON:Texas_X2SON-4_1x1mm_P0.65mm",
      fields={"LCSC": "C2866499", "MPN": "TPS7A2050PDQNR", "Sim.Device": "SUBCKT",
              "Sim.Library": "../sim/models/power.lib", "Sim.Name": "TPS7A20",
-             "Sim.Pins": "4=IN 3=EN 1=OUT 2=GND", "Sim.Params": "VOUT=5.0"})
+             "Sim.Pins": "4=IN 3=EN 1=OUT 2=GND", "Sim.Params": "VOUT=5.0 BODY=1"})
 b.ic("Regulator_Linear:TPS7A20xxxDQN", "TPS7A2050PDQNR",
      {"4": "V5P6_TX", "3": "EN_5V0_IQ", "1": "5V0_IQ2", "2": "GND", "5": "GND"},
      fp="Package_SON:Texas_X2SON-4_1x1mm_P0.65mm",
      fields={"LCSC": "C2866499", "MPN": "TPS7A2050PDQNR", "Sim.Device": "SUBCKT",
              "Sim.Library": "../sim/models/power.lib", "Sim.Name": "TPS7A20",
-             "Sim.Pins": "4=IN 3=EN 1=OUT 2=GND", "Sim.Params": "VOUT=5.0"})
+             "Sim.Pins": "4=IN 3=EN 1=OUT 2=GND", "Sim.Params": "VOUT=5.0 BODY=1"})
 W.r(b, "10k", "EN_5V0_IQ", "GND")
 W.dec(b, "V5P6_TX", ["1uF", "1uF"])
 W.dec(b, "5V0_IQ", ["10uF", "10uF"])
@@ -290,11 +292,27 @@ b.ic("Device:D_TVS", "PESD5V0C1BSF", {"1": "RF_WB_TX_OUT", "2": "GND"}, prefix="
 b.ic("Connector:Conn_Coaxial", "SMA", {"1": "RF_WB_TX_OUT", "2": "GND"},
      prefix="J", fp=W.FP_SMA, sim=False)
 
+# Review B5 (sheet 01 CHANGE 8): reverse-current bypass at the 5V0_IQ and
+# 5V0_IQ2 LDOs. When EN_5V0_TX stops V5P6_TX, the LDO output capacitors
+# (5V0_IQ 20 uF, 5V0_IQ2 10 uF + the pre-driver network) must not feed
+# V5P6_TX through the TPS7A20 body diode (SBVS338H 6.3.7: 15 mA max).
+# 1N5819WS (JLC basic C191023), cathode at IN. Placed last: the other
+# references keep their numbers.
+for rail in ("5V0_IQ", "5V0_IQ2"):
+    b.two("D", "1N5819WS", "V5P6_TX", rail, fp="Diode_SMD:D_SOD-323",
+          fields={"LCSC": "C191023", "MPN": "1N5819WS", "Sim.Device": "SUBCKT",
+                  "Sim.Library": "../sim/models/power.lib", "Sim.Name": "D1N5819WS",
+                  "Sim.Pins": "1=K 2=A"})
+# Bring-up test points (BRINGUP.md M3, M5)
+for n in ('5V0_IQ', '5V0_IQ2', 'GND'):
+    b.ic("Connector:TestPoint", "TP", {"1": n}, prefix="TP", fp="TestPoint:TestPoint_Pad_D1.0mm", sim=False)
+
 write(s)
 
 NETS = [
     {"net": f"TXQ_D{i}", "dir": "out", "bank_v": 3.3, "clock": False, "group": "dacq",
-     "note": f"AD9744 #2 (Q channel, sheet 07) DB{i}, 22 ohm at the DAC sheet"}
+     "drive": 8, "slew": "SLOW",
+     "note": f"AD9744 #2 (Q channel, sheet 07) DB{i}, 33 ohm at the FPGA end (TIMING.md S1)"}
     for i in range(14)] + [
     {"net": "WBTX_MOD_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
      "note": "PE42420 TX source select: high = ADL5375, low = LTC5510 (100 kohm pull-down)"},

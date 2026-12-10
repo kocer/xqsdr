@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "GDT (gaz desarj tupu) 2 kutuplu — pedler 1 ve 3. KiCad Varistor:RV_Disc kopyasi, tek farki ped 2 nin 3 olarak numaralanmasi. Sebep: Device:GDT_2Pin sembolunun pinleri 1 ve 3 (uc kutuplu GDT den turetilmis, ortadaki 2 yok); varistor ayak izinde ise pedler 1 ve 2. Numaralar tutmayinca GND var olmayan bir pine gidiyor ve ped 2 KARTTA AGSIZ kaliyor — dort kanalin dordunde de oyleydi. Bir ucu bagli olmayan desarj tupu hicbir sey korumaz. Varistor, diameter 12mm, width 3.9mm, pitch 7.5mm")
+	(descr "GDT (gas discharge tube), 2 terminals, pads 1 and 3. Copy of KiCad Varistor:RV_Disc; the only change is that pad 2 is numbered 3. Reason: the pins of the Device:GDT_2Pin symbol are 1 and 3 (derived from a 3-terminal GDT, no pin 2), but the varistor footprint has pads 1 and 2. With different numbers, GND goes to a pin that does not exist and pad 2 has no net. A discharge tube with one terminal open protects nothing. Varistor, diameter 12mm, width 3.9mm, pitch 7.5mm")
 	(tags "varistor SIOV")
 	(property "Reference" "REF**"
 		(at 3.75 3.65 0)

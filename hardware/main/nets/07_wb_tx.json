@@ -6,7 +6,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB0, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB0, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D1",
@@ -14,7 +16,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB1, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB1, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D2",
@@ -22,7 +26,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB2, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB2, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D3",
@@ -30,7 +36,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB3, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB3, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D4",
@@ -38,7 +46,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB4, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB4, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D5",
@@ -46,7 +56,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB5, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB5, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D6",
@@ -54,7 +66,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB6, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB6, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D7",
@@ -62,7 +76,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB7, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB7, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D8",
@@ -70,7 +86,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB8, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB8, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D9",
@@ -78,7 +96,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB9, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB9, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D10",
@@ -86,7 +106,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB10, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB10, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D11",
@@ -94,7 +116,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB11, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB11, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D12",
@@ -102,7 +126,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB12, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB12, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "TXQ_D13",
@@ -110,7 +136,9 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "dacq",
-   "note": "AD9744 #2 (Q channel, sheet 07) DB13, 22 ohm at the DAC sheet"
+   "drive": 8,
+   "slew": "SLOW",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB13, 33 ohm at the FPGA end (TIMING.md S1)"
   },
   {
    "net": "WBTX_MOD_SEL",

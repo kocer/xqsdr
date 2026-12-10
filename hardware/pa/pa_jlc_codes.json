@@ -365,6 +365,12 @@
   "stock": 67035,
   "type": "expand"
  },
+ "ARG03BTC1872": {
+  "lcsc": "C2686443",
+  "name": "薄膜电阻 18.7kΩ ±0.1% 100mW",
+  "stock": 1733,
+  "type": "expand"
+ },
  "B2B-XH-A(LF)(SN)": {
   "lcsc": "C158012",
   "name": "1x2P 间距:2.5mm 直插 系列:XH 【插件】",
@@ -375,6 +381,12 @@
   "lcsc": "C47546",
   "name": "BAT54S,215",
   "stock": 498326,
+  "type": "expand"
+ },
+ "BWSMA-KE-Z001": {
+  "lcsc": "C496549",
+  "name": "内孔 SMA 正脚 【RF】",
+  "stock": 151125,
   "type": "expand"
  },
  "BZT52C12": {
@@ -467,6 +479,12 @@
   "stock": 14314,
   "type": "expand"
  },
+ "KT-0603R": {
+  "lcsc": "C2286",
+  "name": "0603 红灯 高亮",
+  "stock": 9823684,
+  "type": "base"
+ },
  "LM317MDT-TR": {
   "lcsc": "C68136",
   "name": "1.2V~37V 500mA 40V",
@@ -539,10 +557,28 @@
   "stock": 154169,
   "type": "base"
  },
+ "PZ254V-11-05P": {
+  "lcsc": "C492404",
+  "name": "1x5P 间距:2.54mm 方针 直插【排针】",
+  "stock": 150302,
+  "type": "expand"
+ },
  "RC01937": {
   "lcsc": "C708652",
   "name": "直插 不带LED 【插件】",
   "stock": 659,
+  "type": "expand"
+ },
+ "REF3325AIDBZR": {
+  "lcsc": "C69039",
+  "name": "2.7V~5.5V 串联 8.5uA 30ppm/℃",
+  "stock": 11149,
+  "type": "expand"
+ },
+ "RT0603BRD07200KL": {
+  "lcsc": "C728585",
+  "name": "薄膜电阻 200kΩ ±0.1% 100mW",
+  "stock": 148387,
   "type": "expand"
  },
  "RVT220UF35V67RV0024": {

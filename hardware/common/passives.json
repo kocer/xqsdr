@@ -27,6 +27,13 @@
   "on_board": true,
   "desc": "10uF 25V X5R ±10% 0805 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
  },
+ "C|1e-06|0603|X7R/X5R/X7S/X6S/C0G|11.2": {
+  "LCSC": "C15849",
+  "MPN": "CL10A105KB8NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "1uF 50V X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
  "C|1e-06|0603|X7R/X5R/X7S/X6S/C0G|3.6": {
   "LCSC": "C15849",
   "MPN": "CL10A105KB8NNNC",
@@ -40,6 +47,13 @@
   "lib": "base",
   "on_board": true,
   "desc": "1uF 50V X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-07|0402|X7R/X5R/X7S/X6S/C0G|10": {
+  "LCSC": "C1525",
+  "MPN": "CL05B104KO5NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "100nF 16V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
  },
  "C|1e-07|0402|X7R/X5R/X7S/X6S/C0G|11.2": {
   "LCSC": "C1525",
@@ -61,6 +75,13 @@
   "lib": "base",
   "on_board": true,
   "desc": "100nF 16V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|1e-07|0402|X7R/X5R/X7S/X6S/C0G|32": {
+  "LCSC": "C307331",
+  "MPN": "CL05B104KB54PNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "100nF 50V X7R ±10% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
  },
  "C|1e-07|0402|X7R/X5R/X7S/X6S/C0G|6.6": {
   "LCSC": "C1525",
@@ -125,6 +146,27 @@
   "on_board": true,
   "desc": "22pF 50V C0G ±5% 0402 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
  },
+ "C|4.7e-06|0603|X7R/X5R/X7S/X6S/C0G|10": {
+  "LCSC": "C19666",
+  "MPN": "CL10A475KO8NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "16V 4.7uF X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|4.7e-06|0603|X7R/X5R/X7S/X6S/C0G|3.6": {
+  "LCSC": "C19666",
+  "MPN": "CL10A475KO8NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "16V 4.7uF X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
+ "C|4.7e-06|0603|X7R/X5R/X7S/X6S/C0G|6.6": {
+  "LCSC": "C19666",
+  "MPN": "CL10A475KO8NNNC",
+  "lib": "base",
+  "on_board": true,
+  "desc": "16V 4.7uF X5R ±10% 0603 Multilayer Ceramic Capacitors MLCC - SMD/SMT ROHS"
+ },
  "C|4.7e-11|0402|C0G|11.2": {
   "LCSC": "C1567",
   "MPN": "0402CG470J500NT",
@@ -152,6 +194,20 @@
   "lib": "base",
   "on_board": true,
   "desc": "-55℃~+155℃ 0Ω 50V 62.5mW Thick Film Resistor ±1% ±800ppm/℃ 0402 Chip Resistor - Surface Mo"
+ },
+ "R|0|0805|1": {
+  "LCSC": "C17477",
+  "MPN": "0805W8F0000T5E",
+  "lib": "base",
+  "on_board": false,
+  "desc": "-55℃~+155℃ 0Ω 125mW 150V Thick Film Resistor ±1% ±800ppm/℃ 0805 Chip Resistor - Surface Mo"
+ },
+ "R|100000|0402|1": {
+  "LCSC": "C25741",
+  "MPN": "0402WGF1003TCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 100kΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface"
  },
  "R|10000|0402|1": {
   "LCSC": "C25744",
@@ -202,6 +258,20 @@
   "on_board": false,
   "desc": "-55℃~+155℃ 2.2kΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface"
  },
+ "R|22|0402|1": {
+  "LCSC": "C25092",
+  "MPN": "0402WGF220JTCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 22Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface M"
+ },
+ "R|22|2512|1": {
+  "LCSC": "C118189",
+  "MPN": "25121WF220JT4E",
+  "lib": "expand",
+  "on_board": false,
+  "desc": "-55℃~+155℃ 1W 200V 22Ω Thick Film Resistor ±1% ±100ppm/℃ 2512 Chip Resistor - Surface Moun"
+ },
  "R|33|0402|1": {
   "LCSC": "C25105",
   "MPN": "0402WGF330JTCE",
@@ -222,6 +292,20 @@
   "lib": "base",
   "on_board": true,
   "desc": "-55℃~+155℃ 470Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface "
+ },
+ "R|49.9|0402|1": {
+  "LCSC": "C25120",
+  "MPN": "0402WGF499JTCE",
+  "lib": "base",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 49.9Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface"
+ },
+ "R|49900|0402|1": {
+  "LCSC": "C25897",
+  "MPN": "0402WGF4992TCE",
+  "lib": "expand",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 49.9kΩ 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surfac"
  },
  "R|51|0402|1": {
   "LCSC": "C25125",

@@ -125,6 +125,70 @@ def stub_rails(text, rails, powered=True):
     return "\n".join(lines)
 
 
+BODY_MODELS = ("TPS7A20", "TLV757P", "LP5907")
+BUCK_MODELS = ("TPS62A02", "TPS62933")
+BYPASS_DIODES = ("D1N5819WS",)
+
+
+def body_off(text, stubbed):
+    """BODY=0 on each LDO instance (BODY_MODELS) whose OUT net is replaced by
+    an ideal stub source: the body diode of the model would otherwise feed
+    the unpowered input from the stub (models/power.lib, TPS7A20 header).
+    The OUT-to-IN bypass Schottky of such an LDO (BYPASS_DIODES) is opened
+    for the same reason. A bench with a powered board input has no stubs on
+    regulator outputs, so nothing changes there."""
+    if not stubbed:
+        return text
+    pins = {}
+    import glob
+    for lib in glob.glob(os.path.join(HERE, "models", "*.lib")):
+        for m in re.finditer(r"^\.subckt\s+(\S+)\s+([^\n]*)", open(lib).read(), re.M | re.I):
+            names = [t for t in m.group(2).split() if "=" not in t and t.upper() != "PARAMS:"]
+            pins[m.group(1).upper()] = [n.upper() for n in names]
+    # buck rails: the nets behind the inductor at a SW pin, also through
+    # 0 ohm links (1 mohm after fix(); BRINGUP.md M8 links at the bucks)
+    adj = {}
+    for line in text.splitlines():
+        t = line.split()
+        if len(t) < 4:
+            continue
+        k = t[0][:1].upper()
+        link = k == "R" and re.match(r"^(0|1m|0\.001)$", t[3], re.I)
+        if k == "L" or link:
+            adj.setdefault(t[1].upper(), set()).add(t[2].upper())
+            adj.setdefault(t[2].upper(), set()).add(t[1].upper())
+
+    lpair = {}
+    for sw in adj:
+        seen, todo = set(), [sw]
+        while todo:
+            n = todo.pop()
+            for m in adj.get(n, ()):
+                if m not in seen and m != sw:
+                    seen.add(m)
+                    todo.append(m)
+        lpair[sw] = seen
+    out = []
+    for line in text.splitlines():
+        if line.startswith("X"):
+            toks = line.split()
+            plain = [t for t in toks if "=" not in t]
+            model = plain[-1].upper()
+            nodes = [n.upper() for n in plain[1:-1]]
+            port = dict(zip(pins.get(model, []), nodes))
+            if model in BUCK_MODELS and lpair.get(port.get("SW"), set()) & stubbed:
+                line = " ".join(t for t in toks if not t.upper().startswith("BODY=")) + " BODY=0"
+            elif model in BODY_MODELS and port.get("OUT") in stubbed:
+                line = " ".join(t for t in toks if not t.upper().startswith("BODY=")) + " BODY=0"
+            # the reverse-current bypass Schottky of such an LDO (anode at
+            # the stubbed output, cathode at the unpowered input): open
+            elif model in BYPASS_DIODES and port.get("A") in stubbed \
+                    and port.get("K") not in stubbed:
+                line = "* stubbed output, bypass diode open: " + line
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def run(cir, bench, name, timeout=600, rails=None, clocks=True):
     """Run ngspice on the netlist plus bench lines. Return {meas: value}.
 
@@ -133,7 +197,10 @@ def run(cir, bench, name, timeout=600, rails=None, clocks=True):
     text, _ = cir if isinstance(cir, tuple) else (cir, [])
     if rails:
         powered = bool(re.search(r"^\s*V\S*\s+(PWR_DCIN_RAW|VBUS)\s", bench, re.I | re.M))
-        bench = stub_rails(text, rails, powered) + "\n" + bench
+        stubs = stub_rails(text, rails, powered)
+        bench = stubs + "\n" + bench
+        text = body_off(text, {m.group(1).upper() for m in
+                               re.finditer(r"^Vstub_\S+\s+(\S+)\s", stubs, re.M)})
     os.makedirs(OUT, exist_ok=True)
     deck = os.path.join(OUT, f"{name}.cir")
     with open(deck, "w") as f:

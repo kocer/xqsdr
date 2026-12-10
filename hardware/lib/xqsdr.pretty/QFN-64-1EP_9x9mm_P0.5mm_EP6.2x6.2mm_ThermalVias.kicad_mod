@@ -2,7 +2,7 @@
 	(version 20260206)
 	(generator "kicad-footprint-generator")
 	(layer "F.Cu")
-	(descr "QFN-64, 9x9 mm body, 0.5 mm pitch, exposed pad 6.2x6.2 mm with 25 thermal vias 0.2 mm (via in pad, plated over). Analog Devices CP-64-4 (AD9251 data sheet Rev. B, Figure 59: exposed pad 6.05/6.20/6.35 mm). Copy of KiCad QFN-64-1EP_9x9mm_P0.5mm_EP6x6mm_ThermalVias with the exposed pad land 6.2 mm.")
+	(descr "QFN-64, 9x9 mm body, 0.5 mm pitch, exposed pad 6.2x6.2 mm with 25 thermal vias 0.2 mm (via in pad, plated over), placed in the gaps of the 4 x 4 paste grid and on the 0.245 mm strip outside it, so no drill is under paste (Rev 2026-12-10; the KiCad 5 x 5 via grid at 1.375 mm put 16 drills under or at the edge of the paste squares). Analog Devices CP-64-4 (AD9251 data sheet Rev. B, Figure 59: exposed pad 6.05/6.20/6.35 mm). Copy of KiCad QFN-64-1EP_9x9mm_P0.5mm_EP6x6mm_ThermalVias with the exposed pad land 6.2 mm.")
 	(tags "QFN NoLead")
 	(property "Reference" "REF**"
 		(at 0 -5.83 0)
@@ -808,7 +808,7 @@
 		(roundrect_rratio 0.25)
 	)
 	(pad "65" thru_hole circle
-		(at -2.75 -2.75)
+		(at -1.5 -1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -816,7 +816,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -2.75 -1.375)
+		(at -1.5 0)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -824,7 +824,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -2.75 0)
+		(at -1.5 1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -832,7 +832,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -2.75 1.375)
+		(at 0 -1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -840,7 +840,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -2.75 2.75)
+		(at 1.5 -2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -848,7 +848,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -1.375 -2.75)
+		(at 0 1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -856,7 +856,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -1.375 -1.375)
+		(at 1.5 -1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -864,7 +864,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -1.375 0)
+		(at 1.5 0)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -872,7 +872,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -1.375 1.375)
+		(at 1.5 1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -880,7 +880,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at -1.375 2.75)
+		(at -2.98 -2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -888,7 +888,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 0 -2.75)
+		(at -1.5 -2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -896,7 +896,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 0 -1.375)
+		(at 0 -2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -926,7 +926,7 @@
 		(zone_connect 2)
 	)
 	(pad "65" thru_hole circle
-		(at 0 1.375)
+		(at 2.98 -2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -934,7 +934,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 0 2.75)
+		(at -2.98 2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -942,7 +942,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 1.375 -2.75)
+		(at -1.5 2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -950,7 +950,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 1.375 -1.375)
+		(at 0 2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -958,7 +958,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 1.375 0)
+		(at 1.5 2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -966,7 +966,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 1.375 1.375)
+		(at 2.98 2.98)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -974,7 +974,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 1.375 2.75)
+		(at -2.98 -1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -982,7 +982,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 2.75 -2.75)
+		(at -2.98 0)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -990,7 +990,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 2.75 -1.375)
+		(at -2.98 1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -998,7 +998,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 2.75 0)
+		(at 2.98 -1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -1006,7 +1006,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 2.75 1.375)
+		(at 2.98 0)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)
@@ -1014,7 +1014,7 @@
 		(remove_unused_layers no)
 	)
 	(pad "65" thru_hole circle
-		(at 2.75 2.75)
+		(at 2.98 1.5)
 		(size 0.5 0.5)
 		(drill 0.2)
 		(property pad_prop_heatsink)

@@ -277,9 +277,12 @@ class Sheet:
         return str(uuid.uuid4())
 
     def sym(self, lib_id, ref, val, x, y, rot=0, fp="", unit=1, mirror=None,
-            dnp=False, fields=None, sim=True, in_bom=True):
+            dnp=False, fields=None, sim=True, in_bom=True, on_board=True):
         """dnp=True: the board gets the pads, but the part is not
         assembled.
+
+        on_board=False: a BOM-only item (no footprint on the board), for
+        example a fuse holder whose pads belong to the fuse symbol.
 
         Use it as insurance against a risk that is not measured yet.
         Pads cost nothing before fabrication. You cannot add them
@@ -326,7 +329,7 @@ class Sheet:
             f'      (effects (font (size 1.27 1.27)) (hide yes)))'
             for k, v in (fields or {}).items())
         self.items.append(f'''  (symbol (lib_id "{lib_id}") (at {x} {y} {rot}){m} (unit {unit})
-    (exclude_from_sim {"no" if (sim and not dnp) else "yes"}) (in_bom {"yes" if in_bom else "no"}) (on_board yes) (dnp {"yes" if dnp else "no"})
+    (exclude_from_sim {"no" if (sim and not dnp) else "yes"}) (in_bom {"yes" if in_bom else "no"}) (on_board {"yes" if on_board else "no"}) (dnp {"yes" if dnp else "no"})
     (uuid "{self._u()}")
     (property "Reference" "{ref}" (at {x} {y-5.08} 0)
       (effects (font (size 1.27 1.27))))

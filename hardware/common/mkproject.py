@@ -144,8 +144,12 @@ def main(out_dir, project, sheets, title=None, lib_name=LIB_NAME):
         "schematic": {"legacy_lib_dir": "", "legacy_lib_list": []},
         "sheets": [], "text_variables": {},
     }
-    open(os.path.join(out_dir, f"{project}.kicad_pro"), "w").write(
-        json.dumps(pro, indent=2))
+    # Write the project file only when it is missing. It holds the board
+    # design rules, net classes and stackup settings after the PCB work
+    # starts; a rewrite on each build deletes them.
+    pro_fn = os.path.join(out_dir, f"{project}.kicad_pro")
+    if not os.path.exists(pro_fn):
+        open(pro_fn, "w").write(json.dumps(pro, indent=2))
 
     open(os.path.join(out_dir, "sym-lib-table"), "w").write(
         '(sym_lib_table\n  (version 7)\n'

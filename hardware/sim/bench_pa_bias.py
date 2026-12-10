@@ -7,18 +7,20 @@
    pin, PTT on, no RF): crossover frequency and phase margin.
    Limits: phase margin >= 45 deg, gain margin >= 10 dB.
 2. Transmit sequence (transient, 13.8 V; MCU enable high, then PTT on at
-   2 ms, setpoint step 1.65 -> 1.50 A at 70 ms, PTT off at 90 ms; the
-   hardware limit is 1.694 A, so the step goes down):
-   - drain-switch inrush peak (PA_VIN_RAW current) <= 6 A (fuse 7 A fast),
+   2 ms, setpoint step 1.50 -> 1.35 A at 70 ms, PTT off at 90 ms; the
+   design Idq 1.50 A is 91 % PWM, below the hardware limit 1.647 A
+   nominal / 1.57 A low corner, so the step goes down):
+   - drain-switch inrush peak (PA_VIN_RAW current) <= 6 A (mini blade fuse 7.5 A, 029707.5WXNV),
    - T/R relay closed (coil current, operate time 4 ms max) before the
      bias starts: drain current < 50 mA until PG + relay time,
-   - Id settles to 1.65 A +-3 % within 40 ms of PTT, overshoot <= 10 %,
+   - Id settles to 1.50 A +-3 % within 40 ms of PTT, overshoot <= 10 %,
    - setpoint step: undershoot <= 10 %, within 0.05 A after 18 ms,
    - PTT off: Id < 0.1 A within 50 us (bias kill), drain peak < 36 V.
 3. Spread of the device threshold (VGS(Q) 2-5 V, Table 4: DVT -1.2 V and
-   +1.75 V on one device each) and 100 % PWM: the servo reaches 1.65 A on
+   +1.75 V on one device each) and 100 % PWM: the servo reaches 1.50 A on
    both devices; at 100 % PWM Id <= 1.75 A per device (setpoint limit
-   1.694 A, sheet 04; thermal limit in bench_pa_thermal).
+   1.647 A nominal, 1.723 A worst case, sheet 04; thermal limit in
+   bench_pa_thermal).
 4. Quick re-PTT ("reptt", finding of 2026-12-10): PTT on at 2 ms, off at
    22 ms, on again after a gap of 1, 10, 100 and 300 ms. For each PTT
    edge: the bias enable comes at least 5 ms (relay operate time 4 ms
@@ -75,11 +77,11 @@ def loop_gain(text):
     return r, fc, pm, gm
 
 
-def sequence(text, name, idq=1.65, idq2=1.50, dvt=(0.0, 0.0)):
+def sequence(text, name, idq=PB.IDQ, idq2=0.9 * PB.IDQ, dvt=(0.0, 0.0)):
     t = PB.set_dvt(text, *dvt)
     pwm1, pwm2 = PB.pwm_for(idq), PB.pwm_for(idq2)
     w = PB.world("60-40m", ptt_pwl="0 0 2m 0 2.01m 1 90m 1 90.01m 0", mcu_pwl="0 0 0.5m 0 0.51m 3.3")
-    w = w.replace(f"Vpwm int_pwm 0 dc {PB.pwm_for(1.65):.4f}",
+    w = w.replace(f"Vpwm int_pwm 0 dc {PB.pwm_for(PB.IDQ):.4f}",
                   f"Vpwm int_pwm 0 PWL(0 {pwm1:.4f} 70m {pwm1:.4f} 70.01m {pwm2:.4f})")
     bench = "\n".join([w, PB.load_r(50), "Rrf RF_HF_TX_OUT 0 50", PB.opts(), PB.nodeset(tx=False),
                        ".tran 2u 95m 0 20u",
@@ -94,7 +96,7 @@ def sequence(text, name, idq=1.65, idq2=1.50, dvt=(0.0, 0.0)):
                        "meas tran id2_peak max i(vmd2) from=2m to=69m",
                        "meas tran id1_62 find i(vmd1) at=62m",
                        "meas tran id2_62 find i(vmd2) at=62m",
-                       "meas tran t_settle when i(vmd1)=1.6005 rise=1",
+                       f"meas tran t_settle when i(vmd1)={0.97 * idq:.4f} rise=1",
                        "meas tran id1_step_peak max i(vmd1) from=70m to=89m",
                        "meas tran id1_step_min min i(vmd1) from=70m to=89m",
                        "meas tran id1_88 find i(vmd1) at=88m",
@@ -172,11 +174,11 @@ def main(parts):
         if r["_errors"]:
             print("   ngspice:", r["_errors"][:3]); ok = False
         ok = chk(r, {"inrush_a": (None, 6.0), "relay_before_bias": (4.0e-3, None),
-                     "id_at_pg": (None, 0.05), "id1_peak": (None, 1.82), "id2_peak": (None, 1.82),
-                     "id1_62": (1.60, 1.70), "id2_62": (1.60, 1.70),
-                     "t_settle_after_ptt": (None, 40e-3), "id1_step_peak": (None, 1.70),
-                     "id1_step_min": (1.35, None),
-                     "id1_88": (1.45, 1.55), "t_kill_after": (None, 50e-6), "vd_peak": (None, 36.0)}, ok)
+                     "id_at_pg": (None, 0.05), "id1_peak": (None, 1.65), "id2_peak": (None, 1.65),
+                     "id1_62": (1.455, 1.545), "id2_62": (1.455, 1.545),
+                     "t_settle_after_ptt": (None, 40e-3), "id1_step_peak": (None, 1.545),
+                     "id1_step_min": (1.215, None),
+                     "id1_88": (1.30, 1.40), "t_kill_after": (None, 50e-6), "vd_peak": (None, 36.0)}, ok)
         for k in ("t_bias_after_ptt", "t_relay_after_ptt", "vg1_62", "vg2_62"):
             print(f"   info  {k:16s} = {r.get(k)}")
     if "spread" in parts:
@@ -184,8 +186,8 @@ def main(parts):
         print("== VGS(Q) spread: device 1 DVT -1.2 V, device 2 DVT +1.75 V")
         if r["_errors"]:
             print("   ngspice:", r["_errors"][:3]); ok = False
-        ok = chk(r, {"id1_62": (1.60, 1.70), "id2_62": (1.60, 1.70), "id1_peak": (None, 1.82),
-                     "id2_peak": (None, 1.82), "vg2_62": (None, 6.5)}, ok)
+        ok = chk(r, {"id1_62": (1.455, 1.545), "id2_62": (1.455, 1.545), "id1_peak": (None, 1.65),
+                     "id2_peak": (None, 1.65), "vg2_62": (None, 6.5)}, ok)
         print(f"   info  vg1_62 = {r.get('vg1_62')}  vg2_62 = {r.get('vg2_62')}")
     if "pwm100" in parts:
         r = sequence(text, "pwm100", idq=3.3 * PB.PWM_DIV / PB.SET_PER_A,

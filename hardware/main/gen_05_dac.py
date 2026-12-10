@@ -64,9 +64,13 @@ Split: G6K-2F-Y (DECISIONS.md: HF TX and WB TX do not run at the same
 Filters: calc/filters_final.json "dac_lpf_54m" (HF path) and
   "if_tx_bpf" (50-70 MHz, IF path). Images: 160-54 = 106 MHz (HF path)
   and 160-70 = 90 MHz (IF path), bench_dac.py.
-Data: 14 bits from FPGA bank 2 (3.3 V), 22 ohm in series at the FPGA
-  side (edge rate control, less digital feed-through into the DAC; the
-  ECP5 output also uses the SLOWSLEW attribute, gateware). Data latched
+Data: 14 bits from FPGA bank 2 (3.3 V), 33 ohm in series at the FPGA
+  side (TIMING.md S1: with 22 ohm the overshoot at the DAC pins was 0.67 V
+  above DVDD, above the AD9744 DVDD + 0.3 V absolute maximum; 33 ohm
+  source-matches the 71.8 ohm L3 trace with the ECP5 driver). LAYOUT:
+  the resistor within 5 mm of the FPGA ball (driver end); DAC_D0-13
+  matched +-2.5 mm (TIMING.md section 6). The ECP5 outputs use
+  SLEWRATE=SLOW DRIVE=8 (.lpf). Data latched
   on the rising CLOCK edge; setup 2.0 ns, hold 1.5 ns (Rev. C digital
   specifications): the FPGA changes the data near the falling edge
   (page 16). MODE = DVDD: twos complement.
@@ -89,7 +93,8 @@ import conv_common as V
 
 NETS = (
     [{"net": f"DAC_D{i}", "dir": "out", "bank_v": 3.3, "clock": False, "group": "dac",
-      "note": f"AD9744 DB{i} (twos complement), 22 ohm at the FPGA, 160 MHz"}
+      "drive": 8, "slew": "SLOW",
+      "note": f"AD9744 DB{i} (twos complement), 33 ohm at the FPGA (TIMING.md S1), 160 MHz"}
      for i in range(14)]
     + [{"net": "DAC_SLEEP", "dir": "out", "bank_v": 3.3, "clock": False, "group": "dac",
         "note": "AD9744 SLEEP, active high (internal pull-down)"},
@@ -115,7 +120,7 @@ b.ic("Analog_DAC:AD9744", "AD9744ARUZRL7", m, fp="Package_SO:TSSOP-28_4.4x9.7mm_
              "Sim.Pins": pins + " 15=SLEEP 16=REFLO 17=REFIO 18=FSADJ 20=ACOM 21=IOUTB "
                                 "22=IOUTA 24=AVDD 25=MODE 26=DCOM 27=DVDD 28=CLOCK"})
 for i in range(14):
-    V.r(b, "22", f"DAC_D{i}", f"DAC_D{i}_P")
+    V.r(b, "33", f"DAC_D{i}", f"DAC_D{i}_P")
 V.c(b, "100nF", "DAC_REFIO", "GND")
 V.r(b, "2k", "DAC_FSADJ", "GND")
 V.fb(b, "3V3_A", "DAC_AVDD")
@@ -160,6 +165,10 @@ V.esd(b, "RF_HF_TX_OUT")
 
 # ------------------------------------------------------------------ IF path: band-pass
 V.place_filter(b, "if_tx_bpf", "DACS_IF_IN", "IF_TX", "DACS_IFB")
+
+# Bring-up test point (BRINGUP.md M5)
+for n in ('GND',):
+    b.ic("Connector:TestPoint", "TP", {"1": n}, prefix="TP", fp="TestPoint:TestPoint_Pad_D1.0mm", sim=False)
 
 write(s)
 print("05_dac:", len(b.parts), "parts")

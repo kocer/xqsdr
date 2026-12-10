@@ -346,7 +346,9 @@ NETS = [
     {"net": "WBRX_BT_EN", "dir": "out", "bank_v": 3.3, "clock": False, "group": "biastee",
      "note": "TPS2553 EN, active high, 100 kohm pull-down; must be low during WB TX"},
     {"net": "WBRX_BT_FAULT_N", "dir": "in", "bank_v": 3.3, "clock": False, "group": "biastee",
-     "pull": "up", "note": "TPS2553 FAULT, open drain, 10 kohm pull-up to 3V3_D"},
+     "pull": "up", "ball": "M16",
+     "note": "TPS2553 FAULT, open drain, 10 kohm pull-up to 3V3_D. Ball M16: its pair "
+             "ball M15 is free (pair rule, fpga_pinmap.py; it was on the pair of WBRX_BT_EN)"},
 ]
 os.makedirs(os.path.join(HERE, "nets"), exist_ok=True)
 json.dump({"nets": NETS}, open(os.path.join(HERE, "nets", "06_wb_rx.json"), "w"), indent=1)

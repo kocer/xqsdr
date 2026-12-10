@@ -1,6 +1,6 @@
 (footprint "XFMR_Toroid_4P_Vertical" (version 20240108) (generator "gen_fp")
   (layer "F.Cu")
-  (descr "Dik duran toroid TRAFO, 4 bacak: 1-2 birincil, 3-4 ikincil. T50/FT50/BN43 govdesi icin.")
+  (descr "Vertical toroid transformer, 4 leads: 1-2 primary, 3-4 secondary. For T50/FT50/BN43 bodies.")
   (tags "transformer toroid rf")
   (attr through_hole)
   (fp_text reference "T**" (at 0 -9) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))

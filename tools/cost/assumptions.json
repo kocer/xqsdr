@@ -1,0 +1,25 @@
+{
+ "_note": "Inputs that have no public API: PCB fabrication estimates, hand-fit parts, shipping and import charges. USD. Read 2026-12-10. See COST.md for the sources and the calculator settings.",
+ "pcb": {
+  "main": {"desc": "6 layers, 165 x 120 mm, 1.6 mm, JLC06161H-2116 impedance control, ENIG, POFV on all vias, min track/space >= 0.09 mm, 5 pcs",
+           "low": 60, "mid": 75, "high": 95, "pcs": 5},
+  "pa":   {"desc": "4 layers, about 160 x 115 mm (estimate: courtyard sum 11 000 mm2 at 60 % fill), 0.8 mm, 2 oz outer, ENIG, resin-filled capped vias (POFV, charged at 4 layers), 5 pcs",
+           "low": 90, "mid": 120, "high": 160, "pcs": 5}
+ },
+ "hand_fit": {
+  "main": [
+   {"refs": "J201,J301,J501,J1102,J6001,J7001", "mpn": "Amphenol 132289", "qty": 6, "unit": 5.53, "source": "LCSC C3172723 (447 in stock)"},
+   {"refs": "J901", "mpn": "Wurth 61300611121", "qty": 1, "unit": 0.25, "source": "LCSC C5444523"},
+   {"refs": "J902", "mpn": "Wurth 61300311121", "qty": 1, "unit": 0.11, "source": "LCSC C2915006"}
+  ],
+  "pa": [
+   {"refs": "XF1001", "mpn": "Keystone 3568", "qty": 1, "unit": 1.00, "source": "DigiKey/Mouser (LCSC C5249699 has 0 in stock)"},
+   {"refs": "F1001", "mpn": "Littelfuse 0297007.5WXNV (any ATM 7.5 A mini blade fuse)", "qty": 1, "unit": 0.40, "source": "local automotive shop"}
+  ],
+  "separate_order_shipping": 20
+ },
+ "shipping": {"_note": "JLC DHL/FedEx express to Turkey, both boards in one parcel; 5 PCBs of each design always ship",
+              "2": 45, "5": 65},
+ "import_tr": {"_note": "Since 2026-02-06 (Presidential Decree 10813) each import by a private person needs a regular customs declaration. Assumption: duty 3 % + VAT (KDV) 20 % on goods + shipping, plus a courier/broker clearance fee. An additional duty (IGV) on China-origin goods is not included. Above EUR 1,500 per shipment the import is not a 'non-commercial' shipment: ask a customs broker.",
+               "duty": 0.03, "vat": 0.20, "broker_fee": 50}
+}

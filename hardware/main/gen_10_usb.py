@@ -37,13 +37,25 @@ FX3 POWER (FX3 Table 8 p.33, AN Table 2 p.6, AN Table 3 p.8, AN Fig. 6 p.10)
                      VIO5: I2C to the HD3SS3220, JTAG.
   VBUS (E11)         connector VBUS through the NCP360 OVP switch (FX3 p.11:
                      6 V max on VBUS; AN p.7, KIT). 1 uF + 0.1 uF (AN #14).
+                     NCP360 variant (review C10, onsemi NCP360/D Rev. 11):
+                     SN/MU OVLO 5.43/5.675/5.9 V, SNAE 6.0/6.25/6.5 V, SNAF
+                     6.75/7.07/7.4 V (discontinued). vSafe5V is up to 5.5 V,
+                     so a part at the low OVLO limit can turn the FX3 VBUS
+                     off with a legal source at 5.43-5.5 V. SNAE is not
+                     used: its OVLO up to 6.5 V exceeds the FX3 VBUS
+                     maximum (6 V, Table 8), and JLC stock is 35 (C892445).
+                     The effect of a false trip is only a USB disconnect
+                     (the FX3 VBUS pin is the VBUS detect; the board power
+                     path is the TPS2121, OV2 5.87-6.39 V). Kept: SNT1G.
   VBATT (E10)        not connected (KIT, bus-powered design; VBUS is present
                      whenever USB is in use, AN section 4).
   Sequencing: none required (FX3 section 11 note). RESET# low >= 1 ms after
   the supplies are stable (Table 23); here PG_DIG from sheet 01 holds it
   low, then 100 kohm / 100 nF (KIT values) releases it about 10 ms later.
-  PMODE straps are on VIO1 (1V8_D): 1V8_D is up before PG_DIG goes high
-  (the 1V2/1V1 bucks that drive PG_DIG start only after 1V8_D, sheet 01).
+  PMODE straps are on VIO1 (1V8_D): PG_DIG goes high only when 3V3_D and
+  1V2_FX3 are good; the 1V2_FX3 buck starts with 1V8_D (both from
+  PG_3V3_A, sheet 01 sequencing steps 5-7), and RESET# follows about
+  10 ms later (bench_power.py rst_margin).
 
 FX3 CLOCK AND STRAPS
   19.2 MHz crystal, FSLC[2:0] = 000 (FX3 Table 3), all three through one
@@ -68,6 +80,27 @@ GPIF II (16-bit synchronous slave FIFO, the FPGA is the master; SF Table 2)
   CTL9 (GPIO26) = FX3_FPGA_RESET_N, CTL10 (GPIO27) = FX3_FPGA_MODE: GPIOs
   from the FX3 to the FPGA (CONNECTIONS.md section 3).
   22 ohm in series on every GPIF line (AN section 6, checklist #9).
+  LAYOUT RULE (TIMING.md S2, replaces the review C13 rule): each series
+  resistor sits at the DRIVER end. FX3-driven lines (FLAGA-D,
+  FX3_FPGA_RESET_N, FX3_FPGA_MODE): 22 ohm at the FX3. FPGA-driven lines
+  (PCLK, SLCS#, SLWR#, SLRD#, SLOE#, PKTEND#, A0, A1): 22 ohm at the FPGA
+  (with it at the FX3 end the overshoot at the FX3 pins was 0.69 V, above
+  VCC + 0.3 V). DQ0-15 (both directions): two 22 ohm, one at each end
+  (USB_DQn - 22 at the FX3 - USB_DQn_L - 22 at the FPGA - GPIF_DQn). All
+  GPIF lines matched +-5 mm to GPIF_PCLK on one layer pair (TIMING.md
+  section 6). The ECP5 outputs use SLEWRATE=SLOW (.lpf).
+  PCLK loop-back (TIMING.md S4): USB_PCLK (the FX3 pin) - 33 ohm -
+  GPIF_PCLK_FB to FPGA ball K1 (PCLKT7_0, bank 7): the FPGA can capture
+  read data with the clock as it arrives at the FX3 (+0.5 ns read
+  margin). Route the return next to GPIF_PCLK, same length.
+  SLCS# (review C9): 1 kohm pull-up to 1V8_D at the FPGA side. Active
+  low (slave FIFO chip select, "#" = active low in the FX3 pin names):
+  high = slave FIFO not selected, so SLWR#,
+  SLRD#, SLOE# and PKTEND# have no effect while the FPGA is not
+  configured (ECP5 I/Os tri-state with a weak pull-down, IPD up to
+  150 uA, FPGA-DS-02012 Table 3.7: 1.71 V - 1 kohm x 150 uA = 1.56 V
+  > VIH 1.4 V of VIO1). 10 kohm would give 0.2 V (fail). FIRMWARE RULE:
+  the FX3 starts the GPIF II state machine only after FPGA_DONE is high.
 
 FX3 SERIAL PORTS (FX3 Table 7 column "16-bit + UART + SPI + I2S")
   SPI (VIO4): GPIO53 SCK, GPIO54 SSN (flash), GPIO55 MISO, GPIO56 MOSI.
@@ -83,8 +116,10 @@ BOOT FLASH W25Q128JVSIQ (3.3 V, 128 Mbit = FX3 maximum, 03h read with
   3-byte address, uniform 4 KB sectors; AN 8.5)
   SSN, WP#, HOLD#: 4.7 kohm to VIO4 (AN Fig. 11). MISO: 2 kohm to GND, no
   pull-up on MISO/MOSI (AN 8.4: else the FX3 cannot boot from SPI).
-  0 ohm in series with CS# (FX3 side to flash side): remove it to force the
-  USB boot (flash recovery). The CS# pull-up is on the flash side.
+  1 kohm in series with CS# (FX3 side to flash side) and the 2-pin header
+  J1002 from the flash CS# to 3V3_D: a jumper cap on J1002 forces the USB
+  boot (flash recovery, BRINGUP.md M2) without rework next to the BGA.
+  The CS# pull-up is on the flash side.
 
 USB-C (Molex 105450-0101) AND HD3SS3220 (UFP)
   PORT = GND (UFP: Rd on both CC pins; dead-battery Rd 5.1 kohm without
@@ -133,7 +168,8 @@ RES = {"22": ("C25092", "0402WGF220JTCE"), "0": ("C17168", "0402WGF0000TCE"),
        "10k": ("C25744", "0402WGF1002TCE"), "4.7k": ("C25900", "0402WGF4701TCE"),
        "2k": ("C4109", "0402WGF2001TCE"), "100k": ("C25741", "0402WGF1003TCE"),
        "200k": ("C25764", "0402WGF2003TCE"), "6.04k": ("C25913", "0402WGF6041TCE"),
-       "200": ("C25087", "0402WGF2000TCE"), "887k": ("C423127", "0402WGF8873TCE")}
+       "200": ("C25087", "0402WGF2000TCE"), "887k": ("C423127", "0402WGF8873TCE"),
+       "1k": ("C11702", "0402WGF1001TCE")}
 
 
 def C(value, n1, n2="GND", dnp=False):
@@ -204,11 +240,27 @@ for ball, fn, net, d, note in ctl:
 u1["L8"] = "NC"                                    # INT#/CTL15: open (AN p.14)
 b.ic(FX3, "CYUSB3014-BZXI", u1, fp=FX3_FP, unit=1, ref=FX3_REF, fields=FX3_FIELDS)
 for i in range(16):
-    R("22", f"USB_DQ{i}", f"GPIF_DQ{i}")
-    fnet(f"GPIF_DQ{i}", "inout", 1.8, "gpif", f"GPIF II DQ{i} (FX3 GPIO{i}), 22 ohm at the FX3")
+    R("22", f"USB_DQ{i}", f"USB_DQ{i}_L")
+    fnet(f"GPIF_DQ{i}", "inout", 1.8, "gpif",
+         f"GPIF II DQ{i} (FX3 GPIO{i}), 22 ohm at the FX3 and 22 ohm at the FPGA")
 for ball, fn, net, d, note in ctl:
     R("22", "USB_" + fn, net)
-    fnet(net, d, 1.8, "gpif", note + f" ({fn}), 22 ohm series")
+    fnet(net, d, 1.8, "gpif", note + f" ({fn}), 22 ohm series"
+         + (", 1 kohm pull-up to 1V8_D (not selected before configuration)"
+            if net == "GPIF_SLCS_N" else ""))
+# FPGA output edge rate of the GPIF lines (review C12, docstring layout
+# rule). DRIVE is not given: nextpnr-ecp5 (Trellis) sets DRIVE only on
+# 3.3 V pins ("DRIVE can only be set on 3V3 IO pins"); the 1.8 V outputs
+# keep the default drive.
+for rec in NETS:
+    if rec["group"] == "gpif" and rec["dir"] in ("out", "inout"):
+        rec["slew"] = "SLOW"
+    if rec["net"] == "GPIF_SLCS_N":
+        rec["pull"] = "up"
+# PCLK loop-back input (TIMING.md S4), own group, fixed ball K1 (PCLKT7_0).
+NETS.append({"net": "GPIF_PCLK_FB", "dir": "in", "bank_v": 1.8, "clock": True,
+             "group": "gpif_fb", "ball": "K1", "freq_mhz": 100.0,
+             "note": "GPIF PCLK loop-back from the FX3 pin, 33 ohm at the FX3, 100 MHz"})
 
 # ====================================================================== FX3 unit 2: VIO2/VIO3
 u2 = {p: "NC" for p in ["K2", "J4", "K1", "J2", "J3", "J1", "H2", "H3", "F4",
@@ -264,7 +316,11 @@ R("4.7k", "USBC_SCL", "3V3_D")
 R("4.7k", "USBC_SDA", "3V3_D")
 
 # ====================================================================== boot flash
-R("0", "USB_SPI_SSN", "USB_FLASH_CS_N")          # remove to force USB boot
+# 1 kohm (was 0 ohm, BRINGUP.md M2): the jumper J1002 (at the end of the
+# sheet) pulls the flash CS# to 3V3_D; the FX3 then cannot select the
+# flash and falls back to USB boot. The FX3 SSN pin sees 3.3 mA. CS# is a
+# slow line (one edge per transfer): 1 kohm x 10 pF = 10 ns.
+R("1k", "USB_SPI_SSN", "USB_FLASH_CS_N")          # force USB boot: jumper J1002
 R("4.7k", "USB_FLASH_CS_N", "3V3_D")
 b.ic("Memory_Flash:W25Q128JVS", "W25Q128JVSIQ",
      {"1": "USB_FLASH_CS_N", "2": "FX3_SPI_MISO", "3": "USB_FLASH_WP_N", "4": "GND",
@@ -321,7 +377,7 @@ for _ in range(4):
 # FX3 VBUS through the NCP360 over-voltage switch (OVLO 5.43-5.9 V).
 b.ic("Power_Protection:NCP361SN", "NCP360SNT1G",
      {"1": "VBUS", "2": "GND", "3": "GND", "4": "NC", "5": "USB_VBUS_FX3"},
-     fp="Package_SO:TSOP-5_1.65x3.05mm_P0.95mm",
+     fp="Package_TO_SOT_SMD:SOT-23-5",
      fields={"LCSC": "C603707", "MPN": "NCP360SNT1G",
              "Sim.Device": "SUBCKT", "Sim.Library": "../sim/models/power.lib",
              "Sim.Name": "NCP360", "Sim.Pins": "1=IN 3=EN 4=FLAG 5=OUT 2=GND"})
@@ -383,6 +439,21 @@ C("100nF", "5V0_USBC")
 C("1uF", "5V0_USBC")
 C("100nF", "3V3_D")
 C("1uF", "3V3_D")
+
+# SLCS# pull-up (review C9, docstring). Placed after the other parts: the
+# references of the other parts keep their numbers.
+R("1k", "GPIF_SLCS_N", "1V8_D")
+# DQ0-15: second 22 ohm at the FPGA end (TIMING.md S2).
+for i in range(16):
+    R("22", f"USB_DQ{i}_L", f"GPIF_DQ{i}")
+# PCLK loop-back (TIMING.md S4): 33 ohm at the FX3 PCLK pin.
+b.two("R", "33", "USB_PCLK", "GPIF_PCLK_FB")
+# BRINGUP.md M2: force-USB-boot jumper (2-pin header, jumper cap fitted by
+# hand when needed): flash CS# to 3V3_D.
+b.ic("Connector_Generic:Conn_01x02", "USB_BOOT", {"1": "USB_FLASH_CS_N", "2": "3V3_D"},
+     prefix="J", fp="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", sim=False)
+# BRINGUP.md M5: GND test point.
+b.ic("Connector:TestPoint", "TP", {"1": "GND"}, prefix="TP", fp=FP_TP, sim=False)
 
 fnet("USBC_INT_N", "in", 3.3, "usbc", "HD3SS3220 INT_N, open drain, 200 kohm pull-up")
 fnet("USBC_SCL", "od", 3.3, "usbc", "I2C to HD3SS3220 (0x47), shared with FX3, 4.7 kohm pull-up")

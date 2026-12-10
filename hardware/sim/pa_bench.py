@@ -30,12 +30,15 @@ EDGES = {"160m": (1.8e6, 2.0e6), "80m": (3.5e6, 4.0e6), "60-40m": (5.25e6, 7.3e6
          "12-10m": (24.89e6, 29.7e6), "6m": (50e6, 54e6)}
 VDD3 = 3.3
 SET_PER_A = 0.4                 # V per A at PA_ISNS (20 mohm x 20 V/V)
-PWM_DIV = 10.0 / 48.7           # PWM average to PA_BIAS_SET (sheet 04: 10k-28.7k-10k)
+PWM_DIV = 10.0 / 50.1           # PWM average to PA_BIAS_SET (sheet 04: 10k-30.1k-10k)
+IDQ = 1.50                      # design Idq per device (DECISIONS 6.2), 91 % PWM
 
 
 def pwm_for(idq):
-    """DC average of the bias PWM pin for a quiescent current per device."""
-    return idq * SET_PER_A / PWM_DIV
+    """DC average of the bias PWM pin for a quiescent current per device.
+    Not above 100 % duty (3.3 V): the hardware limit is 1.647 A nominal
+    (1.57-1.72 A, sheet 04). The design Idq 1.50 A is 91 % duty."""
+    return min(idq * SET_PER_A / PWM_DIV, VDD3)
 
 
 def netlist(probe=True):
@@ -70,7 +73,7 @@ def set_dvt(text, dvt1=0.0, dvt2=0.0):
     return re.sub(r"^(XQ\d+\s+\S*dm(\d)\s+\S+\s+\S+)\s+PD55015.*$", rep, text, flags=re.M | re.I)
 
 
-def world(band="60-40m", vin=13.8, ptt=True, mcu_en=True, idq=1.65, intlk_loop=True,
+def world(band="60-40m", vin=13.8, ptt=True, mcu_en=True, idq=IDQ, intlk_loop=True,
           ptt_pwl=None, mcu_pwl=None, ptt_open=False):
     """Bench lines for the supply, the main board side and the MCU pins."""
     code = BANDS.index(band) + 1 if band else 0
@@ -120,7 +123,7 @@ def opts():
             "gminsteps=40 srcsteps=60")
 
 
-def nodeset(tx=True, vin=13.8, isns=0.66, vg=4.06, band="60-40m"):
+def nodeset(tx=True, vin=13.8, isns=0.60, vg=4.03, band="60-40m"):
     """Initial guesses for the DC operating point (Newton does not find the
     transmit state of the servo loops and the logic from zero). The
     operating point itself is exact; this only gives the start values."""
@@ -142,7 +145,7 @@ def nodeset(tx=True, vin=13.8, isns=0.66, vg=4.06, band="60-40m"):
 + v(pa_fault)=0 v(pa_intlk_coil)=0 v(pa_tr_coil)=0 v(pa_v8)=8.24 v(pa_5v)=5.09 v(pa_3v3)=3.3
 + v(pa_v8_drv)=8.24 v(pa_isns_1)={isns} v(pa_isns_2)={isns} v(pa_dsw_g)={v / 2} v(pa_dsw_pd)=0
 + v(pa_clamp)={v} v(pa_ptt_act)=3.3 v(pa_ptt_rx_n)=0 v(pa_tx_dly)=3.3
-+ v(pa_clamp_sns)={v * 0.0348:.3f} v(pa_refl_th)=0.33 v(pa_refl_ref)=1.0 v(pa_ntc_open_th)=0.033
++ v(pa_clamp_sns)={v * 0.08551:.3f} v(pa_refl_th)=0.33 v(pa_refl_ref)=1.0 v(pa_ntc_open_th)=0.033
 {coils(band)}"""
 
 

@@ -18,7 +18,7 @@ Status: draft. Items marked OPEN wait for datasheet data from the symbol work.
 | 06_wb_rx | Bias-tee, LNA1 with bypass, 8 sub-band arms (incl. GNSS SAW), LNA2 with bypass, LTC5510 RX, IF BPF 45-75 MHz or 125-155 MHz (PE42420 pair, DECISIONS 14), IF amplifier |
 | 07_wb_tx | ADL5375-05 IQ modulator (I from the sheet 05 DAC via K502, Q from a second AD9744 here), 5V0_IQ LDO, LTC5510 TX (144-146 MHz), PE42420 source select, sub-band filters, PHA-1+ driver, WB TX OUT |
 | 08_lo | 2x MAX2871 with loop filters and output networks (LO2 output B to the ADL5375) |
-| 09_fpga | ECP5 banks, VCC/VCCAUX decoupling, configuration straps, JTAG, spare IO header, LEDs |
+| 09_fpga | ECP5 banks, VCC/VCCAUX decoupling, configuration straps, JTAG, LEDs, expansion headers P1 (2x20) and P2 (2x8) with their power switches (section 3.3) |
 | 10_usb | FX3, USB-C receptacle, 19.2 MHz crystal, boot SPI flash, PMODE straps |
 | 11_pa_if | RJ45, RS-485 transceiver, PTT and interlock, coupler sample input |
 
@@ -36,8 +36,8 @@ DC_IN (XT30, 9-16 V) - fuse 3 A - P-FET (AO3407A) - TVS1800 -+-> TPS2121 (IN1 = 
      TPS63070 buck-boost                   TPS62933F buck, 500 kHz                  TPS62933F buck, 500 kHz
      V5P6 (5.61 V)                         V5P6_TX (5.61 V), EN = EN_5V0_TX         V3P8 (3.79 V)
               |                            (DC input only)                                   |
-  TPS7A2050 (EN from FPGA):                          |                 TPS62A02A: 3V3_D --> LP5907-2.5: 2V5_AUX (ECP5 VCCAUX)
-    5V0_LNA, 5V0_IF, 5V0_HF          TPS7A2050: 5V0_TX (EN_5V0_TX)                     --> TPS7A2018: 1V8_D
+  TPS7A2050 (EN from FPGA):                          |                 TPS62A02A: 3V3_D --> TPS7A2018: 1V8_D
+    5V0_LNA, 5V0_IF, 5V0_HF          TPS7A2050: 5V0_TX (EN_5V0_TX)     TLV75725P: 2V5_AUX (ECP5 VCCAUX)
   TPS7A2050 (always on):             TPS7A2050: 5V0_TXMIX (EN_5V0_TXMIX)
     5V0_USBC (HD3SS3220 VDD5)        TPS7A2050 x2 (sheet 07): 5V0_IQ,  TPS62A02A: 1V1_CORE (ECP5 VCC)
                                        5V0_IQ2 (EN_5V0_IQ)             TPS62A02A: 1V2_FX3 (FX3 VDD, AVDD, U3 PHY)
@@ -57,13 +57,13 @@ Rail loads:
 | 5V0_TXMIX | LTC5510 TX (EN = rail through 10 kΩ): 113 mA, 38 %. TPS7A2050 on sheet 01 from V5P6_TX, EN_5V0_TXMIX from the FPGA |
 | 5V0_IQ | ADL5375-05: 203 mA, 68 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ from the FPGA |
 | 5V0_IQ2 | PGA-103+ TX pre-driver: 120 mA, 40 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ |
-| V5P6 | 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_USBC LDOs; TPS2553 bias-tee 347; relay coils through TPL7407LA (6 on at most: 147): 1095 mA, TPS63070 55 % |
+| V5P6 | 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_USBC, 5V0_EXP (P1, 300 mA, +15 % of the TPS63070) LDOs; TPS2553 bias-tee 347; relay coils through TPL7407LA (6 on at most: 147): 1095 mA, TPS63070 55 % |
 | V5P6_TX | 5V0_TX, 5V0_TXMIX, 5V0_IQ, 5V0_IQ2 LDOs: 616 mA, TPS62933F 21 % |
 | 3V3_LO1, 3V3_LO2 | MAX2871 #1, #2 |
 | 3V3_CLK | SiT9365, LMK00105, TCXO, 1V8_CLK LDO (sheet 02) |
 | 3V3_A | AD9744 analog, PE4312, PE42420, SKY13418 VDD (switch VDD rail), 1V8_A |
 | 1V8_A | AD9251 AVDD |
-| 3V3_D | FPGA VCCIO 0/1/2/3/8, FX3 VIO2-5 and CVDDQ, GPS, boot flash, RS-485, logic |
+| 3V3_D | FPGA VCCIO 0/1/2/3/8, FX3 VIO2-5 and CVDDQ, GPS, boot flash, RS-485, logic; 3V3_EXP (P1, TPS2553, 565 mA max) |
 | 1V8_D | FPGA VCCIO 6/7, FX3 VIO1, AD9251 DRVDD |
 
 - The DC input range is 9-16 V. The TPS2121 OV1 turns the DC input off above
@@ -104,13 +104,41 @@ Rail loads:
   (PWR_ST_DC, PG_V5P6, PG_3V3_A, EN_5V0_LNA/IF/HF/TX/TXMIX, PWR_SYNC_V5P6) and
   `main/nets/07_wb_tx.json` (EN_5V0_IQ). EN_5V0_TX is also the EN of the
   V5P6_TX converter.
-- Sequencing (bench `sim/bench_power.py`): V5P6 and 5V0_USBC before 3V3_D
-  (HD3SS3220 VDD5 2 ms before VCC33); 3V3_A (switch VDD) before 1V8_D
-  (TPS3808G33 on 3V3_A enables 1V8_D); 3V3_D and 1V8_D before 1V1_CORE,
-  2V5_AUX and 1V2_FX3 (Lattice: VCCIO before or with VCC/VCCAUX); FX3
-  RESET# (PG_DIG + RC on sheet 10) after all FX3 rails. V5P6_TX starts
-  only with EN_5V0_TX (after FPGA configuration); the 5V0_TX, 5V0_TXMIX,
-  5V0_IQ and 5V0_IQ2 LDOs follow its soft start (33 nF: 4.8 ms).
+- Sequencing (benches `sim/bench_power.py` seq and `sim/bench_fpga_power.py`;
+  CHANGE 2026-12-10, review A). Order:
+  1. VSYS; V5P6 and 5V0_USBC; V3P8 (4.8 ms soft start) with the V3P8
+     LDOs 3V3_LO1/2, 3V3_CLK, 3V3_A (-> 1V8_A).
+  2. ECP5 core group: PWR_CORE_EN (100 kΩ / 100 nF from V3P8) enables
+     1V1_CORE (VCC) and 2V5_AUX (VCCAUX, TLV75725P from V3P8).
+  3. 3V3_D (VCCIO 0-3, 8): its EN (PWR_IO_EN, 100 kΩ / 100 nF from V3P8)
+     is held low by the open-drain PG of the 1V1_CORE buck.
+  4. 1V8_D (VCCIO 6, 7) and 1V2_FX3: TPS3808G33 (3V3_A > 3.07 V, 6 ms
+     delay, VDD and pull-up on 3V3_D): 3V3_A (switch VDD) before 1V8_D.
+  5. FX3 RESET# (PG_DIG = PG of the 3V3_D and 1V2_FX3 bucks + RC on
+     sheet 10) about 10 ms after the last FX3 rail.
+  Rule: VCC > 1.00 V and VCCAUX > 2.20 V (VPORUP max, FPGA-DS-02012 v3.4
+  Table 3.4) before any VCCIO rail passes 0.5 V. Reason: DS-02012 3.6 and
+  Table 3.5 note 5: with VCCIO present and VCC below POR the A/B and C/D
+  ball pairs of banks 2, 3, 6, 7 are a low-impedance path (IDK +-33 mA,
+  "device damage may occur"). DS-02012 2.14.2 and FPGA-TN-02038 section 4
+  recommend VCCIO "before or together with" VCC/VCCAUX for predictable
+  I/O states only; that is covered by external pull-ups/pull-downs on
+  every control output and on CLK_BUF_OE, ADC_OEB and GPIF_SLCS_N.
+  Power-down: the TPS3808 disables 1V8_D first, but VCC drops below
+  VPORDN (0.77 V) while 3V3_D is 2.18 V and 1V8_D 1.56 V; 1.6 ms later
+  they are still 0.63 V and 0.72 V (bench_power.py pdown). The pair rule
+  of `fpga_pinmap.py` (no safety output paired with a line that another
+  part can hold high) and the series/pull-up resistors limit the pair
+  currents in that window to a few mA.
+  ECP5 ramp 0.01-10 V/ms on every supply (Table 3.3). HD3SS3220 VDD5
+  2 ms before VCC33 (3V3_D). V5P6_TX starts only with EN_5V0_TX (after
+  FPGA configuration); the 5V0_TX, 5V0_TXMIX, 5V0_IQ and 5V0_IQ2 LDOs
+  follow its soft start (33 nF: 4.8 ms).
+- LDO reverse current (review B5): a 1N5819WS Schottky from OUT (anode) to
+  IN (cathode) at the TPS7A20 of 5V0_IF, 5V0_TX, 5V0_TXMIX, 3V3_LO1,
+  3V3_LO2, 5V0_USBC (sheet 01), 5V0_IQ and 5V0_IQ2 (sheet 07), and at the
+  1V8_CLK LP5907 (sheet 02). TPS7A20 reverse current max 15 mA
+  (SBVS338H 6.3.7). Bench: bench_power.py pdown and txoff.
 - TPS2553 (bias-tee): RILIM = 86.6 kΩ (271 / 306 / 347 mA min / nom / max).
   Supply from V5P6 (absolute maximum 7 V). EN has a pull-down, so the bias-tee
   stays off at power-up. FAULT is open drain and needs a pull-up.
@@ -127,12 +155,24 @@ is correct.
 | Bank | IO used | VCCIO | Connected to |
 |---|---|---|---|
 | 6 | 31 | 1.8 V | AD9251 data D0–D13 + DCO + OR (16), AD9251 SPI (3), FPGA sample clock CLK_FPGA from LMK bank A (1, clock pin), RF switch controls (11): SKY13418 RX pair (WBRX_SB_V1–V3) and TX pair (WBTX_SB_V1–V3), PE42420 pairs (WBRX_L1_SEL, WBRX_L2_SEL, WBRX_IF_SEL, WBTX_MOD_SEL, WBTX_PRE_SEL) |
-| 7 | 30 | 1.8 V | FX3 GPIF II, 16 bit: DQ0–DQ15, PCLK, SLCS, SLWR, SLRD, SLOE, PKTEND, A0, A1, FLAGA–FLAGD, FX3 GPIO to FPGA (reset, mode) |
-| 0 | 17 | 3.3 V | LEDs (3), spare IO header (8), debug UART (2), I2C temperature sensor (3, with ALERT), TPS2121 status PWR_ST_DC |
-| 1 | 26 | 3.3 V | AD9744 #2 data TXQ_D0–TXQ_D13 (Q channel, sheet 07), regulator enables EN_5V0_LNA / IF / HF / TX / TXMIX / IQ, power-good PG_V5P6 and PG_3V3_A, PWR_SYNC_V5P6, HD3SS3220 interrupt and I2C (3) |
-| 2 | 28 | 3.3 V | AD9744 #1 data DAC_D0–DAC_D13 + DAC_SLEEP + DAC_IF_SEL (HF/IF split relay, sheet 05), MAX2871 x2 (LO_SPI_CLK, LO_SPI_DATA shared; LE, CE, RFOUT_EN, MUX, LD each) |
-| 3 | 25 | 3.3 V | PE4312 serial (3), HF BPF relay drivers (6), HF preamp bypass, ADC-B relay (ADCB_SEL), DAC I/Q relay (DAC_IQ_SEL, sheet 05), bias-tee EN and FAULT, RS-485 (TX, RX, DE), PA_PTT_N, PA_INTLK_DRV, PA_INTLK_IN, GPS UART (2), PPS, GPS reset, TCXO clock CLK_TCXO_SQ (squared, clock pin) |
-| 8 | config | 3.3 V | Slave SPI configuration from FX3: CCLK, MOSI, MISO, CSSPIN, PROGRAMN, INITN, DONE, CFG straps |
+| 7 | 31 | 1.8 V | FX3 GPIF II, 16 bit: DQ0–DQ15, PCLK, SLCS (1 kΩ pull-up), SLWR, SLRD, SLOE, PKTEND, A0, A1, FLAGA–FLAGD, FX3 GPIO to FPGA (reset, mode); AD9251 OEB (ADC_OEB, ball K1, 1 kΩ pull-up) |
+| 0 | 24 | 3.3 V | LEDs (3), expansion P1 GPIO EXP_IO0–8, P1 I2C (2), EXP_PTT_OUT, EXP_PWR_EN, EXP_PWR_FAULT_N, debug UART (2), I2C temperature sensor (3, with ALERT), TPS2121 status PWR_ST_DC, LMK00105 output enable CLK_BUF_OE (ball A7, 10 kΩ pull-down) |
+| 1 | 32 | 3.3 V | AD9744 #2 data TXQ_D0–TXQ_D13 (Q channel, sheet 07), regulator enables EN_5V0_LNA / IF / HF / TX / TXMIX / IQ, power-good PG_V5P6 and PG_3V3_A, PWR_SYNC_V5P6, HD3SS3220 interrupt and I2C (3), P2 inputs and outputs (EXP_REF_IN on C8 PCLKT1_0, EXP_TRIG_IN, EXP_PTT_IN_N, EXP_UART_TX/RX, EXP_PPS_N) |
+| 2 | 32 | 3.3 V | AD9744 #1 data DAC_D0–DAC_D13 + DAC_SLEEP + DAC_IF_SEL (HF/IF split relay, sheet 05), MAX2871 x2 (LO_SPI_CLK, LO_SPI_DATA shared; LE, CE, RFOUT_EN, MUX, LD each), expansion P1 GPIO EXP_IO9–12 |
+| 3 | 32 | 3.3 V | PE4312 serial (3), HF BPF relay drivers (6), HF preamp bypass, ADC-B relay (ADCB_SEL), DAC I/Q relay (DAC_IQ_SEL, sheet 05), bias-tee EN and FAULT (FAULT on M16, pair rule), RS-485 (TX, RX, DE), PA_PTT_N, PA_INTLK_DRV, PA_INTLK_IN, GPS UART (2), PPS, GPS reset, TCXO clock CLK_TCXO_SQ (squared, clock pin), expansion P1 GPIO EXP_IO13–18, EXP_VSYS_EN (N12, pair ball of WBRX_BT_EN) |
+| 8 | config | 3.3 V | Master SPI configuration from the FPGA's own flash U902 (normal); slave SPI from the FX3 as fallback: MCLK/CCLK, MOSI, MISO, CSSPIN, IO2, IO3, PROGRAMN, INITN, DONE, CFG straps |
+
+- Pair rule (`fpga_pinmap.py`, FPGA-DS-02012 v3.4 3.6): on banks 2, 3, 6,
+  7 a safety output (WBRX_BT_EN, EN_5V0_*) does not share an A/B or C/D
+  ball pair with a net that another part can hold high before
+  configuration. WBRX_BT_FAULT_N (10 kΩ pull-up) was the pair of
+  WBRX_BT_EN (M12/N12); it is now on M16 (pair ball M15 free). The other
+  pairs of an FPGA output with an externally driven net are printed as
+  NOTE lines by the tool and are harmless (relay driver, SPI, UART, LO
+  enable, switch control lines). Fixed balls: `"ball"` in the nets file.
+- LPF output attributes from the nets files (`"drive"`, `"slew"`): DAC_D*
+  and TXQ_D* DRIVE=8 SLEWRATE=SLOW, GPIF outputs SLEWRATE=SLOW (nextpnr
+  sets DRIVE only on 3.3 V pins).
 
 - No LTC5510 EN is on the FPGA. The mixer EN connects to the mixer supply
   (section 3.2); EN_5V0_IF and EN_5V0_TXMIX (bank 1) switch the LDO of that
@@ -145,10 +185,16 @@ is correct.
   Table 7). Then the FX3 cannot load the FPGA or update its flash at run time.
   Raw mode packs 14-bit samples: 80 MSPS x 14 bit = 140 MB/s, which fits.
   TX at the full DAC rate is not possible over USB. TX always uses the DUC.
-- Configuration: the FX3 loads the FPGA bitstream through slave SPI at each
-  start. The FX3 boot flash holds both the FX3 firmware and the bitstream. A
-  W25Q128 footprint on bank 8 (not populated) and 0 Ω CFG strap options allow
-  master SPI configuration as a fallback.
+- Configuration (user decision 2026-12-10, DECISIONS.md 15): NORMAL =
+  master SPI (CFG = 010) from the FPGA's own W25Q128JVSIQ (U902, bank 8,
+  quad read). The FX3 cannot load the FPGA in slave SPI: it would need the
+  582 KB bitstream in its RAM (192 KB available), and the shared SPI bus
+  of the FX3 boot flash forbids chunking. The FX3 keeps PROGRAMN, INITN
+  and DONE (restart, status). FALLBACK = slave SPI from the FX3 (CFG =
+  001): swap the fitted/DNP strap positions, fit the three FX3 links on
+  sheet 09, remove the MOSI/MISO pull-ups. INITN is held low by Q901/Q902
+  until PG_DIG (3V3_D and 1V2_FX3 good): the first flash read happens with
+  VCCIO8 at 3.3 V (FPGA-DS-02012 3.5, bench_fpga_power.py).
 - The SKY13418 control pins have a +3.0 V absolute maximum. They are on a 1.8 V
   bank for this reason.
 - The ball assignment uses clock-capable balls for ADC_DCO, CLK_FPGA and
@@ -164,14 +210,86 @@ is correct.
 - FX3 boot: PMODE[2:0] = 0Z1 (SPI flash, fall back to USB boot). Straps are
   resistors only. Do not connect PMODE to FPGA pins (unknown state before
   configuration). Boot flash W25Q128JVSIQ (C97521, basic part), VIO4 = 3.3 V.
-  A 0 Ω link in series with the flash CS# allows a forced USB boot for flash
-  recovery.
+  1 kΩ in series with the flash CS# and a jumper header (J1002, CS# to
+  3V3_D) force the USB boot for flash recovery.
 - FX3 clock: own 19.2 MHz crystal, FSLC straps for 19.2 MHz. The FX3 does not
   use the 160 MHz chain.
 - Ball D11 (O[60]) stays unconnected.
 - Footprints: FX3 `xqsdr:BGA-121_10x10mm_Layout11x11_P0.8mm_Ball0.3mm_Pad0.28mm_NSMD`
-  (AN70707 pad size). ECP5 `Package_BGA:BGA-256_14.0x14.0mm_Layout16x16_P0.8mm_Ball0.45mm_Pad0.32mm_NSMD`.
-  OPEN: check the ECP5 pad size against the Lattice package drawing.
+  (AN70707 pad size). ECP5 `xqsdr:Lattice_caBGA-256_14.0x14.0mm_Layout16x16_P0.8mm_Ball0.45mm_Pad0.36mm_NSMD`
+  (footprint audit, hardware/lib/FOOTPRINTS.md).
+
+## 3.3 Expansion headers P1 and P2
+
+HackRF-style female headers on top for add-on boards (`main/gen_09_fpga.py`
+docstring "EXPANSION HEADERS"). Samtec ESQ-120-14-G-D (P1) and
+ESQ-108-14-G-D (P2), through-hole elevated sockets, 11.05 mm insulator,
+fitted by hand (no 10-12 mm 2x20/2x8 socket with JLC stock). Add-on
+keep-out height below the add-on board: over the 6.0 mm shield cans of
+regions 03, 04 and 05a: 11.05 - 6.0 - 1.0 mm margin (can tolerance, solder
+fillet, board bow) = 4.0 mm for parts on the bottom side of the add-on;
+over the digital side (regions 09, 10, 12, 01; tallest main-board parts the
+IHLP-2525 / XAL4020 inductors, 3.0 mm max): 11.05 - 3.0 - 1.0 = 7.0 mm. All
+signals 3.3 V. The 3.3 V FPGA banks are full: P1 has 19 GPIO (target 24).
+Each GPIO and I2C line has 33 Ω at the FPGA side; TPD4E05U06 ESD arrays at
+the header pins. Every FPGA output that switches something (EXP_PWR_EN,
+EXP_VSYS_EN, EXP_PTT_OUT) has a 100 kΩ pull-down: off before configuration.
+
+P1 (2x20, pin 1 = odd row):
+
+| Pin | Signal | Pin | Signal |
+|---|---|---|---|
+| 1 | VSYS_EXP | 2 | VSYS_EXP |
+| 3 | GND | 4 | GND |
+| 5 | 5V0_EXP | 6 | 5V0_EXP |
+| 7 | 3V3_EXP | 8 | 3V3_EXP |
+| 9 | GND | 10 | GND |
+| 11 | EXP_SCL (4.7 kΩ pull-up) | 12 | EXP_SDA (4.7 kΩ pull-up) |
+| 13 | EXP_IO0 (SPI SCK) | 14 | GND |
+| 15 | EXP_IO1 (SPI MOSI) | 16 | EXP_IO2 (SPI MISO) |
+| 17 | EXP_IO3 (SPI CS) | 18 | GND |
+| 19 | EXP_IO4 | 20 | EXP_IO5 |
+| 21 | EXP_IO6 | 22 | GND |
+| 23 | EXP_IO7 | 24 | EXP_IO8 |
+| 25 | EXP_IO9 | 26 | GND |
+| 27 | EXP_IO10 | 28 | EXP_IO11 |
+| 29 | EXP_IO12 | 30 | GND |
+| 31 | EXP_IO13 | 32 | EXP_IO14 |
+| 33 | EXP_IO15 | 34 | GND |
+| 35 | EXP_IO16 | 36 | EXP_IO17 |
+| 37 | EXP_IO18 | 38 | GND |
+| 39 | GND | 40 | GND |
+
+- EXP_IO0–8: bank 0 (A2, B3, A3, A4, E4, D4, C4, B4, A8; top bank,
+  hot-socket safe). EXP_IO9–12: bank 2 (J15, J16, K15, K16). EXP_IO13–18:
+  bank 3 (L15, M15, N11, P11, P12, R16). Banks 2 and 3 have no hot-socket
+  support: an add-on must not drive EXP_IO9–18 while the main board is
+  unpowered.
+- Power: 3V3_EXP = TPS2553 from 3V3_D, 475/520/565 mA limit, FAULT to
+  EXP_PWR_FAULT_N; 5V0_EXP = TPS7A2050 from V5P6 (300 mA, current limit
+  0.36-0.73 A); both on EXP_PWR_EN. VSYS_EXP = board input after the
+  TPS2121 (5 V on USB, 9-16 V on DC) through an AO3407A switch
+  (EXP_VSYS_EN) and a 0.5 A / 30 V PTC. Budget: see firmware/NOTES.md 7.
+
+P2 (2x8):
+
+| Pin | Signal | Pin | Signal |
+|---|---|---|---|
+| 1 | EXP_PPS_OUT (74LVC1G04 output, 33 Ω; low before configuration) | 2 | GND |
+| 3 | EXP_TRIG_IN (1 kΩ series, 100 kΩ pull-down) | 4 | GND |
+| 5 | EXP_PTT_IN (active low, 10 kΩ pull-up, 1 kΩ series) | 6 | EXP_PTT_OUT (open drain 2N7002, active low, max 30 V / 100 mA, SMF24A) |
+| 7 | EXP_UART_TX (FPGA, 33 Ω) | 8 | EXP_UART_RX (FPGA, 1 kΩ, 100 kΩ pull-up) |
+| 9 | FX3_UART_TX (FX3 GPIO48, 33 Ω) | 10 | FX3_UART_RX (FX3 GPIO49, 1 kΩ) |
+| 11 | GND | 12 | GND |
+| 13 | EXP_REF_IN (10 MHz, 0-3.3 V CMOS or sine up to +10 dBm) | 14 | GND |
+| 15 | GND | 16 | GND |
+
+- EXP_REF_IN circuit: 100 Ω series, 100 nF DC block, 74LVC1GU04 with
+  1 MΩ feedback (self-biased linear stage; input range -0.5 to 6.5 V),
+  74LVC1G04, 33 Ω, FPGA ball C8 (PCLKT1_0). High-impedance input; 49.9 Ω
+  termination position at the pin (not fitted).
+- FX3 UART: GPIO48/49 are the UART of the 16-bit GPIF configuration
+  (001-52136 Table 7, "16-bit + UART + SPI + I2S"); free in this design.
 
 ## 3.2 Rules from the RF part datasheets
 
@@ -212,11 +330,15 @@ is correct.
 | LMK00105 output | Bank (VDDO) | Load |
 |---|---|---|
 | Q0 | A (1.8 V) | AD9251 CLK+ (CLK− to GND through 0.1 µF ∥ 33 kΩ; 33 kΩ is a basic part, 39 kΩ is not: CLK− 0.69 V instead of 0.72 V, sheet 04). ADC divider /2. |
-| Q1 | A (1.8 V) | FPGA bank 6 clock pin. ADC domain and DAC domain both use this 160 MHz clock. |
-| Q2 | B (3.3 V) | AD9744 CLOCK. |
-| Q3 | B (3.3 V) | MAX2871 #1 REF_IN (LO1, receive), AC coupled. |
-| Q4 | B (3.3 V) | MAX2871 #2 REF_IN (LO2, transmit), AC coupled. |
+| Q1 | A (1.8 V) | FPGA bank 6 clock pin, 33 Ω series (R205). ADC domain and DAC domain both use this 160 MHz clock. |
+| Q2 | B (3.3 V) | 33 Ω -> CLK_DAC, AD9744 #1 CLOCK (U501, sheet 05). |
+| Q3 | B (3.3 V) | MAX2871 #1 and #2 REF_IN (LO1, LO2), 22 Ω in each branch at the LMK, then AC coupled (TIMING.md S3). |
+| Q4 | B (3.3 V) | 33 Ω -> CLK_DACQ, AD9744 #2 CLOCK (U7006, sheet 07, 0 Ω link at the load). CLK_DAC and CLK_DACQ matched +-2 mm (TIMING.md section 6). |
 
+- OE (CLK_BUF_OE) comes from the FPGA (bank 0, ball A7) with a 10 kΩ
+  pull-down: all five outputs are Hi-Z (SNAS579G 7.3.3.1) before the FPGA
+  is configured, so no clock drives an unpowered or unconfigured input.
+  The gateware sets it high after DONE (firmware/NOTES.md).
 - All five outputs are in use. The DAC data leaves the FPGA in the Q1 domain.
   The FPGA PLL phase setting aligns the data to the DAC CLOCK (setup and hold
   from the AD9744 datasheet).
@@ -230,12 +352,18 @@ is correct.
 - SiT9365: 0.1 µF and 10 µF on VDD. OE pull-up (10 kΩ) when no signal drives it.
   LVDS output: VOD 300–450 mV, VOS 1.125–1.375 V. DC coupling into the LMK00105
   is allowed (input VCM 0.5–2.2 V). 100 Ω differential termination at the
-  LMK00105 input. LMK00105 SEL = GND (CLKin). OE pull-up (internal pull-down).
-  Each used output has a 0 Ω series position. Unused outputs stay open.
+  LMK00105 input. LMK00105 SEL = GND (CLKin). LMK00105 OE from the FPGA
+  with a 10 kΩ pull-down (above). Each used output has a series position
+  (0 Ω, 33 Ω on CLK_ADC, CLK_FPGA, CLK_DAC, CLK_DACQ). Unused outputs: none.
 - MAX-M10S: pin 15 VIO_SEL stays open for V_IO = 3.3 V. Do not hold TIMEPULSE
-  low at power-up (SAFEBOOT_N connects to it inside the module through 1 kΩ).
-- GPS: MAX-M10S on 3V3_D, UART and TIMEPULSE to bank 3, active antenna supply
-  through the module VCC_RF output. OPEN: confirm from the integration manual.
+  low at power-up (SAFEBOOT_N connects to it inside the module through 1 kΩ):
+  4.7 kΩ pull-up from GPS_PPS_S to 3V3_GPS, PULLMODE=UP on GPS_PPS; if the
+  module does not answer, the firmware pulses GPS_RESET_N.
+- GPS: MAX-M10S VCC, V_IO and V_BCKP on 3V3_GPS (ferrite bead from 3V3_D;
+  V_IO <= VCC + 0.3 V). UART and TIMEPULSE to bank 3. Active antenna supply
+  from VCC_RF (UBX-20053088 4.3.4): 22 Ω 2512 (short-circuit current
+  152 mA < ICC_RF 250 mA absolute maximum), 10 nF bias-T filter capacitor,
+  27 nH (LQW18AN, 440 mA) to the antenna line, 47 pF DC block to RF_IN.
 
 ## 5. Signal paths and net names
 
@@ -250,7 +378,7 @@ with `CLK_`, control nets with the block name.
 | DAC | `DAC_IOUTA`, `DAC_IOUTB` → ADT4-6T+ 1:4 → `RF_DAC_OUT` → relay K501 split before the filters: released `RF_DAC_HF` → dac_lpf_54m → `RF_HF_TX_OUT`; energised `DACS_IF_IN` → if_tx_bpf → `IF_TX` (a direct LPF → BPF cascade loses 10 dB of 90 MHz image rejection, sheet 05) |
 | WB transmit | 144-146 MHz: `IF_TX` → `RF_WB_TX_MIX`; 430 MHz and up: `TXI_P/N` (sheet 05 K502), `TXQ_IOUTA/B` → `TXI_BB*`, `TXQ_BB*` → ADL5375 → `WBTX_MOD_O`; PE42420 → `RF_WB_TX_SB_IN` / `RF_WB_TX_SB_OUT` → `RF_WB_TX_OUT` |
 | LO | `RF_LO1` (to RX mixer), `RF_LO2` (to TX mixer), `RF_LO2B` (LO2 output B, to the ADL5375) |
-| Clocks | `CLK_160_LVDS_P/N`, `CLK_ADC`, `CLK_FPGA`, `CLK_DAC`, `CLK_REF_LO1`, `CLK_REF_LO2`, `CLK_TCXO`, `CLK_TCXO_SQ`, `GPS_PPS` |
+| Clocks | `CLK_160_LVDS_P/N`, `CLK_ADC`, `CLK_FPGA`, `CLK_DAC`, `CLK_DACQ`, `CLK_REF_LO1`, `CLK_REF_LO2`, `CLK_TCXO`, `CLK_TCXO_SQ`, `GPS_PPS` |
 
 ## 6. Cable between the main board and the PA board
 
@@ -270,13 +398,15 @@ with `CLK_`, control nets with the block name.
 
 PA DC supply (not part of the cable; `pa/gen_01_power.py`):
 - The PA board takes 11-15 V at about 4 A on its XT60 input. The board fuse
-  is a 7.5 A mini blade fuse (breaking capacity 1 kA at 32 VDC).
+  is a 7.5 A mini blade fuse, Littelfuse 029707.5WXNV (breaking capacity
+  1 kA at 32 VDC), in a Keystone 3568 holder (both fitted by hand).
 - WIRING RULE: a battery lead has its own fuse at the battery terminal
   (less than 20 cm from it), 10 A, with a breaking capacity above the
   short-circuit current of the battery. A blade fuse breaks 1 kA; a large
   LiFePO4 pack needs a MIDI, ANL or class T fuse. Wire 1.5 mm2 or more.
 - Firmware limit (DECISIONS.md 6.2, drain clamp): the PA trips when a
-  drain peak exceeds about 30 V. The drain peak is PA_VIN + RF swing, so
+  drain peak exceeds about 29.2 V (clamp node trip 28.9-29.5 V worst
+  case). The drain peak is PA_VIN + RF swing, so
   the firmware lowers the drive above PA_VIN 14.0 V and with the measured
   reflected power. A 15 V supply with a mismatched antenna gives trips,
   not damage.
@@ -308,7 +438,7 @@ Generators: `pa/gen_0N_*.py` (each docstring has the values and sources).
 | 01_power | DC input (XT60), 7.5 A mini blade fuse (hand-fitted holder), reverse P-FET, SMBJ16A, drain supply switch (PA_TX_EN, soft start), LM317M 8.25 V and 5.1 V, TPS7A2033 3.3 V, driver supply switch |
 | 02_driver | 3 dB pad, PHA-13HLN+ (8 V), ADT4-6T+ (50 ohm to 12.5 ohm) to the gates |
 | 03_final | 2x PD55015-E in parallel, single-ended class A, R_PA 4.5 ohm; 2.2 ohm gate stoppers, 22 ohm swamping, 280 ohm + 560 nH drain-gate feedback per device; one SRP1265A-150M drain choke and one 2 x 100 nF DC block per device; ES1D + SMBJ28A drain clamp |
-| 04_bias | Per-device 20 mohm shunt + INA240A1, OPA2171 integrator servo, PWM setpoint (hardware limit 1.694 A), bias kill; LM339 trips (reflected power, over-current, over-temperature 52.5 C, open NTC), fault latch, hardware enable gate (74HC21); bias enable = TX delay (5.8 ms min, reset at each PTT off) AND drain power-good (with hysteresis) AND valid band |
+| 04_bias | Per-device 20 mohm shunt + INA240A1, OPA2171 integrator servo, PWM setpoint (Idq 1.50 A per device at 91 % PWM; hardware limit 1.647 A nominal, 1.57-1.72 A worst case), bias kill; LM339 trips (reflected power, over-current, over-temperature 52.5 C, open NTC, drain over-voltage against a REF3325 2.5 V reference), fault latch, hardware enable gate (74HC21); bias enable = TX delay (5.8 ms min, reset at each PTT off) AND drain power-good (with hysteresis) AND valid band |
 | 05_lpf | 7 transforming LPFs (calc/pa_lpf_real.json), G6S-2F relays (two per band), 74HC237 (band code latched while PA_TX_EN is high; Y0 = no filter to the bias gate) + TPL7407LA band select, toroid fallback (2512 7 A links) and trim positions |
 | 06_tr_cpl | T/R relay (G6S-2F), return-conductor shunt coupler (antenna SMA shell island: no other contact to GND, DECISIONS.md 6.2), 8.2 pF 250 V voltage sample, ADA4891-2 sum/difference amplifiers, BAT54S detectors, reflected-power threshold with a matched BAT54S (temperature compensation), sample output |
 | 07_mcu | STM32G031F8P6, RS-485 and PTT receiver (THVD1450), RJ45, interlock relay, TCA9534, TMP102, heat-sink NTC, fan drive, SWD |
@@ -318,3 +448,8 @@ input, 54.6 ohm with the 3 dB pad), `RF_HF_RX_IN` (receive return; shorted
 to GND by the T/R relay during transmit), `RF_CPL_IN` (forward sample,
 50 ohm source, about -6 dBm at 15 W forward; ADC channel B full scale
 +10 dBm). The antenna SMA is the fourth coax port (`PA_ANT`).
+All four PA SMAs are VERTICAL through-hole jacks (BWSMA-KE-Z001, LCSC
+C496549; the 1.6 mm edge-mount 132289 of the main board does not fit
+the 0.8 mm PA board). Panel access: a short pigtail to a bulkhead jack;
+for `PA_ANT` the bulkhead must be isolated from the panel (island rule,
+DECISIONS.md 6.2). `PA_ANT` carries 15 W, 58 V peak at VSWR 3.

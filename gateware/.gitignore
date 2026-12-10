@@ -1,1 +1,4 @@
 top/build/
+sim/build/
+syn/build/
+__pycache__/

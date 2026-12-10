@@ -49,6 +49,9 @@ Iq VSP VSN 0.95m
 * transparent before). Its time constant is 1 s: during a hold of 0.1 s
 * a held bit (0 or 1) moves less than 0.1 toward a changed input, so an
 * output stays above 90 % or below 10 % of VCC.
+* The held address enters the output product limited to -0.5..1.5 (no effect
+* in normal operation): without the limit a Newton step with a collapsed
+* supply (bench_pa_logic G, PA_5V short) overflowed the product.
 * Pins: 1 A0, 2 A1, 3 A2, 4 /LE, 5 /E1, 6 E2, 7 Y7, 8 GND, 9 Y6, 10 Y5,
 * 11 Y4, 12 Y3, 13 Y2, 14 Y1, 15 Y0, 16 VCC
 .subckt HC237 A0 A1 A2 LEN E1N E2 Y7 GND Y6 Y5 Y4 Y3 Y2 Y1 Y0 VCC
@@ -65,14 +68,14 @@ Bs2 int_i2 int_a2 I = V(int_i2,int_a2) * (1e-9 + 0.1*V(int_k))
 Ch0 int_a0 0 1n
 Ch1 int_a1 0 1n
 Ch2 int_a2 0 1n
-B0 int_y0 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*(1-V(int_a1))*(1-V(int_a2))
-B1 int_y1 0 V = V(int_vcc)*V(int_e)*V(int_a0)*(1-V(int_a1))*(1-V(int_a2))
-B2 int_y2 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*V(int_a1)*(1-V(int_a2))
-B3 int_y3 0 V = V(int_vcc)*V(int_e)*V(int_a0)*V(int_a1)*(1-V(int_a2))
-B4 int_y4 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*(1-V(int_a1))*V(int_a2)
-B5 int_y5 0 V = V(int_vcc)*V(int_e)*V(int_a0)*(1-V(int_a1))*V(int_a2)
-B6 int_y6 0 V = V(int_vcc)*V(int_e)*(1-V(int_a0))*V(int_a1)*V(int_a2)
-B7 int_y7 0 V = V(int_vcc)*V(int_e)*V(int_a0)*V(int_a1)*V(int_a2)
+B0 int_y0 0 V = V(int_vcc)*V(int_e)*(1-min(max(V(int_a0),-0.5),1.5))*(1-min(max(V(int_a1),-0.5),1.5))*(1-min(max(V(int_a2),-0.5),1.5))
+B1 int_y1 0 V = V(int_vcc)*V(int_e)*min(max(V(int_a0),-0.5),1.5)*(1-min(max(V(int_a1),-0.5),1.5))*(1-min(max(V(int_a2),-0.5),1.5))
+B2 int_y2 0 V = V(int_vcc)*V(int_e)*(1-min(max(V(int_a0),-0.5),1.5))*min(max(V(int_a1),-0.5),1.5)*(1-min(max(V(int_a2),-0.5),1.5))
+B3 int_y3 0 V = V(int_vcc)*V(int_e)*min(max(V(int_a0),-0.5),1.5)*min(max(V(int_a1),-0.5),1.5)*(1-min(max(V(int_a2),-0.5),1.5))
+B4 int_y4 0 V = V(int_vcc)*V(int_e)*(1-min(max(V(int_a0),-0.5),1.5))*(1-min(max(V(int_a1),-0.5),1.5))*min(max(V(int_a2),-0.5),1.5)
+B5 int_y5 0 V = V(int_vcc)*V(int_e)*min(max(V(int_a0),-0.5),1.5)*(1-min(max(V(int_a1),-0.5),1.5))*min(max(V(int_a2),-0.5),1.5)
+B6 int_y6 0 V = V(int_vcc)*V(int_e)*(1-min(max(V(int_a0),-0.5),1.5))*min(max(V(int_a1),-0.5),1.5)*min(max(V(int_a2),-0.5),1.5)
+B7 int_y7 0 V = V(int_vcc)*V(int_e)*min(max(V(int_a0),-0.5),1.5)*min(max(V(int_a1),-0.5),1.5)*min(max(V(int_a2),-0.5),1.5)
 R0 int_y0 Y0 50
 R1 int_y1 Y1 50
 R2 int_y2 Y2 50

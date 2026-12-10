@@ -60,6 +60,12 @@ CSB has a 10 kohm pull-up to 1V8_D. The SPI is 3-wire (SDIO), SCLK period
    each transmission. The uncalibrated suppression is about 35-40 dBc;
    the target after calibration is 45 dBc (sideband) and 50 dBc (LO),
    calc/wb_filters.py tx_iq.
+6. End of transmit: set EN_5V0_TXMIX and EN_5V0_IQ low first and
+   EN_5V0_TX (the V5P6_TX converter) at least 1 ms later; at the start,
+   EN_5V0_TX first. If V5P6_TX stops while the other transmit LDOs are
+   on, the 314 uF of the TX mixer supply feed the IQ loads backwards
+   through the TXMIX LDO bypass diode (VOUT - VIN about 0.4 V, above the
+   0.3 V absolute maximum; bench_power.py txoff, sheet 01 CHANGE 8).
 
 ## 3. Frequency plan (calc/lo_loop.py, calc/wb_filters.py, DECISIONS.md 14)
 
@@ -86,3 +92,94 @@ generator, PA_PTT_N included (`r_PA_PTT_N <= lfsr[...]`). PA_PTT_N low is
 Never connect the PA board to a main board that runs the placeholder
 gateware. Never connect an antenna or a load to the transmit outputs
 while it runs: the relay and enable outputs also toggle at random.
+
+## 5. Start-up order after configuration (review 2026-12-10)
+
+The hardware keeps these outputs in a safe state with pull-ups or
+pull-downs until the FPGA drives them. The gateware and the FX3 firmware
+must release them in this order:
+
+1. `CLK_BUF_OE` (bank 0, ball A7, 10 kohm pull-down) high: the first
+   action after DONE. It enables all five LMK00105 outputs: CLK_ADC,
+   CLK_FPGA, CLK_DAC / CLK_DACQ and the two MAX2871 references. Before
+   this the FPGA has no 160 MHz clock: the logic that sets the pin must
+   run without it (no PLL, no CLK_FPGA domain). Then wait for the PLL
+   lock (EHXPLLL LOCK) before the ADC and DAC domains start.
+   Source: sheet 02 docstring (review B1), LMK00105 SNAS579G 7.3.3.1
+   (OE low = outputs Hi-Z; the OE input is synchronised to the clock,
+   the outputs start at the second falling input edge).
+2. `ADC_OEB` (bank 7, ball K1, 1 kohm pull-up) low after the ADC clock
+   runs: the AD9251 outputs are Hi-Z until then (sheet 04, review B3).
+   The SPI (section 1) works with OEB high.
+3. The FX3 firmware starts the GPIF II state machine only after
+   FPGA_DONE is high. `GPIF_SLCS_N` has a 1 kohm pull-up (slave FIFO not
+   selected) until the FPGA drives it (sheet 10, review C9).
+4. GPS: if the MAX-M10S does not answer on the UART after configuration
+   (safe boot because TIMEPULSE was low at its start), pulse
+   `GPS_RESET_N` low for at least 1 ms (open drain). TIMEPULSE has a
+   4.7 kohm pull-up (sheet 02, review C4).
+5. The I/O banks 6 and 7 (1V8_D) come up last (sheet 01 CHANGE 7): the
+   FX3 RESET# is released about 10 ms after 1V8_D and 1V2_FX3.
+6. FPGA configuration (CHANGE 2026-12-10, DECISIONS.md 15): the FPGA
+   loads itself from its own flash U902 (master SPI) at every power-up.
+   The FX3 no longer loads the FPGA: it waits for FPGA_DONE (time-out
+   about 300 ms), keeps GPIO51 (FPGA_INITN) as an input (a hardware hold,
+   Q902, pulls INITN low until PG_DIG), and may pulse FPGA_PROGRAMN to
+   restart the configuration. FPGA flash update: host -> FX3 vendor
+   requests -> GPIF command thread -> gateware -> MSPI pins (USRMCLK
+   primitive for MCLK). Recovery: JTAG J901. Slave SPI from the FX3 is
+   the hardware fallback only (PROTOCOL.md 11.2).
+
+## 6. PA board bias setpoint (PA MCU, sheet 04, DECISIONS.md 6.2)
+
+The bias setpoint is the average of the PB4 PWM (TIM3_CH1, 15.6 kHz;
+64 MHz / 4096 counts, so one count is about 0.4 mA of Idq). The divider
+10 k / 30.1 k / 10 k gives PA_BIAS_SET = duty x 3.3 V x 0.1996, and the
+servo holds the drain current at PA_BIAS_SET / 0.4 V/A per device.
+
+| Idq per device | PWM duty (nominal) |
+|---|---|
+| 0.50 A | 30.4 % |
+| 1.00 A | 60.7 % |
+| 1.35 A | 82.0 % |
+| 1.50 A (design value) | 91.1 % |
+| hardware limit | 100 % = 1.647 A nominal (1.57-1.72 A over tolerances) |
+
+Rules:
+1. Design Idq is 1.50 A per device (changed from 1.65 A on 2026-12-10).
+   It is below the hardware limit on every board (low corner 1.57 A).
+2. The nominal duty can be wrong by up to about +-4.7 % of the current
+   (PA_3V3, divider, shunt, INA240, OPA2171). Trim it at each PTT: read
+   PA_ISNS_1/2 (ADC, VREFINT-corrected) after the servo has settled
+   (40 ms) and correct the duty so that the mean of the two currents is
+   1.50 A. Do not set a duty above 97 %: no board needs it for 1.50 A,
+   and a duty near 100 % means a sense or servo fault.
+3. No duty ramp is necessary at PTT on or off: the hardware kills the
+   bias at PTT off, and the integrator restarts from zero at each PTT
+   (sheet 04).
+
+## 7. Expansion headers P1 and P2 (sheet 09, CONNECTIONS.md 3.3)
+
+1. EXP_PWR_EN (3V3_EXP + 5V0_EXP) and EXP_VSYS_EN (VSYS_EXP) stay low
+   until the gateware and the FX3 firmware know the add-on and the power
+   budget. Budget (sheet 09 docstring): the three expansion rails at
+   their limits add about 8.3 W at VSYS. At DC below 12 V do not run the
+   expansion rails and the transmit chain at the same time (else the DC
+   input reaches about 3 A at 9 V: fuse 3 A, TPS2121 limit 3.0 A min).
+   On USB only, only 3V3_EXP is allowed, and only with a Type-C 1.5 A
+   (or better) source and at most the HF receive chain on.
+2. EXP_PWR_FAULT_N low = 3V3_EXP in current limit: set EXP_PWR_EN low.
+3. EXP_PTT_OUT high = P2 pin 6 pulled to GND (PTT active). Drive it only
+   while the board transmits, with the same timing as PA_PTT_N (section 2
+   rule 4). It is low (PTT inactive) before configuration.
+4. EXP_IO9-18 are on the left/right banks (no hot socketing): keep them
+   inputs (tri-state) until the add-on is known; an add-on must not drive
+   them while the main board is unpowered.
+5. EXP_IO0-3 are the default SPI of an add-on (SCK, MOSI, MISO, CS). The
+   add-on I2C (EXP_SCL, EXP_SDA) is open drain with 4.7 kohm pull-ups; it
+   is not the HD3SS3220/FX3 bus.
+6. EXP_PPS_N is inverted by the 74LVC1G04: drive EXP_PPS_N low for a high
+   PPS pulse on P2 pin 1.
+7. EXP_REF_IN (ball C8, PCLKT) carries an external 10 MHz reference after
+   the squarer; with no signal the squarer output is undefined (noise):
+   the gateware must check the frequency before it uses it.

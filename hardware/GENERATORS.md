@@ -36,7 +36,9 @@ All sheets follow these rules. `main/gen_02_clock.py` is the reference sheet.
   1 µF and up, C0G for all capacitors in signal filters and RF paths,
   voltage rating at least 2 x the working voltage.
 - RF connectors: `Connector:Conn_Coaxial`, footprint
-  `Connector_Coaxial:SMA_Amphenol_132289_EdgeMount`.
+  `Connector_Coaxial:SMA_Amphenol_132289_EdgeMount` (main board, 1.6 mm).
+  The PA board (0.8 mm) uses vertical through-hole jacks, footprint
+  `xqsdr:SMA_Amphenol_132134_Vertical_BWSMA-KE-Z001` (132134 land pattern with 1.5 mm leg holes, `pa/pa_common.py`).
 - Build: `main/build.sh` (all sheets, KiCad canonical form, ERC report in
   `main/erc.rpt`, then `common/fp_pin_check.py`). A sheet is complete when
   ERC shows no error that belongs to that sheet and fp_pin_check shows no
@@ -94,6 +96,15 @@ related nets in one bank. The FPGA sheet generator reads all files and assigns
 the balls. A net that is in no file stays unconnected at the FPGA and the
 check reports it.
 
+Optional fields: `pull` (up, down, none: .lpf PULLMODE), `drive` (mA) and
+`slew` (SLOW, FAST) for outputs (.lpf DRIVE, SLEWRATE; nextpnr sets DRIVE
+only on 3.3 V pins), `ball` (fixed ball), `pwrup_high` (true/false: the net
+can be high before the FPGA is configured; else inferred from `pull`, the
+note and `dir`). `fpga_pinmap.py` fails when a safety output (bias-tee or
+regulator enable) shares an A/B or C/D ball pair of banks 2, 3, 6, 7 with
+a net that can be high before configuration (FPGA-DS-02012 v3.4 3.6).
+`gen_09_fpga.py` runs last in `build.sh`, after all nets files.
+
 ## Part census
 
 JLCPCB charges a setup fee for each different extended part in an order.
@@ -119,3 +130,13 @@ the board or in the JLC basic library. Filter part merges are made in
   uses this name to find rails that a regulator drives.
 - `GND` is a ground alias in ngspice. A subcircuit pin called `GND` is
   connected to global ground.
+- Reverse paths (2026-12-10): the LDO models (TPS7A20, TLV757P, LP5907)
+  have the pass-device body diode (parameter `BODY`; the main board sets
+  `BODY=1` in Sim.Params, the default 0 keeps the PA models unchanged),
+  and the buck models (TPS62A02, TPS62933) conduct backwards in dropout
+  and have the FET body diodes. When a bench replaces a regulator output
+  with an ideal stub source, `sim.py` sets `BODY=0` on that regulator and
+  opens its OUT-to-IN bypass Schottky (D1N5819WS): else the stub would
+  feed the unpowered input. A `.model` used with an `area=` instance
+  parameter must be global (outside the `.subckt`), and the area must be
+  given as `area={...}` (a positional area fails in ngspice here).

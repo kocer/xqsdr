@@ -86,8 +86,25 @@ Outputs: channel-multiplexed (interleaved) CMOS on port A, DRVDD 1.8 V
   A. The FPGA can always read channel A.
 SPI: CSB (10 kohm pull-up to 1V8_D: no SPI access before the FPGA is
   configured; the internal pull-up is 26 kohm), SCLK, SDIO on bank 6.
-  OEB, PDWN, SYNC to GND (30 kohm internal pull-downs, Table 8; power
-  down and output disable are SPI functions).
+  PDWN, SYNC to GND (30 kohm internal pull-downs, Table 8; power down is
+  an SPI function).
+OEB (pin 47, Table 8: "Enable Channel A and Channel B digital outputs if
+  low, tristate outputs if high", 30 kohm internal pull-down), review B3:
+  with OEB at GND the outputs drove the FPGA bank 6 balls as soon as
+  1V8_D was up, before configuration; seven ADC data nets share A/B or
+  C/D ball pairs (FPGA-DS-02012 3.6). Now ADC_OEB: 1 kohm pull-up to
+  1V8_D, FPGA ball K2 (bank 7, 1.8 V; its pair ball K1 is the GPIF
+  PCLK loop-back input, an input from the FX3 side, no safety line), the
+  gateware drives it low after configuration. Pull-up value: the ECP5
+  weak pull-down sinks up to 150 uA (FPGA-DS-02012 Table 3.7 IPD) and
+  the OEB pull-down up to 75 uA (Table 3, logic inputs with the 30 kohm
+  pull-down: high-level input current 50-75 uA, VIH 1.2 V; OEB has the
+  same 30 kohm pull-down, Table 8): 1.71 V - 1 kohm x 225 uA = 1.49 V
+  > 1.2 V. 10 kohm would give 1.71 - 2.25 < 1.2 V (fail). Driven low:
+  1.8 mA, LVCMOS18 output.
+  Port A carries the interleaved data: Figure 3 "CMOS Interleaved Output
+  Timing, Output as Appears on Channel A Output Pins" and register 0x14
+  bit 5 (output mux). Port B stays open (checked, review B3).
 Supplies: AVDD 1V8_A, DRVDD 1V8_D (two separate supplies, page 33):
   100 nF at each supply pin + 10 uF per rail.
 """
@@ -122,6 +139,10 @@ NETS = (
         "pull": "up", "note": "AD9251 CSB, 10 kohm pull-up to 1V8_D"},
        {"net": "ADC_SDIO", "dir": "inout", "bank_v": 1.8, "clock": False, "group": "adc_spi",
         "note": "AD9251 SDIO/DCS, 3-wire SPI data"},
+       {"net": "ADC_OEB", "dir": "out", "bank_v": 1.8, "clock": False, "group": "adc_oeb",
+        "ball": "K2", "pull": "up",
+        "note": "AD9251 OEB (pin 47), 1 kohm pull-up to 1V8_D: outputs Hi-Z before "
+                "configuration; the gateware drives it low (outputs on)"},
        {"net": "ADCB_SEL", "dir": "out", "bank_v": 3.3, "clock": False, "group": "pa_cpl",
         "note": "TPL7407LA IN1 (U402): high = relay K401 on = coupler sample RF_CPL_IN "
                 "on ADC channel B (HF transmit only); low = IF_RX_AMP"}])
@@ -165,7 +186,7 @@ b.ic(ADC, "AD9251BCPZ-80", m, fp=FP_ADC, unit=3, ref=REF, fields=dict(FIELDS))
 
 # ------------------------------------------------------------------ unit 4: control
 b.ic(ADC, "AD9251BCPZ-80",
-     {"3": "GND", "44": "ADC_SDIO", "45": "ADC_SCLK", "46": "ADC_CSB", "47": "GND",
+     {"3": "GND", "44": "ADC_SDIO", "45": "ADC_SCLK", "46": "ADC_CSB", "47": "ADC_OEB",
       "48": "GND", **{p: "1V8_D" for p in ("10", "19", "28", "37")},
       **{p: "NC" for p in ("4", "5", "25", "26")}},
      fp=FP_ADC, unit=4, ref=REF, fields=dict(FIELDS))
@@ -200,6 +221,12 @@ V.relay(b, "ADCB_K", "ADCB_K_L", "ADCB_SRC", "IF_RX_AMP", "RF_CPL_IN",
 V.r(b, "49.9", "ADCB_CPL_T", "GND")
 input_net("ADCB_SRC", "ADCB", "ADC_VINB_P", "ADC_VINB_N", "12pF", cdnp=True)
 V.driver(b, ["ADCB_SEL"] + ["GND"] * 6, ["ADCB_K_L"] + ["NC"] * 6)
+
+# OEB pull-up (review B3, docstring). Placed last: other references keep.
+V.r(b, "1k", "ADC_OEB", "1V8_D")
+# Bring-up test points (BRINGUP.md M4, M5)
+for n in ('ADC_OEB', 'GND'):
+    b.ic("Connector:TestPoint", "TP", {"1": n}, prefix="TP", fp="TestPoint:TestPoint_Pad_D1.0mm", sim=False)
 
 write(s)
 print("04_adc:", len(b.parts), "parts")

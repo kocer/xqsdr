@@ -1,0 +1,78 @@
+(version 1)
+# xqsdr PA board custom rules. Written by mkpcb.py: change mkpcb.py, not
+# this file. Sources: JLCPCB capabilities (multilayer, 2 oz, read
+# 2026-12-10), widths from calc/pa_pcb_impedance.py (JLC04082H-7628),
+# DECISIONS.md 6.2 (island rule), FLOORPLAN.md (reasons).
+
+# --- 50 ohm lines ------------------------------------------------------------
+(rule "RF50 L1 CPWG 0.295 mm, gap 0.25 mm"
+  (layer "F.Cu") (condition "A.NetClass == 'RF50'")
+  (constraint track_width (min 0.265mm) (opt 0.295mm)))
+(rule "RF50 L3 stripline 0.17 mm"
+  (layer "In2.Cu") (condition "A.NetClass == 'RF50'")
+  (constraint track_width (min 0.15mm) (opt 0.17mm)))
+(rule "RF50_HV L1 0.335 mm, 0.6 mm to GND"
+  (layer "F.Cu") (condition "A.NetClass == 'RF50_HV'")
+  (constraint track_width (min 0.305mm) (opt 0.335mm)))
+(rule "RF50_HV, LPF and LOWZ only on L1"
+  (layer inner) (condition "A.NetClass == 'RF50_HV' || A.NetClass == 'LPF' || A.NetClass == 'LOWZ'")
+  (constraint disallow track))
+
+# --- 4.5 ohm side --------------------------------------------------------------
+# Input bus PA_RF_OUT: microstrip with Z0 near R_PA (4.5-6 ohm) along the
+# input relay row (FLOORPLAN.md 3.2).
+(rule "LOWZ bus PA_RF_OUT 5.7-7.8 mm"
+  (condition "A.NetName == 'PA_RF_OUT'")
+  (constraint track_width (min 5.7mm) (opt 7.8mm)))
+(rule "LOWZ arms 2.5 mm min"
+  (condition "A.NetClass == 'LOWZ' && A.NetName != 'PA_RF_OUT'")
+  (constraint track_width (min 2.5mm)))
+
+# --- Power ---------------------------------------------------------------------
+(rule "DC input and drain supply 2.5 mm min"
+  (condition "A.NetName == 'PA_VIN_RAW' || A.NetName == 'PA_VIN_F' || A.NetName == 'PA_VIN' || A.NetName == 'PA_VDRAIN'")
+  (constraint track_width (min 2.5mm)))
+
+# --- Antenna island (DECISIONS.md 6.2, sheet 06 note) ----------------------------
+# The J6002 shell copper (PA_ANT_SH) touches GND only through the four
+# 1.6 ohm shunts. Under the island: no copper on L2-L4 (rule area
+# ISLAND_J6002_KO). Inside the island: no GND track, no via of any net.
+(rule "island: no GND track or via"
+  (condition "A.NetName == 'GND' && A.intersectsArea('ISLAND_J6002')")
+  (constraint disallow track via))
+(rule "island: no via (no stitching)"
+  (condition "A.Type == 'Via' && A.intersectsArea('ISLAND_J6002')")
+  (constraint disallow via))
+(rule "island: 0.6 mm to other nets"
+  (condition "A.NetClass == 'ISLAND' && B.NetName != 'PA_ANT_SH' && B.NetName != 'PA_ANT'")
+  (constraint clearance (min 0.6mm)))
+
+# --- Heat sink (bottom side, GND) --------------------------------------------------
+# HEATSINK = outline of the heat sink under the board: no through-hole pad
+# other than GND (component leads would touch the heat sink). HS_EXPOSED_*
+# = bare copper (mask opening) on B.Cu: GND only, no other via or track.
+(rule "heat sink: no THT lead except GND"
+  (condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.NetName != 'GND' && A.intersectsArea('HEATSINK')")
+  (constraint disallow pad))
+(rule "heat sink exposed copper: GND only"
+  (layer "B.Cu") (condition "A.NetName != 'GND' && A.NetName != '' && (A.intersectsArea('HS_EXPOSED_Q3001') || A.intersectsArea('HS_EXPOSED_Q3002'))")
+  (constraint disallow track via zone))
+
+# --- JLCPCB drill and copper rules (multilayer, 2 oz outer) ------------------------
+(rule "PTH pad annular ring (JLC 2 oz 0.254)"
+  (condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole'")
+  (constraint annular_width (min 0.25mm)))
+(rule "PTH pad hole to hole (JLC 0.45)"
+  (condition "A.Type == 'Pad' && B.Type == 'Pad' && A.Pad_Type == 'Through-hole' && B.Pad_Type == 'Through-hole' && !A.isPlated() == !B.isPlated()")
+  (constraint hole_to_hole (min 0.45mm)))
+(rule "PTH hole to copper, outer (JLC 0.28)"
+  (layer outer) (condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole'")
+  (constraint hole_clearance (min 0.28mm)))
+(rule "PTH hole to copper, inner (JLC 0.30)"
+  (layer inner) (condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole'")
+  (constraint hole_clearance (min 0.3mm)))
+
+# --- Edge: RJ45 and XT60 faces on the board edge -------------------------------------
+(rule "edge connectors"
+  (condition "A.memberOfFootprint('J1001') || A.memberOfFootprint('J7001')")
+  (constraint edge_clearance (min 0mm)))

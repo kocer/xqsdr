@@ -55,6 +55,14 @@ Current rating (DNP links excluded): each string part must have an Irms
   (calc/part_merges.json, note there). Cost: Monte Carlo A2 40.79 ->
   38.82 dB (600 samples; the 22 nH parts are 5 %), nominal A2 49.1 dB
   unchanged. Accepted with the trim positions, as the misses below.
+  ACCEPTED LOW MARGIN (review of 2026-12-10): 12-10 m arms 1 and 3 are
+  one 1812SMS-22N each (3.0 A) at 2.79 / 2.88 A RMS worst case: margin
+  7 % / 4 %. The current is the VSWR 3 worst case; the reflected-power
+  trip opens at VSWR 2.2 (40 m) to 2.7 (6 m) (bench_pa_cpl), so operation stays
+  below it. A split into a higher-current string is not possible
+  without a new filter response: 22 nH is the smallest value of the
+  series (no 2 x 11 nH), and parallel parts are not supported by the
+  generator. Decision: accept.
 
 MONTE CARLO MISSES (calc/pa_lpf_real.json, FILTERS.md 5.4/5.5; values
   after the part merges of calc/merge.py, 600 / 1000 samples), decision:
@@ -69,7 +77,11 @@ MONTE CARLO MISSES (calc/pa_lpf_real.json, FILTERS.md 5.4/5.5; values
      Replacing only the 5 % capacitors (series pairs of 1 % parts) does
      not remove the inductor part of the spread.
   2. The string mutual inductance and the board parasitics (relay
-     inductance, pads) move the notches more than the 0.5-1 dB miss. Only
+     inductance, pads) move the notches more than the 0.5-1 dB miss.
+     Air-core parts end to end on one axis couple: ESTIMATE +5 to +10 %
+     string inductance against the sum of the part values (FastHenry or
+     the measurement gives the value); the trim starts with the tank
+     capacitors 5-10 % below the calc values in mind. Only
      a measurement on the assembled board can correct them, so each tank
      capacitor and each output shunt capacitor has a DNP trim position
      (0805) in parallel (DECISIONS 6: "the final adjustment uses a

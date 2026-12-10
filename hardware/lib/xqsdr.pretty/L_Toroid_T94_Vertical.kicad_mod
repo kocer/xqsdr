@@ -1,6 +1,6 @@
 (footprint "L_Toroid_T94_Vertical" (version 20240108) (generator "gen_fp")
   (layer "F.Cu")
-  (descr "Elde sarilmis T94 toz demir toroid, dikey, 2 uc. Govde 23.93 mm dis cap, 14.22 mm ic cap. Ped araligi 19.14 mm.")
+  (descr "Hand-wound T94 iron-powder toroid, vertical, 2 leads. Body 23.93 mm outer diameter, 14.22 mm inner diameter. Pad spacing 19.14 mm.")
   (tags "inductor toroid hand-wound T94")
   (attr through_hole)
   (property "Reference" "L" (at 0 -14.16 0) (layer "F.SilkS")

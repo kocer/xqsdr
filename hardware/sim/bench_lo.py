@@ -75,7 +75,9 @@ def main():
     text = cir[0]
     ok = True
     # ---------------------------------------------------------------- 1 + 2
-    bench = ctrl(1, 1) + """
+    # CLK_BUF_OE high (FPGA configured): the LMK00105 outputs run (sheet 02
+    # review B1: OE comes from the FPGA, 10 kohm pull-down).
+    bench = ctrl(1, 1) + "Roe_drv CLK_BUF_OE int_oe 100\nVoe int_oe 0 dc 3.3\n" + """
 .option method=gear reltol=1e-3
 .tran 50p 3u 2u
 .meas tran i_lo1 avg i(vstub_3v3_lo1) from=2.5u to=3u

@@ -24,7 +24,7 @@ FP_C0805 = "Capacitor_SMD:C_0805_2012Metric"
 FP_C1206 = "Capacitor_SMD:C_1206_3216Metric"
 FP_L0603 = "Inductor_SMD:L_0603_1608Metric"
 FP_L0805 = "Inductor_SMD:L_0805_2012Metric"
-FP_L1008 = "Inductor_SMD:L_1008_2520Metric"
+FP_L1008 = "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 
 # Connectors that are fitted by hand after JLC assembly (no LCSC code):
 # footprint regex -> MPN. Board.ic() adds "Assembly" = "hand" and the MPN

@@ -10,14 +10,18 @@
     PA_VIN - LM317M 5.0 V - PA_5V (relays, INA240, comparators, coupler amps)
                 PA_5V - TPS7A2033 - PA_3V3 (MCU, logic, RS-485, I2C)
 
-Current budget (PA_VIN): drain 2 x 1.65 A = 3.3 A (bias on), PHA-13HLN+
+Current budget (PA_VIN): drain 2 x 1.50 A = 3.0 A (bias on, Idq; 3.3 A
+at the 1.647 A hardware limit), PHA-13HLN+
 0.234 A typ / 0.251 A max (data sheet p.2), relays 4 x 28.1 mA (G6S),
 fan up to 0.3 A, logic about 0.1 A: about 4.0 A in transmit, 0.25 A in
 receive (driver and drain off).
 
-Fuse: mini blade fuse 7.5 A (Littelfuse 297 series, 0297007.WXNV) in a
-Keystone 3568 PCB holder, both fitted by hand (JLC has no stock of the
-holder). 4.0 A is 53 % of the rating. The drain switch has a slow
+Fuse: mini blade fuse 7.5 A, 32 VDC, 1000 A interrupting rating
+(Littelfuse 297 MINI series, 029707.5WXNV) in a Keystone 3568 PCB
+holder, both fitted by hand (JLC has no stock of the holder). The fuse
+symbol carries the holder pads; the holder has its own BOM line (a
+board-less symbol, XF), so a hand-fit order list from the BOM has both
+parts. 4.0 A is 53 % of the rating. The drain switch has a slow
 turn-on (below), so the inrush does not blow it.
 Breaking capacity: the supply is a battery (lead-acid or LiFePO4). Its
 short-circuit current is several hundred amperes to more than 1 kA. The
@@ -93,12 +97,18 @@ s, b = sheet("01_power")
 # XT60PW-M: same pad numbering as the XT30PW-M footprint on the main board
 # (pad 2 "+", pad 1 "-"). CHECK the polarity marks on the JLC 3D preview.
 b.ic("Connector_Generic:Conn_01x02", "XT60PW-M", {"1": "GND", "2": "PA_VIN_RAW"},
-     prefix="J", fp="Connector_AMASS:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal",
+     prefix="J", fp="xqsdr:AMASS_XT60PW-M_1x02_P7.20mm_Horizontal_Drill2.9",   # FOOTPRINTS.md: KiCad holes 0.2 mm small
      fields=P.fields("XT60PW-M", {"Sim.Device": "R", "Sim.Params": "r=10meg"}))
 b.two("F", "7.5A blade", "PA_VIN_RAW", "PA_VIN_F", lib_id="Device:Fuse",
       fp="Fuse:Fuseholder_Blade_Mini_Keystone_3568",
-      fields=P.hand("0297007.WXNV", {"Holder": "Keystone 3568",
+      fields=P.hand("029707.5WXNV", {"Holder": "Keystone 3568", "LCSC_buy": "C178942",
                                      "Sim.Device": "R", "Sim.Params": "r=0.01"}))
+# Fuse holder: own BOM line, no pads of its own (the pads are on the fuse).
+P.bom_only(b, "Fuse holder", "Keystone 3568", "Fuse:Fuseholder_Blade_Mini_Keystone_3568",
+           extra={"Note": "PCB clips for the fuse symbol pads", "LCSC_buy": "C5249699"})
+# LCSC_buy: order code for the hand-fit kit, not an assembly code. JLC
+# cannot assemble them: the holder has no stock (C5249699, 0 on
+# 2026-12-10) and the blade fuse is plugged into it after soldering.
 b.ic("xqsdr:AO4407A", "AO4407A",
      {"5": "PA_VIN_F", "6": "PA_VIN_F", "7": "PA_VIN_F", "8": "PA_VIN_F",
       "4": "PA_REV_G", "1": "PA_VIN", "2": "PA_VIN", "3": "PA_VIN"},
@@ -115,6 +125,8 @@ P.c(b, "220uF/35V", "PA_VIN")
 P.dec(b, "PA_VIN", ["10uF/50V", "10uF/50V", "100nF"])
 P.pwr_flag(b, "PA_VIN")
 P.tp(b, "PA_VIN")
+P.tp(b, "GND")          # bring-up: GND near the DC input
+P.tp(b, "GND")
 
 # Input voltage for the MCU ADC: 100k/12k -> 1.46 V at 13.6 V, 2.79 V at 26 V.
 P.r(b, "100k", "PA_VIN", "PA_VIN_MON")

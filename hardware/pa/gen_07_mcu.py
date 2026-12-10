@@ -65,9 +65,16 @@ Heat-sink NTC (NCP18WF104F12RB, 100 k, B25/50 4250 K, 1 %): from PA_3V3
   to PA_NTC_HS, 15 kohm to GND: 0.43 V at 25 C, 1.10 V at 52.5 C (trip,
   sheet 04), 2.14 V at 90 C. An open NTC gives 0 V (reads as the
   coldest value): a second comparator (sheet 04) trips below 32.7 mV
-  (open NTC or below -22 C), so a broken sensor stops the PA. Place it on the top copper of the device
-  via field, next to the slugs (LAYOUT NOTE). A DNP 2-pin header in
-  parallel allows an NTC on the heat sink (remove the SMD part then).
+  (open NTC or below -22 C), so a broken sensor stops the PA.
+  NTC READS THE HEAT SINK AT HS5 (LAYOUT NOTE, decision of 2026-12-10,
+  hardware/pa/FLOORPLAN.md open question 1): place it next to mounting
+  hole HS5 on a copper pad that a via field ties to the bottom-copper
+  heat-sink contact area that the HS5 screw clamps; no copper path to
+  the device slugs. Reason: between the slugs the NTC reads 22-31 K
+  above the heat sink, so the 52.5 C trip (a heat-sink temperature,
+  bench_pa_thermal) would open normal class A transmit at about 10 C
+  ambient. A DNP 2-pin header in parallel allows an NTC on the heat
+  sink itself (remove the SMD part then).
 Fan: 12 V fan from PA_VIN (13.6 V = 113 %, 15 V = 125 %), AO3400A low
   side, PWM from PB8 (25 kHz), ES1D free-wheel diode, 100 kohm gate
   pull-down (off at reset).
@@ -141,7 +148,9 @@ P.c(b, "100nF", "PA_NRST")
 b.ic("Connector_Generic:Conn_01x05", "SWD", {"1": "PA_3V3", "2": "PA_SWDIO", "3": "PA_SWCLK",
                                             "4": "PA_NRST", "5": "GND"},
      prefix="J", fp="Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
-     sim=False, dnp=True)
+     sim=False, fields=P.fields("PZ254V-11-05P"))      # fitted: the only programming path
+P.tp(b, "PA_NTC_HS")                                  # bring-up: heat-sink NTC voltage
+P.tp(b, "GND")                                        # bring-up: GND near the MCU / logic
 
 # ---------------------------------------------------------------- I2C
 P.r(b, "4.7k", "PA_SCL", "PA_3V3")

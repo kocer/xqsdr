@@ -1,6 +1,6 @@
 (footprint "L_Toroid_T130_Vertical" (version 20240108) (generator "elle")
   (layer "F.Cu")
-  (descr "Elde sarilmis T130 toz demir toroid, dikey, 2 uc. Govde 33.0 mm dis cap, 19.8 mm ic cap. Ped araligi 26.4 mm. DELIK 1.8 mm: bu cekirdek 6.67 A tasiyan besleme bogucusu icin (L20) ve teli 1.46 mm (AWG 16). T94'un 0.9 mm deliginden o tel GECMEZ — ayak izi kopyalanirken delik capinin telle birlikte buyutulmesi gerekiyor.")
+  (descr "Hand-wound T130 iron-powder toroid, vertical, 2 leads. Body 33.0 mm outer diameter, 19.8 mm inner diameter. Pad spacing 26.4 mm. HOLE 1.8 mm: this core is for a supply choke that carries 6.67 A, wire 1.46 mm (AWG 16). That wire does not go through the 0.9 mm hole of the T94 footprint: when you copy a footprint, make the hole larger together with the wire.")
   (tags "inductor toroid hand-wound T130 choke")
   (attr through_hole)
   (property "Reference" "L" (at 0 -18.7 0) (layer "F.SilkS")

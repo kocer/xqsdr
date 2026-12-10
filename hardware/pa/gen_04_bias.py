@@ -38,6 +38,17 @@ HARDWARE GATE (software cannot override it):
       0.848; with the 1 Mohm hysteresis resistor from the output
       (10.7 kohm source, +-35 mV) PG comes on above 0.86 x PA_VIN and
       goes off below 0.83 x PA_VIN.
+    - SNAP ACTION (review of 2026-12-10): the 1 Mohm hysteresis resistor
+      alone acts slowly: into 470 nF (PG) the 35 mV builds up with
+      tau = 10.6 kohm x 470 nF = 5 ms, into 100 nF (TX delay) with
+      tau = 90.9 kohm x 100 nF = 9 ms. At a slow input crossing the
+      output can chatter and pulse PA_KILL. A 1 nF C0G in parallel with
+      each 1 Mohm gives an immediate step at each output edge:
+      3.3 V x 1 nF / 471 nF = 7 mV (PG) and 3.3 V x 1 nF / 101 nF =
+      33 mV (TX delay), then the resistor takes over (the hysteresis
+      grows to its DC value, it does not decay). Cost: PA_BIAS_EN rises
+      through its 10 kohm pull-up into 2 nF: tau 20 us (bias enable
+      only; the kill edge is the LM339 / BAT54S pull-down, fast).
     - Valid band: the band decoder output Y0 (band code 0 = no filter,
       sheet 05) is compared with PA_LOGIC_TH: code 0 holds the bias off.
       The decoder (74HC237) latches the band code while PA_TX_EN is high,
@@ -62,9 +73,19 @@ Trip sources (LM339, open collector, wired OR):
     1.5 Mohm = -22 C). Open NTC: PA_NTC_HS is held at 0 V by 15 kohm;
     the LM339 input bias currents (2 x 250 nA max, out of the pins) give
     7.5 mV max, below the threshold.
-  6 drain over-voltage: PA_CLAMP_SNS (drain peak detector / 28.8,
-    sheet 03) > PA_OC_TH (1.031 V): drain peak above about 30 V, below
-    the TVS conduction (LM339 U3; the other three comparators unused).
+  6 drain over-voltage: PA_CLAMP_SNS (clamp node x 0.0855, 0.1 %
+    divider, sheet 03) > PA_OVP_REF (REF3325, 2.500 V +-0.15 %,
+    30 ppm/K): clamp node above 29.24 V nominal, 28.89-29.54 V worst
+    case (tolerance stack on sheet 03), between the normal clamp node
+    (27.9 V) and the TVS conduction (30.0 V at -10 C). LM339 U3; the
+    other three comparators unused. The reference is a precision part,
+    not a PA_3V3 divider: PA_3V3 (+-1.5 %) alone takes half of the
+    window. With the 2.5 V reference the LM339 offset (9 mV) is 0.36 %.
+    PA_CLAMP_SNS above 3.0 V (clamp node above 35 V) is outside the
+    LM339 input range (VCC - 2 V); the output stays correct because the
+    other input (2.5 V) is inside it (LM339 data sheet, input
+    common-mode note). No reference (PA_3V3 off): PA_OVP_REF = 0 V,
+    the comparator trips (fail-safe direction).
 
 BIAS KILL: PA_BIAS_EN low -> 2N7002 off -> PA_KILL pulled to PA_V8
 (10 kohm) -> per device: 33 ohm + 2N7002 pull PA_BIAS_n to GND
@@ -98,9 +119,23 @@ SERVO (one per device, OPA2171 on PA_V8 = 8.25 V):
   The servo stays slow against the SSB envelope; a class A stage keeps
   its average drain current, so the servo mainly tracks thermal drift.
   setpoint PA_BIAS_SET: PWM 3.3 V (MCU PB4, TIM3_CH1, 15.6 kHz) - 10 k /
-  1 uF - 28.7 k / (10 k || 1 uF): DC divider 10 / 48.7, 0-0.678 V =
-  0-1.694 A. 1.65 A needs 97.4 % duty. The MCU cannot set more than
-  1.694 A per device (HARDWARE LIMIT). Ripple below 10 uV.
+  1 uF - 30.1 k / (10 k || 1 uF): DC divider 10 / 50.1, 0-0.659 V =
+  0-1.647 A nominal. The MCU cannot set more than this per device
+  (HARDWARE LIMIT). Ripple below 10 uV.
+  Limit tolerance stack (review of 2026-12-10, A3):
+    PA_3V3 (TPS7A2033, PWM high level)        +-1.5 %
+    divider 10 k / 30.1 k / 10 k, 1 %: (1 - 0.1996) x 2 %   +-1.6 %
+    shunt 20 mohm 1 %                          +-1.0 %
+    INA240A1 gain error                        +-0.2 %
+    INA240A1 offset 25 uV / 20 mohm = 1.25 mA  +-0.08 %
+    OPA2171 offset 1.8 mV / 0.659 V            +-0.27 %
+    sum +-4.65 %: limit 1.57-1.72 A (with 28.7 k: 1.62-1.77 A, Tj
+    152 C at the trip point, above the 150 C design limit).
+  DESIGN IDQ 1.50 A per device (DECISIONS.md 6.2, decision of
+  2026-12-10; was 1.65 A): 91 % PWM nominal (1.50 x 0.4 / 0.659 V).
+  The setpoint is below the hardware limit on every board (low corner
+  1.57 A), so the servo, not the limit, sets Idq. Setpoint table and
+  trim rule: firmware/NOTES.md section 6.
   One setpoint for both servos (equal Idq); separate sense and servo per
   device (current sharing).
 
@@ -108,8 +143,9 @@ THERMAL LIMIT (bench_pa_thermal; DECISIONS.md 6.1/6.2): worst case 15 V
 input, 35 C ambient, Rsa 0.4 K/W, 3.8 K/W junction to heat sink, MCU
 fault at 100 % PWM. First design: limit 1.96 A, trip 60.4 C: 29.1 W per
 device, heat sink 59.5 C in steady state, Tj 170 C (above Tj max 165 C),
-no trip before it. Now: limit 1.694 A (25.2 W at 14.85 V drain) and trip
-52.5 C: Tj <= 52.5 + 25.2 x 3.8 = 148 C at the trip point, and in steady
+no trip before it. Now: limit 1.647 A nominal, 1.723 A at the high
+tolerance corner (25.6 W at 14.84 V drain) and trip 52.5 C:
+Tj <= 52.5 + 25.6 x 3.8 = 149.7 C at the trip point, and in steady
 state below the trip the heat sink is colder. Cost: at 13.8 V and 35 C
 ambient the heat sink reaches 54.2 C with Rsa 0.4 K/W in continuous
 class A transmit, so the trip opens the PA; continuous transmit at 35 C
@@ -117,17 +153,26 @@ ambient needs Rsa <= 0.35 K/W (51.8 C).
 
 Thresholds (from PA_3V3, ratiometric with the NTC divider):
   PA_OC_TH   22 k / 10 k = 1.031 V = 2.58 A per device (above the
-             1.694 A setpoint limit; trips a servo or gate failure)
+             1.72 A worst-case setpoint limit; trips a servo or gate
+             failure)
+  PA_OVP_REF REF3325 2.500 V (drain over-voltage trip 6; REF33xx data
+             sheet Rev. I: +-0.15 %, 30 ppm/K, supply up to 5.5 V, +-5 mA).
+             Supply PA_3V3; 100 nF on input and output (CHECK the
+             output-capacitor range in the data sheet).
   PA_OT_TH   20 k / 10 k = 1.100 V: NTC 100 k (B 4250) = 30.0 k at
-             52.5 C in the 15 k divider (sheet 07). The NTC sits on the
-             device copper; the trip assumes NTC = heat-sink temperature
-             (worst case).
+             52.5 C in the 15 k divider (sheet 07). The NTC reads the
+             heat sink at HS5 (sheet 07 layout note); the trip is a
+             heat-sink temperature.
   PA_NTC_OPEN_TH 100 k / 1 k = 32.7 mV (trip 5).
   PA_LOGIC_TH 10 k / 10 k = 1.65 V
   PA_REFL_TH reflected-power trip, see sheet 06 (temperature
              compensated threshold there).
 
-Sources: TI INA240 SBOS662 (pinout D package, 20 V/V, 400 kHz, IB 90 uA),
+Bring-up aids (BRINGUP.md section 10): test points on the trip and
+servo nodes, three hardware-driven LEDs (PWR = PA_3V3, TX = PA_TX_EN,
+FLT = latched fault PA_FAULT), GND test point.
+
+Sources: TI REF33xx (Rev. I), TI INA240 SBOS662 (pinout D package, 20 V/V, 400 kHz, IB 90 uA),
 TI OPA2171 SBOS516H, TI LM358 SLOS068AB, TI LM339 SLCS006, Nexperia
 74HC21, TI SN74LVC1G74 SCES203 Table 8-1, Nexperia BAT54 series,
 PD55015-E Fig. 4, DECISIONS.md 6 and 6.1.
@@ -155,7 +200,7 @@ for n in (1, 2):
 P.r(b, "100k", "PA_BIAS_PWM", "GND")
 P.r(b, "10k", "PA_BIAS_PWM", "PA_BSET_F")
 P.c(b, "1uF", "PA_BSET_F")
-P.r(b, "28.7k", "PA_BSET_F", "PA_BIAS_SET")       # hardware limit 1.694 A
+P.r(b, "30.1k", "PA_BSET_F", "PA_BIAS_SET")       # hardware limit 1.647 A (1.57-1.72 A)
 P.r(b, "10k", "PA_BIAS_SET", "GND")
 P.c(b, "1uF", "PA_BIAS_SET")
 
@@ -188,6 +233,13 @@ P.r(b, "1k", "PA_NTC_OPEN_TH", "GND")
 P.r(b, "10k", "PA_3V3", "PA_LOGIC_TH")
 P.r(b, "10k", "PA_LOGIC_TH", "GND")
 P.dec(b, "PA_OC_TH", ["100nF"])
+# Drain over-voltage trip reference (trip 6): REF3325, pins 1 IN, 2 OUT, 3 GND
+# (DBZ, same pin order as the KiCad REF3025 symbol).
+b.ic("Reference_Voltage:REF3025", "REF3325AIDBZR",
+     {"1": "PA_3V3", "2": "PA_OVP_REF", "3": "GND"}, fp="Package_TO_SOT_SMD:SOT-23",
+     fields=P.fields("REF3325AIDBZR", P.sim("REF33", "1=IN 2=OUT 3=GND", "VOUT=2.5")))
+P.dec(b, "PA_3V3", ["100nF"])
+P.dec(b, "PA_OVP_REF", ["100nF"])
 P.dec(b, "PA_OT_TH", ["100nF"])
 P.dec(b, "PA_NTC_OPEN_TH", ["100nF"])
 P.dec(b, "PA_LOGIC_TH", ["100nF"])
@@ -206,7 +258,7 @@ P.dec(b, "PA_5V", ["100nF"])
 P.r(b, "10k", "PA_FAULT_TRIP_N", "PA_3V3")
 # U3: drain over-voltage trip (sheet 03 clamp node divider); units 2-4 unused
 b.ic("xqsdr:LM339_1U", "LM339DR2G",
-     {"5": "PA_OC_TH", "4": "PA_CLAMP_SNS", "2": "PA_FAULT_TRIP_N",
+     {"5": "PA_OVP_REF", "4": "PA_CLAMP_SNS", "2": "PA_FAULT_TRIP_N",
       "7": "GND", "6": "PA_LOGIC_TH", "1": "NC",
       "9": "GND", "8": "PA_LOGIC_TH", "14": "NC",
       "11": "GND", "10": "PA_LOGIC_TH", "13": "NC",
@@ -224,7 +276,9 @@ b.ic("xqsdr:LM339_1U", "LM339DR2G",
 P.dec(b, "PA_5V", ["100nF"])
 P.r(b, "10k", "PA_BIAS_EN", "PA_3V3")
 P.r(b, "1M", "PA_BIAS_EN", "PA_VD_SNS")             # PG hysteresis
+P.c(b, "1nF/C0G", "PA_BIAS_EN", "PA_VD_SNS")         # snap action (docstring)
 P.r(b, "1M", "PA_BIAS_EN", "PA_TX_DLY")             # delay comparator hysteresis
+P.c(b, "1nF/C0G", "PA_BIAS_EN", "PA_TX_DLY")         # snap action
 # TX delay with a fast reset at PTT off (relay operate time, see docstring)
 P.r(b, "100k", "PA_TX_EN", "PA_TX_DLY")
 P.c(b, "100nF", "PA_TX_DLY")
@@ -273,6 +327,33 @@ b.ic("xqsdr:74LVC1G74_DCU", "SN74LVC1G74DCUR",
 P.dec(b, "PA_3V3", ["100nF"])
 P.tp(b, "PA_TX_EN")
 P.tp(b, "PA_FAULT_N")
+
+# ---------------------------------------------------------------- bring-up aids
+# Test points (BRINGUP.md section 10). PA_BIAS_n is the DC side of the
+# 22 ohm swamping resistor with 100 nF + 1 nF to GND (sheet 03), not the
+# gate RF node: the pad adds no stub on the gate.
+for net in ("PA_CLAMP_SNS", "PA_OVP_REF", "PA_ISNS_1", "PA_ISNS_2", "PA_BIAS_1",
+            "PA_BIAS_2", "PA_OC_TH", "PA_OT_TH", "PA_FWD_DET", "PA_BIAS_SET"):
+    P.tp(b, net)
+P.tp(b, "GND")
+# Status LEDs, driven by hardware (no firmware): red 0603 (KT-0603R),
+# 1 kohm from PA_3V3: (3.3 - 1.9) / 1 k = 1.4 mA. TX and FAULT through a
+# 2N7002 so the LED current does not load the logic outputs (gate input
+# only: 74HC21 output, 74LVC1G74 Q).
+LED_SIM = {"Sim.Device": "D", "Sim.Params": "is=1e-19 n=2"}
+
+
+def led(name, cath):
+    b.two("D", name, cath, f"PA_LED_{name}_A", lib_id="Device:LED",
+          fp="LED_SMD:LED_0603_1608Metric", fields=P.fields("KT-0603R", LED_SIM))
+    P.r(b, "1k", "PA_3V3", f"PA_LED_{name}_A")
+
+
+led("PWR", "GND")                                   # PA_3V3 present
+led("TX", "PA_LED_TX_K")
+P.n7002(b, "PA_TX_EN", "GND", "PA_LED_TX_K")        # on with PA_TX_EN
+led("FLT", "PA_LED_FLT_K")
+P.n7002(b, "PA_FAULT", "GND", "PA_LED_FLT_K")       # on while the fault latch is set
 
 P.check_missing()
 write(s)

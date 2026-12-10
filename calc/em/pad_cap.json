@@ -1,0 +1,29 @@
+{
+ "0402 pad KiCad 0.56 x 0.62": {
+  "solid_L2_fF": 113.8,
+  "L2_opened_fF": 82.2,
+  "parallel_plate_fF": 56.8
+ },
+ "0402 pad small 0.45 x 0.50": {
+  "solid_L2_fF": 86.5,
+  "L2_opened_fF": 65.2,
+  "parallel_plate_fF": 36.8
+ },
+ "0603 pad KiCad 0.875 x 0.95": {
+  "solid_L2_fF": 230.6,
+  "L2_opened_fF": 149.9,
+  "parallel_plate_fF": 136.1
+ },
+ "0603 pad small 0.70 x 0.80": {
+  "solid_L2_fF": 169.3,
+  "L2_opened_fF": 115.1,
+  "parallel_plate_fF": 91.7
+ },
+ "bridge 0.30 x 0.40": {
+  "solid_L2_fF": 56.9,
+  "L2_opened_fF": 45.6,
+  "parallel_plate_fF": 19.6
+ },
+ "check 0402: box 2.2 mm": 113.7,
+ "check 0402: grid 0.035 mm": 115.6
+}

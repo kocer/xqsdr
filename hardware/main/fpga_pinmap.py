@@ -45,13 +45,40 @@ Assignment rules:
     A/B pair on the left or right side (FPGA-TN-02038 section 12).
   - Ordinary nets take balls in PIO order along the die edge, so a group
     sits on neighbouring balls. Clock-capable and VREF balls are used last.
+  - A net with "ball": "X" in its nets file is fixed to ball X (the group
+    of the net then uses the bank of X). Used where the pair rule below
+    needs a specific ball.
+  - Pair rule (FPGA-DS-02012 v3.4 section 3.6, Table 3.5 note 5): on the
+    left and right banks (2, 3, 6, 7) the A/B and C/D balls of a pair are
+    a low-impedance path between each other while VCCIO is present and
+    VCC is below its POR trip point (+-33 mA, "device damage may occur").
+    The power sequence (sheet 01) keeps VCC up before VCCIO, but at
+    power-down VCC goes first. A safety output (SAFETY_NETS: it turns on
+    a supply, the antenna bias-tee or the expansion PTT output when it
+    goes high) must
+    not share a pair with a net that another part can hold high before
+    configuration (pull-up, or an output of another part). FAIL if it
+    does; every other "FPGA output + externally driven net" pair is
+    listed as a NOTE.
+
+Optional nets file fields (LPF attributes, GENERATORS.md):
+  "pull": "up" | "down" | "none"   PULLMODE (default: rules in pull_mode)
+  "drive": 4 | 8 | 12 | 16         DRIVE in mA (outputs)
+  "slew": "SLOW" | "FAST"          SLEWRATE (outputs)
+  "ball": "A7"                     fixed ball
+  "pwrup_high": true               the net can be high before
+                                   configuration (pair rule; also
+                                   inferred from "pull": "up", a pull-up
+                                   in the note, or an input from another
+                                   part)
 
 Checks (exit status 1 on any FAIL):
   net in no bank, bank voltage conflict, clock net on a non-clock ball,
   ball used twice, configuration ball used as IO, SKY13418 or AD9251 net
   on a bank above 1.8 V, differential pair on a wrong pair, net defined
   twice with different data, ball not in the symbol or with a different
-  PIO name.
+  PIO name, fixed ball not used or wrong, safety output on an A/B or C/D
+  pair with a net that can be high before configuration (pair rule).
 
 Usage:
   fpga_pinmap.py                 assign (sticky), write outputs, check
@@ -122,6 +149,13 @@ VMAX_RULES = [
     (r"SKY13418", 1.8, "SKY13418 control absolute maximum +3.0 V (DECISIONS 3.1)"),
     (r"AD9251|^ADC_", 1.8, "AD9251 DRVDD 1.8 V, no 3.3 V CMOS (DECISIONS 4.1)"),
 ]
+
+# Pair rule (module docstring): outputs that switch on a supply, the
+# antenna bias-tee or the PA path when they go high.
+SAFETY_NETS = r"^(WBRX_BT_EN|EN_5V0_\w+|EXP_PWR_EN|EXP_VSYS_EN|EXP_PTT_OUT)$"
+# Banks without hot-socket support (left and right): FPGA-DS-02012 2.14.1.
+PAIR_BANKS = (2, 3, 6, 7)
+
 
 # Placeholder nets for --plan-check: CONNECTIONS.md section 3, one entry per
 # plan item. A placeholder is skipped when a nets file has the same group.
@@ -359,6 +393,21 @@ def assign(nets, io, previous=None, log=print):
             return (1 if special else 0, _pio_key(rec["function"]))
         return sorted(free(bank), key=k)
 
+    # Fixed balls ("ball" in the nets file) first.
+    for n, r in nets.items():
+        b = r.get("ball")
+        if not b:
+            continue
+        if b not in io:
+            raise Fail(f"{n}: fixed ball {b} is not a user IO ball")
+        if b in used:
+            raise Fail(f"{n}: fixed ball {b} is also fixed for {used[b]}")
+        if BANK_V[io[b]["bank"]] != r["bank_v"]:
+            raise Fail(f"{n}: fixed ball {b} is in bank {io[b]['bank']} "
+                       f"(VCCIO {BANK_V[io[b]['bank']]} V), the net needs {r['bank_v']} V")
+        used[b] = n
+        result[n] = b
+
     # Group bank selection.
     gbank, notes = {}, []
     for g, members in groups.items():
@@ -367,8 +416,12 @@ def assign(nets, io, previous=None, log=print):
             raise Fail(f"group {g}: nets with different bank_v {sorted(volts)}; "
                        f"a group must be in one bank")
         v = volts.pop()
+        fixed = {io[result[n]]["bank"] for n in members if n in result}
+        if len(fixed) > 1:
+            raise Fail(f"group {g}: fixed balls in banks {sorted(fixed)}; "
+                       f"a group must be in one bank")
         prev_banks = {io[previous[n]]["bank"] for n in members
-                      if previous.get(n) in io}
+                      if previous.get(n) in io and n not in result}
         pb = planned_bank(g, members)
         if pb is not None and BANK_V[pb] != v:
             notes.append(f"group {g}: plan bank {pb} has VCCIO {BANK_V[pb]} V, the nets "
@@ -376,6 +429,8 @@ def assign(nets, io, previous=None, log=print):
             pb = None
         if len(prev_banks) == 1 and BANK_V[next(iter(prev_banks))] == v:
             pb = next(iter(prev_banks))
+        if fixed:
+            pb = next(iter(fixed))
         gbank[g] = (pb, v)
 
     def need_clock_balls(members):
@@ -389,6 +444,8 @@ def assign(nets, io, previous=None, log=print):
     for g in order:
         pb, v = gbank[g]
         for n in groups[g]:
+            if n in result:
+                continue
             b = previous.get(n)
             if b in io and b not in used and BANK_V[io[b]["bank"]] == v \
                     and (pb is None or io[b]["bank"] == pb) \
@@ -564,6 +621,12 @@ def check(nets, mapping, db, io, symbol_units=None):
     for n in mapping:
         if n not in nets:
             fails.append(f"{n}: has a ball but is in no nets file")
+    for n, r in nets.items():
+        if r.get("ball") and mapping.get(n) != r["ball"]:
+            fails.append(f"{n}: fixed ball {r['ball']}, mapped to {mapping.get(n)}")
+    pf, pn = pair_check(nets, mapping, db, io)
+    fails += pf
+    notes += pn
     used_by_bank = {}
     for n, b in mapping.items():
         if b in io:
@@ -616,6 +679,52 @@ def symbol_db_check(db, units):
 
 # --------------------------------------------------------------------------
 # Outputs
+
+def pwrup_high(n, r):
+    """True if another part can hold the net high before configuration."""
+    if r.get("pwrup_high") is not None:
+        return bool(r["pwrup_high"])
+    if str(r.get("pull", "")).lower() == "up":
+        return True
+    note = r.get("note", "").lower()
+    if re.search(r"pull-up|pulled up|kohm to 3v3|kohm to 1v8", note) and \
+            not re.search(r"pull-down", note):
+        return True
+    # an input or a bidirectional line is driven by another part
+    return r["dir"] in ("in", "inout")
+
+
+def pair_check(nets, mapping, db, io):
+    """Pair rule (module docstring). Returns (fails, notes)."""
+    fails, notes = [], []
+    fn2ball = {rec["function"]: b for b, rec in db.items()}
+    ball2net = {b: n for n, b in mapping.items()}
+    seen = set()
+    for n, b in sorted(mapping.items()):
+        rec = io.get(b)
+        if rec is None or rec["bank"] not in PAIR_BANKS:
+            continue
+        m = re.match(r"P[LR](\d+)([A-D])$", rec["function"])
+        if not m:
+            continue
+        mate = {"A": "B", "B": "A", "C": "D", "D": "C"}[m.group(2)]
+        pb = fn2ball.get(rec["function"][:-1] + mate)
+        pnet = ball2net.get(pb)
+        if pnet is None or (pb, b) in seen:
+            continue
+        seen.add((b, pb))
+        for a, c in ((n, pnet), (pnet, n)):
+            if re.match(SAFETY_NETS, a) and pwrup_high(c, nets[c]):
+                fails.append(f"pair rule: safety output {a} ({mapping[a]}) shares an A/B "
+                             f"or C/D pair with {c} ({mapping[c]}), which can be high "
+                             f"before configuration (FPGA-DS-02012 3.6)")
+        for a, c in ((n, pnet), (pnet, n)):
+            if nets[a]["dir"] == "out" and pwrup_high(c, nets[c]) \
+                    and not re.match(SAFETY_NETS, a):
+                notes.append(f"pair {mapping[a]}/{mapping[c]}: output {a} with {c} "
+                             f"(can be high before configuration)")
+    return fails, notes
+
 
 def pull_mode(n, r):
     if r.get("pull"):
@@ -670,6 +779,10 @@ def write_outputs(nets, mapping, io, map_path, lpf_path, top_path, notes):
         r = nets[n]
         iot = r.get("io_type") or IO_TYPE[r["bank_v"]]
         attrs = f"IO_TYPE={iot} PULLMODE={pull_mode(n, r)}"
+        if r.get("drive"):
+            attrs += f" DRIVE={int(r['drive'])}"
+        if r.get("slew"):
+            attrs += f" SLEWRATE={str(r['slew']).upper()}"
         if r["dir"] == "od":
             attrs += " OPENDRAIN=ON"
         lines.append(f'LOCATE COMP "{n}" SITE "{b}";   # bank {io[b]["bank"]} '

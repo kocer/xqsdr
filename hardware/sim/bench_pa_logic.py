@@ -6,7 +6,7 @@
 PA_TX_EN = PTT active AND PA_INTLK_OK AND PA_MCU_EN AND PA_FAULT_N;
 PA_BIAS_EN = PA_TX_EN AND drain power-good; PA_KILL = NOT PA_BIAS_EN.
 Cases (CONNECTIONS.md 6, DECISIONS.md 6):
-  A all conditions true          -> TX on, bias on, 1.65 A per device,
+  A all conditions true          -> TX on, bias on, 1.50 A per device,
                                     T/R relay in TX, interlock loop closed
   B PTT not active (A > B)       -> TX off, drain switch off, Id 0
   C PTT cable open (no driver)   -> receiver fail-safe HIGH -> TX off
@@ -18,6 +18,13 @@ Cases (CONNECTIONS.md 6, DECISIONS.md 6):
   F PA_3V3 shorted (logic dead)  -> KILL high from PA_V8 -> Id 0
   G PA_5V and PA_3V3 shorted     -> Id 0 (INA240 dead: servo would run
                                     the gate up; the kill holds it)
+    F and G are transients: the operating point of case A (all true,
+    bias on) first, then a switch (10 mohm) shorts the rail at 1 ms;
+    the values are read at 8 ms. A DC operating point with the short
+    in place does not converge (gmin and source stepping fail) and the
+    transient-OP fallback of ngspice returned a state that had not
+    settled (67 A in the 220 uF input capacitor), so its values meant
+    nothing (2026-12-10).
   H band code 0 (no filter), PTT -> TX_EN on (relays, drain), bias held
                                     off by the valid-band term (Y0)
   I heat-sink NTC open           -> open-sensor trip: fault latch set ->
@@ -38,11 +45,28 @@ import pa_bench as PB
 
 def case(text, name, tx_expected, extra="", ns=None, **kw):
     band = kw.pop("band", "60-40m")
-    wk = {k: v for k, v in kw.items() if k != "ptt_open"}
+    wk = {k: v for k, v in kw.items() if k not in ("ptt_open", "short")}
     if kw.get("ptt_open"):
         wk["ptt"] = False
     w = PB.world(band, **wk)
     analysis = "op"
+    post_opts = ""
+    short = kw.pop("short", None)
+    wk.pop("short", None)
+    T_END = 3e-3
+    if short:
+        # good operating point (case A), then the rail short at 1 ms
+        T_END = 8e-3
+        extra = (f"Vshort_c int_shc 0 PWL(0 0 1m 0 1.001m 1)\n"
+                 f"Sshort {short} 0 int_shc 0 SWSHORT\n"
+                 ".model SWSHORT SW(VT=0.5 VH=0.1 RON=0.01 ROFF=1e9)")
+        analysis = "tran 2u 8m 0 20u\nrun"
+        # Looser tolerances for this transient only (the check reads DC
+        # end values): with reltol 1e-4 the time step collapsed at the
+        # drain-switch turn-off (node int_dm2, about 1-1.3 ms after the
+        # short) in F or G, depending on the step limit.
+        post_opts = ".options reltol=1e-3 abstol=1e-8"     # after PB.opts(): the last one counts
+        tx_expected = True          # start values: the transmit state
     if kw.get("ptt_open"):
         # Power-up with the cable unplugged (10 Mohm instead of the driver):
         # the operating point of the open pair does not converge, so this case
@@ -50,13 +74,16 @@ def case(text, name, tx_expected, extra="", ns=None, **kw):
         w = PB.world("60-40m", ptt_open=True)
         analysis = "tran 1u 3m uic\nrun"
     bench = "\n".join([w, PB.load_r(50), "Rrf RF_HF_TX_OUT 0 50", extra,
-                       PB.opts(), PB.nodeset(tx=tx_expected, band=band, **(ns or {})),
+                       PB.opts(), post_opts, PB.nodeset(tx=tx_expected, band=band, **(ns or {})),
                        ".control", analysis,
-                       *([f"meas tran {n} find {e} at=3m" for n, e in
+                       *([f"meas tran {n} find {e} at={T_END - 0.01e-3:.6g}" for n, e in
                           (("tx_en", "v(pa_tx_en)"), ("kill", "v(pa_kill)"), ("bias_1", "v(pa_bias_1)"),
                            ("bias_2", "v(pa_bias_2)"), ("id1", "i(vmd1)"), ("id2", "i(vmd2)"),
                            ("tr_coil", "v(pa_tr_coil)"), ("ptt_rx_n", "v(pa_ptt_rx_n)")
-                           )] if kw.get("ptt_open") else
+                           )] + ([f"meas tran id_before find i(vmd1) at=0.9m",
+                                  f"meas tran id1_pk max i(vmd1) from=1m to={T_END:.6g}",
+                                  "meas tran t_kill when i(vmd1)=0.1 fall=1 td=1m"] if short else [])
+                         if (kw.get("ptt_open") or short) else
                          ["print v(pa_tx_en) v(pa_bias_en) v(pa_kill) v(pa_fault_n) v(pa_intlk_ok)",
                           "print i(vmd1) i(vmd2) v(pa_vdrain) v(pa_tr_coil) v(pa_intlk_ret) v(pa_ptt_rx_n)",
                           "print v(pa_bias_1) v(pa_bias_2) v(pa_isns_1) v(pa_bias_set)"]),
@@ -74,7 +101,10 @@ def band_change(text):
                    flags=re.M)
     if n != 1:
         raise SystemExit("band source not found")
+    # reltol 1e-3 as in F/G: the time step collapsed at the drain-switch
+    # turn-off after PTT off (node int_dm1, 11.03 ms) with reltol 1e-4.
     bench = "\n".join([w, PB.load_r(50), "Rrf RF_HF_TX_OUT 0 50", PB.opts(),
+                       ".options reltol=1e-3 abstol=1e-8",
                        PB.nodeset(tx=True, band="60-40m"), ".tran 5u 16m 0 20u",
                        ".control", "run",
                        "meas tran coil6040_max max v(pa_lpf_coil_6040) from=0 to=9.9m",
@@ -106,8 +136,8 @@ def main():
         ("C_ptt_open", False, text, "", {"ptt_open": True}),
         ("D_mcu_off", False, text, "", {"mcu_en": False}),
         ("E_ntc_80C", False, ntc80, "", {}),
-        ("F_3v3_dead", False, text, "Rshort3 PA_3V3 0 0.01", {}),
-        ("G_5v_dead", False, text, "Rshort5 PA_5V 0 0.01", {}),
+        ("F_3v3_dead", False, text, "", {"short": "PA_3V3"}),
+        ("G_5v_dead", False, text, "", {"short": "PA_5V"}),
         ("H_band0", True, text, "", {"band": None}),
         ("I_ntc_open", False, ntc_open, "", {}),
     ]
@@ -124,8 +154,8 @@ def main():
                    "i(vmd1)": (None, 0.01), "i(vmd2)": (None, 0.01), "v(pa_tr_coil)": (None, 0.5)}
         elif tx:
             lim = {"v(pa_tx_en)": (3.0, 3.4), "v(pa_bias_en)": (3.0, 3.4), "v(pa_kill)": (None, 0.3),
-                   "i(vmd1)": (1.55, 1.75) if name.startswith("A") else (None, 2.05),
-                   "i(vmd2)": (1.55, 1.75) if name.startswith("A") else (None, 2.05),
+                   "i(vmd1)": (1.40, 1.60) if name.startswith("A") else (None, 2.05),
+                   "i(vmd2)": (1.40, 1.60) if name.startswith("A") else (None, 2.05),
                    "v(pa_tr_coil)": (None, 0.5), "v(pa_intlk_ret)": (2.5, None)}
         else:
             lim = {"v(pa_tx_en)": (None, 0.4), "v(pa_bias_1)": (None, 1.0), "v(pa_bias_2)": (None, 1.0),
@@ -150,6 +180,10 @@ def main():
         for k, v in r.items():
             if k in names:
                 vals[names[k]] = v
+        if "id_before" in r:
+            print(f"   info  before the short: Id {r.get('id_before')} A; after: peak "
+                  f"{r.get('id1_pk')} A, Id < 0.1 A at {(r.get('t_kill') or 0) * 1e3 - 1:.3f} ms "
+                  f"after the short; PA_KILL {r.get('kill')} V")
         if "vod" in r:
             print(f"   info  PTT pair after unplug: A - B = {r['vod']:.3f} V")
         print(f"== case {name}")
@@ -165,7 +199,7 @@ def main():
         r = band_change(text)
         ok &= sim.check(r, {"coil6040_max": (None, 0.5), "coil6_min": (4.5, None),
                             "y7_max": (None, 0.4), "biasen_min": (3.0, None),
-                            "id1_min": (1.55, 1.75), "coil6040_end": (4.5, None),
+                            "id1_min": (1.40, 1.60), "coil6040_end": (4.5, None),
                             "coil6_end": (None, 0.5), "id1_end": (None, 0.01)},
                         "case J_band_change (code 3 -> 7 at 2 ms during TX, PTT off at 10 ms)")
     return ok

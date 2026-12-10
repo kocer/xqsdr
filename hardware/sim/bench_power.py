@@ -17,9 +17,25 @@ Cases:
             (limits: Type-C 1.5 A = 7.5 W, 3 A = 15 W).
   seq       DC 0 -> 12 V at t = 0.5 ms (2 ms ramp), RF enables at 80 ms:
             order and timing of all rails (GENERATORS rules, sheet 01
-            docstring, CONNECTIONS.md 3.2, Lattice FPGA-TN-02038 section 4,
-            HD3SS3220 tVDD5V_PG, FX3 Table 23, LTC5510 p.22).
-  dc_drop   DC 12 V and VBUS 5 V; DC falls to 0 V at 20 ms: the TPS2121
+            docstring, CONNECTIONS.md 3.2, HD3SS3220 tVDD5V_PG, FX3
+            Table 23, LTC5510 p.22). ECP5 (sheet 01 CHANGE 7,
+            FPGA-DS-02012 v3.4 3.4-3.6): VCC above VPORUP max (1.00 V) and
+            VCCAUX above VPORUP max (2.20 V, at the FPGA after the bead)
+            before any VCCIO rail (3V3_D, 1V8_D) passes 0.5 V; ramp of
+            every ECP5 supply 0.01-10 V/ms (Table 3.3, 10-90 %).
+  pdown     DC 12 V, no USB, all RF and TX chains on; DC removed at 40 ms.
+            Reverse current of each LDO (TPS7A20, TLV757P, LP5907: body
+            diode; SBVS338H 6.3.7: <= 5 % of the rating, 15 mA for the
+            TPS7A20) and VOUT - VIN; the ECP5 window with VCC below
+            VPORDN (0.77 V) and a VCCIO rail above 0.5 V (reported).
+  txoff     DC 12 V, TX chains on; end of transmit in the firmware order
+            (EN_5V0_TXMIX and EN_5V0_IQ low at 30 ms, EN_5V0_TX 1 ms later):
+            no LDO reverse current, VOUT - VIN <= 0.3 V (FAIL above).
+            In the opposite order (V5P6_TX first) the 314 uF of the TX
+            mixer supply feed the IQ loads through the 1N5819WS at about
+            0.4 V: no damage to the LDO (its body diode carries microamps),
+            but above the 0.3 V absolute maximum.
+  dc_drop   DC 12 V and VBUS 5 V; DC falls to 0 V at 35-36 ms: the TPS2121
             switches to VBUS and every rail stays in regulation.
 
 Netlist changes (bench only): the 160 MHz XO and the 40 MHz TCXO models
@@ -82,9 +98,9 @@ TX_RAILS = ("V5P6_TX", "5V0_TX", "5V0_TXMIX", "5V0_IQ", "5V0_IQ2")
 
 # Regulator model instances of sheet 01: model -> (input port index, output
 # port index). Port order = .subckt order in power.lib / clock.lib.
-PORTS = {"TPS7A20": (0, 2), "LP5907": (0, 3), "TPS62A02": (0, 1),
+PORTS = {"TPS7A20": (0, 2), "TLV757P": (0, 2), "LP5907": (0, 3), "TPS62A02": (0, 1),
          "TPS62933": (0, 3), "TPS63070": (0, 3), "TPS2121": (None, 2)}
-RATING = {"TPS7A20": 0.300, "LP5907": 0.250, "TPS62A02": 2.0, "TPS62933": 3.0,
+RATING = {"TPS7A20": 0.300, "TLV757P": 1.0, "LP5907": 0.250, "TPS62A02": 2.0, "TPS62933": 3.0,
           "TPS63070": 2.0, "TPS2121": 3.0}
 EN_NETS = ("EN_5V0_LNA", "EN_5V0_IF", "EN_5V0_HF", "EN_5V0_TX", "EN_5V0_TXMIX",
            "EN_5V0_IQ")
@@ -368,6 +384,12 @@ def main():
     cross("t_1v1_10", "1V1_CORE", 0.11)
     cross("t_1v1_90", "1V1_CORE", 0.996)
     cross("t_2v5_10", "2V5_AUX", 0.25)
+    cross("t_2v5_90", "2V5_AUX", 2.25)
+    # ECP5 POR (FPGA-DS-02012 Table 3.4, VPORUP max) and the VCCIO limit
+    cross("t_vcc_por", "1V1_CORE", 1.00)
+    cross("t_aux_por", "FPGA_VCCAUX", 2.20)
+    cross("t_3v3d_05", "3V3_D", 0.5)
+    cross("t_1v8d_05", "1V8_D", 0.5)
     cross("t_1v2_10", "1V2_FX3", 0.12)
     cross("t_1v2_90", "1V2_FX3", 1.08)
     cross("t_1v2_95", "1V2_FX3", 1.14)
@@ -396,14 +418,19 @@ def main():
         pass
     m.append(".meas tran vhd_gap param='t_3v3d_10-t_usbc_95'")
     m.append(".meas tran sw_before_1v8 param='t_1v8d_10-t_3v3a_vit'")
-    m.append(".meas tran core_after_io param='t_1v1_10-t_1v8d_10'")
-    m.append(".meas tran core_after_3v3 param='t_1v1_10-t_3v3d_90'")
-    m.append(".meas tran aux_after_io param='t_2v5_10-t_1v8d_10'")
+    # ECP5: VCC and VCCAUX at POR before any VCCIO passes 0.5 V (CHANGE 7)
+    m.append(".meas tran io33_after_vcc param='t_3v3d_05-t_vcc_por'")
+    m.append(".meas tran io18_after_vcc param='t_1v8d_05-t_vcc_por'")
+    m.append(".meas tran io33_after_aux param='t_3v3d_05-t_aux_por'")
+    m.append(".meas tran io18_after_aux param='t_1v8d_05-t_aux_por'")
+    m.append(".meas tran ecp5_ramp_aux param='2.0/(t_2v5_90-t_2v5_10)/1000'")
     m.append(".meas tran rst_margin param='t_rst-max(max(t_1v2_95,t_3v3d_95),t_1v8d_95)'")
     m.append(".meas tran fx3_ramp_1v2 param='0.96/(t_1v2_90-t_1v2_10)/1000'")
     m.append(".meas tran fx3_ramp_3v3 param='2.64/(t_3v3d_90-t_3v3d_10)/1000'")
     m.append(".meas tran fx3_ramp_1v8 param='1.44/(t_1v8d_90-t_1v8d_10)/1000'")
     m.append(".meas tran ecp5_ramp_1v1 param='0.886/(t_1v1_90-t_1v1_10)/1000'")
+    m.append(".meas tran ecp5_ramp_3v3 param='2.64/(t_3v3d_90-t_3v3d_10)/1000'")
+    m.append(".meas tran ecp5_ramp_1v8 param='1.44/(t_1v8d_90-t_1v8d_10)/1000'")
     m.append(".meas tran if_ramp_vms param='3.92/(t_if_90-t_if_10)/1000'")
     m.append(".meas tran tx_ramp_vms param='4.0/(t_tx_90-t_tx_10)/1000'")
     m.append(".meas tran txmix_ramp_vms param='3.92/(t_txmix_90-t_txmix_10)/1000'")
@@ -414,9 +441,13 @@ def main():
     ok &= sim.check(res, {
         "vhd_gap": (2e-3, None),            # HD3SS3220 tVDD5V_PG >= 2 ms
         "sw_before_1v8": (0.0, None),       # 3V3_A (switch VDD) before 1V8_D
-        "core_after_io": (0.0, None),       # Lattice: VCCIO before/with VCC
-        "core_after_3v3": (0.0, None),
-        "aux_after_io": (0.0, None),
+        "io33_after_vcc": (0.0, None),      # FPGA-DS-02012 3.6 / T3.5 note 5
+        "io18_after_vcc": (0.0, None),
+        "io33_after_aux": (0.0, None),
+        "io18_after_aux": (0.0, None),
+        "ecp5_ramp_aux": (0.01, 10.0),      # ECP5 0.01-10 V/ms (Table 3.3)
+        "ecp5_ramp_3v3": (0.01, 10.0),
+        "ecp5_ramp_1v8": (0.01, 10.0),
         "rst_margin": (1e-3, None),         # FX3: RESET# >= 1 ms after supplies
         "fx3_ramp_1v2": (0.2, None),        # FX3 VRAMP >= 0.2 V/ms (Table 8)
         "fx3_ramp_3v3": (0.2, None),
@@ -434,14 +465,101 @@ def main():
         "tx_end": TOL["5V0_TX"], "txmix_end": TOL["5V0_TXMIX"],
         "v5p6tx_before": (None, 0.5),       # transmit converter off before EN_5V0_TX
     }, "power-up sequence from 0 V (DC 12 V)")
-    for k in ("t_vsys_4", "t_v5p6_90", "t_usbc_95", "t_v3p8_90", "t_3v3a_vit", "t_3v3d_10",
-              "t_3v3d_95", "t_1v8d_10", "t_1v8d_95", "t_1v1_10", "t_2v5_10", "t_1v2_95",
-              "t_rst", "if_ramp_ms", "tx_ramp_ms", "txmix_ramp_ms"):
+    for k in ("t_vsys_4", "t_v5p6_90", "t_usbc_95", "t_v3p8_90", "t_3v3a_vit", "t_1v1_10",
+              "t_vcc_por", "t_2v5_10", "t_aux_por", "t_3v3d_05", "t_3v3d_95", "t_1v8d_05",
+              "t_1v8d_95", "t_1v2_95", "t_rst", "ecp5_ramp_1v1", "ecp5_ramp_aux",
+              "if_ramp_ms", "tx_ramp_ms", "txmix_ramp_ms"):
         v = res.get(k)
         print(f"         {k:12s} = {v * 1e3 if v is not None and k.startswith('t_') else v}"
               + (" ms" if k.startswith("t_") else ""))
     print("   note: if/txmix ramps are measured at the LTC5510 VCC pins "
           "(WBRX_MIX_VCC, WBTX_MIX_VCC).")
+
+    # ---- pdown / txoff: LDO reverse current (sheet 01 CHANGE 8)
+    # every LDO (TPS7A20, TLV757P, LP5907): reverse current through the
+    # body diode, limit 5 % of the rating (TPS7A20 SBVS338H 6.3.7; the same
+    # rule is used for the TLV757P and the LP5907, whose data sheets give
+    # only the VOUT <= VIN + 0.3 V absolute maximum)
+    ldo5 = {ref: (vin, vout, RATING[model]) for ref, (model, vin, vout, params) in regs.items()
+            if model in ("TPS7A20", "TLV757P", "LP5907") and vin is not None}
+
+    def reverse_meas(t0, t1):
+        out = []
+        for ref, (vin, vout, rating) in sorted(ldo5.items()):
+            r = ref.lower()
+            out.append(f".meas tran irev_{r} min i(vami_{r}) from={t0} to={t1}")
+            out.append(f".meas tran dvo_{r} max par('v({vout})-v({vin})') from={t0} to={t1}")
+        return out
+
+    def reverse_check(res, title, dv_max=None):
+        """dv_max: also FAIL when VOUT - VIN of an LDO exceeds it (the
+        TPS7A20 / TLV757P / LP5907 absolute maximum VIN + 0.3 V)."""
+        nonlocal ok
+        lim = {}
+        for ref, (vin, vout, rating) in sorted(ldo5.items()):
+            lim[f"irev_{ref.lower()}"] = (-0.05 * rating, None)
+            if dv_max is not None:
+                lim[f"dvo_{ref.lower()}"] = (None, dv_max)
+        good = sim.check(res, lim, title)
+        ok &= good
+        for ref, (vin, vout, rating) in sorted(ldo5.items()):
+            r = ref.lower()
+            dv = res.get(f"dvo_{r}")
+            print(f"         {ref:6s} {vin:8s} -> {vout:10s} max VOUT-VIN = "
+                  f"{dv if dv is None else round(dv, 3)} V"
+                  + ("   (above the 0.3 V absolute maximum)" if dv is not None and dv > 0.3
+                     else ""))
+
+    pdown = [
+        "Vdc PWR_DCIN_RAW 0 pwl(0 0 0.2m 0 1.2m 12 40m 12 40.1m 0)",
+        "Rvbusoff VBUS 0 1k",
+        fpga_en(3.3),
+        loads(text, "typ"),
+        # reltol 2e-3 / itl4 500 for this case only: at the collapse of all
+        # rails (below about 2 V) the regulator models switch off within
+        # microseconds and the solver needs the looser tolerance (with 1e-3
+        # it stops at the buck SW diodes or the TPS2121 output, depending on
+        # the netlist); 0.2 % is far below the reported margins.
+        ".option method=gear reltol=2e-3 itl4=500\n",
+        # 2.4 ms after the removal: the reverse currents peak in the first
+        # 1.5 ms. Later, with every rail below about 1.5 V, the solver gets
+        # very slow (> 10 min), so the bench stops here and reports the
+        # VCCIO levels at fixed times.
+        ".tran 10u 42.5m 0 20u",
+        ".meas tran t_vcc_dn when v(1v1_core)=0.77 fall=1",
+        ".meas tran v3v3d_at_vccdn find v(3v3_d) when v(1v1_core)=0.77 fall=1",
+        ".meas tran v1v8d_at_vccdn find v(1v8_d) when v(1v1_core)=0.77 fall=1",
+        ".meas tran v3v3d_42m find v(3v3_d) at=42m",
+        ".meas tran v1v8d_42m find v(1v8_d) at=42m",
+        ".meas tran vcc_42m find v(1v1_core) at=42m",
+        ".meas tran v3v3d_end find v(3v3_d) at=42.5m",
+        ".meas tran v1v8d_end find v(1v8_d) at=42.5m",
+    ] + reverse_meas(40e-3, 42.5e-3)
+    res = sim.run(cir, "\n".join(pdown), "bench_power_pdown", clocks=False)
+    reverse_check(res, "power-down: DC removed at 40 ms, no USB, all chains on")
+    for k in ("t_vcc_dn", "v3v3d_at_vccdn", "v1v8d_at_vccdn",
+              "vcc_42m", "v3v3d_42m", "v1v8d_42m", "v3v3d_end", "v1v8d_end"):
+        print(f"         {k:16s} = {res.get(k)}")
+    print("   note: after t_vcc_dn (ECP5 VCC below VPORDN 0.77 V) the VCCIO rails are "
+          "still up: 3V3_D and 1V8_D at that time, at 42 ms and at 42.5 ms (power-down "
+          "window, sheet 01 docstring; reported, not a limit).")
+
+    txoff = [
+        "Vdc PWR_DCIN_RAW 0 pwl(0 0 0.2m 0 1.2m 12)",
+        "Rvbusoff VBUS 0 1k",
+        "Vfpga int_fpga 0 dc 3.3",
+        # FIRMWARE RULE (firmware/NOTES.md 2.6): EN_5V0_TXMIX and EN_5V0_IQ
+        # go low first, EN_5V0_TX (the V5P6_TX converter) 1 ms later.
+        "Vfpga_tx int_fpga_tx 0 pwl(0 3.3 31m 3.3 31.05m 0)",
+        "Vfpga_txl int_fpga_txl 0 pwl(0 3.3 30m 3.3 30.05m 0)",
+        loads(text, "typ"),
+        common,
+        ".tran 10u 35m 0 20u",
+    ] + [f"Rfpga_{n} {'int_fpga_tx' if n == 'EN_5V0_TX' else ('int_fpga_txl' if n in EN_TX else 'int_fpga')} {n} 1k"
+         for n in EN_NETS] + reverse_meas(30e-3, 35e-3)
+    res = sim.run(cir, "\n".join(txoff), "bench_power_txoff", clocks=False)
+    reverse_check(res, "end of transmit (firmware order): TXMIX and IQ enables low at 30 ms, "
+                       "EN_5V0_TX at 31 ms; VOUT - VIN <= 0.3 V", dv_max=0.3)
 
     # ---- dc_drop: DC removed, USB remains
     drop = [

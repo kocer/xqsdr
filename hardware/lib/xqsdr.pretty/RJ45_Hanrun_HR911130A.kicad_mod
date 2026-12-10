@@ -1,6 +1,6 @@
 (footprint "RJ45_Hanrun_HR911130A" (version 20240108) (generator "gen_fp")
   (layer "F.Cu")
-  (descr "Hanrun HR911130A gigabit RJ45 + manyetik + LED, 14 bacak. Veri sayfasi Rev.A s.2. BASMADAN ONCE 1:1 CIKTI ALIP PARCAYI UZERINE KOY.")
+  (descr "Hanrun HR911130A gigabit RJ45 + magnetics + LEDs, 14 leads. Data sheet Rev.A p.2. BEFORE ORDERING, PRINT AT 1:1 AND PUT THE PART ON THE PRINT.")
   (tags "RJ45 magjack gigabit hanrun")
   (attr through_hole)
   (property "Reference" "J" (at 0 -8 0) (layer "F.SilkS")

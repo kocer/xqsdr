@@ -21,8 +21,9 @@ drain-gate feedback makes the output impedance of the stage about 4.5 ohm
 (bench_pa_lpf), so the filters see close to the R_PA source of their
 design. A lower R_PA needs a new LPF synthesis (FILTERS.md 5.1).
 
-Bias point: Idq 1.65 A per device (DECISIONS 6.1), set by the servo.
-VGS for 1.65 A at 13.4 V: 4.06 V on the fitted model (typical part);
+Bias point: Idq 1.50 A per device (DECISIONS 6.2; 1.65 A before
+2026-12-10), set by the servo. VGS for 1.65 A at 13.4 V: 4.06 V on the
+fitted model (typical part), about 0.03 V less at 1.50 A;
 VGS(Q) spread 2-5 V (Table 4) is covered by the servo range 0-7.5 V
 (OPA2171 on PA_V8, sheet 04).
 
@@ -62,7 +63,7 @@ several 100 pF of voltage-dependent capacitance (X = 6 ohm at 54 MHz
 against 4.5 ohm R_PA). Here each drain has a fast diode (ES1D, about
 10 pF reverse biased) to one clamp node with the TVS. In operation the
 clamp node charges to the drain peak (about 25 V) and the diodes stay
-reverse biased (1 Mohm bleed: 25 uA). When the drain peak exceeds the
+reverse biased (218.7 kohm bleed: 0.13 mA). When the drain peak exceeds the
 TVS breakdown (SMBJ28A: 31.1-34.4 V) plus the diode drop, the clamp
 conducts: 34.4 + 0.83 ohm x 3 A + 1 V = 37.9 V worst case at 3 A, below
 40 V. The reflected-power trip (sheet 04/06) limits the duration.
@@ -79,15 +80,35 @@ heating. No single TVS fits: the window between the normal VSWR 2 peak
 plus temperature drift of any standard part (SMBJ30A: 33.3-36.8 V, 38.5 V
 at 70 C, then more than 40 V at a fault current).
 Arrangement now: the clamp node is a peak detector of both drains (ES1D
-charge, bleed resistor). The bleed is a divider, 1 Mohm + 36 kohm:
-PA_CLAMP_SNS = PA_CLAMP x 0.0348. A comparator (LM339 U3, sheet 04)
-trips the fault latch when PA_CLAMP_SNS > PA_OC_TH (1.031 V): PA_CLAMP
-> 29.7 V, drain peak about 30.1 V, below the TVS conduction (30.5 V at
--10 C, VBR minimum). The TVS stays as the fast clamp for a load step
-(it acts in nanoseconds, the trip in microseconds: bench_pa_clamp
-"detect", clamp node stepped to 31.5 V: trip after 7.5 us, bias killed
-after 9.2 us; 29.0 V: no trip). Thus the clamp cannot conduct
-continuously: the PA trips first.
+charge, bleed resistor). The bleed is a divider, 200 kohm + 18.7 kohm,
+0.1 %: PA_CLAMP_SNS = PA_CLAMP x 0.08551. A comparator (LM339 U3, sheet
+04) trips the fault latch when PA_CLAMP_SNS > PA_OVP_REF (REF3325,
+2.500 V, sheet 04): PA_CLAMP > 29.24 V nominal. The TVS stays as the fast
+clamp for a load step (it acts in nanoseconds, the trip in microseconds:
+bench_pa_clamp "detect"). Thus the clamp cannot conduct continuously:
+the PA trips first.
+TRIP WINDOW (review finding of 2026-12-10, second review): the trip must
+be above the normal clamp node (27.9 V: matched load, 15 V, 6 m,
+bench_pa_chain) and below the TVS conduction (SMBJ28A VBR minimum 30.0 V
+at -10 C), target 28.3-29.8 V over all tolerances. The first divider
+(1 Mohm / 36 kohm, 1 %) against PA_OC_TH (22 k / 10 k from PA_3V3) gave
+28.0-31.4 V: nuisance trips at the low corner, TVS conduction before the
+trip at the high corner. Tolerance stack now (board -10 to +70 C, so
+45 K from 25 C):
+  REF3325 initial +-0.15 %, drift 30 ppm/K x 45 K    +-0.285 %
+  LM339 input offset +-9 mV (full range) / 2.5 V     +-0.36 %
+  divider ratio, 0.1 % parts: (1 - 0.0855) x 0.2 %   +-0.183 %
+  divider ratio drift, +-25 ppm/K each, 45 K         +-0.206 %
+  sum                                               +-1.034 %
+  LM339 input bias current, 0-250 nA out of the pin into 17.1 kohm
+  (200 k || 18.7 k): 0 to +4.3 mV at PA_CLAMP_SNS, trip lower by
+  0 to 0.17 %
+  nominal 2.5 x 218.7 / 18.7 = 29.24 V; high 29.24 x 1.01034 = 29.54 V;
+  low 29.24 x (1 - 0.01034 - 0.0017) = 28.89 V. Window 28.89-29.54 V:
+  1.0 V above the normal 27.9 V, 0.46 V below the TVS at -10 C.
+The divider (218.7 kohm) also is the bleed: 0.13 mA at 29 V, 3.9 mW.
+The top resistor sees up to 37 V (TVS clamp at 3 A): 0603 thin film,
+75 V rating.
 Normal margin: matched load, 13.8 V: clamp node 23.6-26.5 V
 (bench_pa_chain); at 15 V about 1.4 V more (27.9 V on 6 m).
 FIRMWARE RULE (CONNECTIONS.md 6, DECISIONS.md 6.2): the firmware folds
@@ -119,7 +140,7 @@ for n in (1, 2):
     P.c(b, "10nF", d, f"PA_FB_{n}")
     P.r(b, "560", f"PA_FB_{n}", f"PA_FBL_{n}", pkg="1206")
     P.r(b, "560", f"PA_FB_{n}", f"PA_FBL_{n}", pkg="1206")
-    b.two("L", "560nH", f"PA_FBL_{n}", gn, fp="Inductor_SMD:L_1008_2520Metric", fields=L_FB)
+    b.two("L", "560nH", f"PA_FBL_{n}", gn, fp="xqsdr:L_1008_2520Metric_Murata_LQW2UA", fields=L_FB)
     # device
     b.ic("xqsdr:PD55015-E", "PD55015-E", {"1": g, "2": d, "3": "GND"}, prefix="Q",
          fp="xqsdr:ST_PowerSO-10RF_Formed_Lead",
@@ -136,10 +157,11 @@ for n in (1, 2):
 
 b.two("D", "SMBJ28A", "PA_CLAMP", "GND", lib_id="Device:D_Zener", fp="Diode_SMD:D_SMB",
       fields=P.fields("SMBJ28A", P.sim("SMBJ28A", "1=K 2=A")))
-# bleed and drain over-voltage sense divider (trip comparator on sheet 04)
-P.r(b, "1M", "PA_CLAMP", "PA_CLAMP_SNS")
-P.r(b, "36k", "PA_CLAMP_SNS", "GND")
-P.c(b, "100pF", "PA_CLAMP_SNS")             # 3.5 us with 34.8 kohm
+# bleed and drain over-voltage sense divider (trip comparator on sheet 04):
+# 0.1 % parts, trip 29.24 V nominal, 28.89-29.54 V worst case (docstring)
+P.r_prec(b, "200k", "PA_CLAMP", "PA_CLAMP_SNS")
+P.r_prec(b, "18.7k", "PA_CLAMP_SNS", "GND")
+P.c(b, "100pF", "PA_CLAMP_SNS")             # 1.7 us with 17.1 kohm
 
 P.check_missing()
 write(s)

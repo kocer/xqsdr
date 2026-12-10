@@ -1,0 +1,218 @@
+{
+ "single 22 nH": {
+  "free": {
+   "fasthenry_nH": [
+    [
+     22.52
+    ]
+   ],
+   "neumann_nH": [
+    [
+     22.0
+    ]
+   ],
+   "seconds": 2
+  },
+  "L2 0.2 mm": {
+   "fasthenry_nH": [
+    [
+     21.3
+    ]
+   ],
+   "neumann_nH": [
+    [
+     20.47
+    ]
+   ],
+   "seconds": 63
+  }
+ },
+ "single 56 nH": {
+  "free": {
+   "fasthenry_nH": [
+    [
+     56.81
+    ]
+   ],
+   "neumann_nH": [
+    [
+     56.0
+    ]
+   ],
+   "seconds": 7
+  },
+  "L2 0.2 mm": {
+   "fasthenry_nH": [
+    [
+     53.73
+    ]
+   ],
+   "neumann_nH": [
+    [
+     52.79
+    ]
+   ],
+   "seconds": 62
+  }
+ },
+ "single 47 nH": {
+  "free": {
+   "fasthenry_nH": [
+    [
+     47.85
+    ]
+   ],
+   "neumann_nH": [
+    [
+     47.0
+    ]
+   ],
+   "seconds": 13
+  },
+  "L2 0.2 mm": {
+   "fasthenry_nH": [
+    [
+     45.46
+    ]
+   ],
+   "neumann_nH": [
+    [
+     44.29
+    ]
+   ],
+   "seconds": 111
+  }
+ },
+ "pair 56 nH in line, 5.8 mm (2 loops)": {
+  "free": {
+   "fasthenry_nH": [
+    [
+     56.72,
+     3.95
+    ],
+    [
+     3.95,
+     56.72
+    ]
+   ],
+   "neumann_nH": [
+    [
+     56.0,
+     3.69
+    ],
+    [
+     3.69,
+     56.0
+    ]
+   ],
+   "seconds": 29
+  },
+  "L2 0.2 mm": {
+   "fasthenry_nH": [
+    [
+     53.67,
+     3.74
+    ],
+    [
+     3.74,
+     53.69
+    ]
+   ],
+   "neumann_nH": [
+    [
+     52.79,
+     3.65
+    ],
+    [
+     3.65,
+     52.79
+    ]
+   ],
+   "seconds": 88
+  }
+ },
+ "string [56, 22, 22]": {
+  "free": {
+   "fasthenry_nH": [
+    [
+     109.6
+    ]
+   ],
+   "neumann_nH": [
+    [
+     107.78
+    ]
+   ],
+   "seconds": 22
+  },
+  "L2 0.2 mm": {
+   "fasthenry_nH": [
+    [
+     102.33
+    ]
+   ],
+   "neumann_nH": [
+    [
+     99.77
+    ]
+   ],
+   "seconds": 72
+  }
+ },
+ "string [22, 22]": {
+  "free": {
+   "fasthenry_nH": [
+    [
+     47.85
+    ]
+   ],
+   "neumann_nH": [
+    [
+     46.77
+    ]
+   ],
+   "seconds": 6
+  },
+  "L2 0.2 mm": {
+   "fasthenry_nH": [
+    [
+     44.44
+    ]
+   ],
+   "neumann_nH": [
+    [
+     42.85
+    ]
+   ],
+   "seconds": 64
+  }
+ },
+ "string [47, 47]": {
+  "free": {
+   "fasthenry_nH": [
+    [
+     101.12
+    ]
+   ],
+   "neumann_nH": [
+    [
+     99.23
+    ]
+   ],
+   "seconds": 12
+  },
+  "L2 0.2 mm": {
+   "fasthenry_nH": [
+    [
+     96.24
+    ]
+   ],
+   "neumann_nH": [
+    [
+     93.67
+    ]
+   ],
+   "seconds": 90
+  }
+ }
+}
