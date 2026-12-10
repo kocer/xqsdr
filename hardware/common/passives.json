@@ -279,6 +279,13 @@
   "on_board": false,
   "desc": "-55℃~+155℃ 1W 200V 22Ω Thick Film Resistor ±1% ±100ppm/℃ 2512 Chip Resistor - Surface Moun"
  },
+ "R|300|0402|1": {
+  "LCSC": "C25102",
+  "MPN": "0402WGF3000TCE",
+  "lib": "expand",
+  "on_board": true,
+  "desc": "-55℃~+155℃ 300Ω 50V 62.5mW Thick Film Resistor ±1% ±100ppm/℃ 0402 Chip Resistor - Surface "
+ },
  "R|33|0402|1": {
   "LCSC": "C25105",
   "MPN": "0402WGF330JTCE",

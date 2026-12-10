@@ -37,7 +37,7 @@ DC_IN (XT30, 9-16 V) - fuse 3 A - P-FET (AO3407A) - TVS1800 -+-> TPS2121 (IN1 = 
      V5P6 (5.61 V)                         V5P6_TX (5.61 V), EN = EN_5V0_TX         V3P8 (3.79 V)
               |                            (DC input only)                                   |
   TPS7A2050 (EN from FPGA):                          |                 TPS62A02A: 3V3_D --> TPS7A2018: 1V8_D
-    5V0_LNA, 5V0_IF, 5V0_HF          TPS7A2050: 5V0_TX (EN_5V0_TX)     TLV75725P: 2V5_AUX (ECP5 VCCAUX)
+    5V0_LNA, 5V0_HF; LT3045: 5V0_IF  TPS7A2050: 5V0_TX (EN_5V0_TX)     TLV75725P: 2V5_AUX (ECP5 VCCAUX)
   TPS7A2050 (always on):             TPS7A2050: 5V0_TXMIX (EN_5V0_TXMIX)
     5V0_USBC (HD3SS3220 VDD5)        TPS7A2050 x2 (sheet 07): 5V0_IQ,  TPS62A02A: 1V1_CORE (ECP5 VCC)
                                        5V0_IQ2 (EN_5V0_IQ)             TPS62A02A: 1V2_FX3 (FX3 VDD, AVDD, U3 PHY)
@@ -51,13 +51,13 @@ Rail loads:
 | Rail | Loads (max mA, use of the regulator rating) |
 |---|---|
 | 5V0_LNA | PGA-103+ (LNA1) 120, TQL9092 (LNA2) 85: 205 mA, 68 % |
-| 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ) 113, PHA-13LN+ IF amplifier 162 (review round 3 M1; was PGA-103+ 120): 275 mA, 92 % |
+| 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ) 113, PHA-13LN+ IF amplifier 162 (review round 3 M1; was PGA-103+ 120): 275 mA, 55 % of the LT3045 (500 mA; was 92 % of a TPS7A2050, sheet 01 CHANGE 9) |
 | 5V0_HF | PHA-13LN+ HF preamp: 162 mA, 54 %. The preamp bypass relays K307/K308 are on V5P6 |
 | 5V0_TX | PHA-1+ driver: 180 mA, 60 %. Input V5P6_TX |
 | 5V0_TXMIX | LTC5510 TX (EN = rail through 10 kΩ): 113 mA, 38 %. TPS7A2050 on sheet 01 from V5P6_TX, EN_5V0_TXMIX from the FPGA |
 | 5V0_IQ | ADL5375-05: 203 mA, 68 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ from the FPGA |
 | 5V0_IQ2 | PGA-103+ TX pre-driver: 120 mA, 40 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ |
-| V5P6 | 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_USBC, 5V0_EXP (P1, 300 mA, +15 % of the TPS63070) LDOs; TPS2553 bias-tee 347; relay coils through TPL7407LA (6 on at most: 147): 1137 mA, TPS63070 57 % |
+| V5P6 | 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_USBC, 5V0_EXP (P1, 300 mA, +15 % of the TPS63070) LDOs; TPS2553 bias-tee 347; relay coils through TPL7407LA (6 on at most: 147), LT3045 GND current 10: 1147 mA, TPS63070 57 % (1447 mA, 72 % with 5V0_EXP at its 300 mA limit) |
 | V5P6_TX | 5V0_TX, 5V0_TXMIX, 5V0_IQ, 5V0_IQ2 LDOs: 616 mA, TPS62933F 21 % |
 | 3V3_LO1, 3V3_LO2 | MAX2871 #1, #2 |
 | 3V3_CLK | SiT9365, LMK00105, TCXO, 1V8_CLK LDO (sheet 02) |
@@ -137,7 +137,8 @@ Rail loads:
   FPGA configuration); the 5V0_TX, 5V0_TXMIX, 5V0_IQ and 5V0_IQ2 LDOs
   follow its soft start (33 nF: 4.8 ms).
 - LDO reverse current (review B5): a 1N5819WS Schottky from OUT (anode) to
-  IN (cathode) at the TPS7A20 of 5V0_IF, 5V0_TX, 5V0_TXMIX, 3V3_LO1,
+  IN (cathode) at the LT3045 of 5V0_IF (not needed by the LT3045, which
+  has reverse-current protection; kept for the rule) and at the TPS7A20 of 5V0_TX, 5V0_TXMIX, 3V3_LO1,
   3V3_LO2, 5V0_USBC (sheet 01), 5V0_IQ and 5V0_IQ2 (sheet 07), and at the
   1V8_CLK LP5907 (sheet 02). TPS7A20 reverse current max 15 mA
   (SBVS338H 6.3.7). Bench: bench_power.py pdown and txoff.
@@ -231,8 +232,20 @@ keep-out height below the add-on board: over the 6.0 mm shield cans of
 regions 03, 04 and 05a: 11.05 - 6.0 - 1.0 mm margin (can tolerance, solder
 fillet, board bow) = 4.0 mm for parts on the bottom side of the add-on;
 over the digital side (regions 09, 10, 12, 01; tallest main-board parts the
-IHLP-2525 / XAL4020 inductors, 3.0 mm max): 11.05 - 3.0 - 1.0 = 7.0 mm. All
-signals 3.3 V. The 3.3 V FPGA banks are full: P1 has 19 GPIO (target 24).
+IHLP-2525 / XAL4020 inductors, 3.0 mm max): 11.05 - 3.0 - 1.0 = 7.0 mm.
+
+Add-on power rules (user decision 2026-12-11, DECISIONS.md 5.1): an add-on
+may draw at most 0.45 A from 3V3_EXP, 0.25 A from 5V0_EXP and 0.4 A from
+VSYS_EXP. VSYS_EXP is on only with the DC input at 11 V or more (off on
+USB-only power, firmware/NOTES.md section 7); an add-on must work, or stay
+safe, without it. An add-on that needs more power takes it directly from
+the DC source (Y cable) and connects only signals and GND to P1/P2 (no
+connection to the EXP power pins, no back-feed into them). Hardware
+limits: 3V3_EXP TPS2553 current limit 475 mA min (RILIM 49.9 kohm), above
+the 0.45 A rule; 5V0_EXP TPS7A2050 300 mA
+rating; VSYS_EXP PTC 0.5 A hold at 23 C, 1.0 A trip.
+
+All signals 3.3 V. The 3.3 V FPGA banks are full: P1 has 19 GPIO (target 24).
 Each GPIO and I2C line has 33 Ω at the FPGA side; TPD4E05U06 ESD arrays at
 the header pins. Every FPGA output that switches something (EXP_PWR_EN,
 EXP_VSYS_EN, EXP_PTT_OUT) has a 100 kΩ pull-down: off before configuration.

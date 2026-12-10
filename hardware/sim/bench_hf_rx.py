@@ -158,7 +158,7 @@ print vd i_hf v_coil v_coil_off i_v5p6 v_bpf_in v_att_in
             for fa in (50.3e6, 55e6, 62e6):
                 res[f"b{k}_alias_{fa / 1e6:g}MHz"] = g_c - db(at(cur, fa))
                 lim[f"b{k}_alias_{fa / 1e6:g}MHz"] = (55.0, None)
-        ok &= C.check(res, lim, f"band K30{k} {FILTERS[k]} ({f1 / 1e6:g}-{f2 / 1e6:g} MHz), "
+        ok &= C.check(res, lim, f"band {k} {FILTERS[k]} ({f1 / 1e6:g}-{f2 / 1e6:g} MHz), "
                                   "preamp on, PE4312 0 dB; stop = dB below the centre gain")
 
     # ------------------------------------------------------------------ 3. attenuator

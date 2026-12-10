@@ -68,7 +68,7 @@ import sim
 
 # rail: (volts, typ A, max A) -- gen_01_power.py budget table
 BUDGET = {
-    "5V0_LNA": (5.0, 0.162, 0.205), "5V0_IF": (5.0, 0.202, 0.233),
+    "5V0_LNA": (5.0, 0.162, 0.205), "5V0_IF": (5.0, 0.244, 0.275),
     "5V0_HF": (5.0, 0.139, 0.162), "5V0_TX": (5.0, 0.146, 0.180),
     "5V0_TXMIX": (5.0, 0.105, 0.113),
     "5V0_IQ": (5.0, 0.194, 0.203), "5V0_IQ2": (5.0, 0.097, 0.120),
@@ -98,9 +98,9 @@ TX_RAILS = ("V5P6_TX", "5V0_TX", "5V0_TXMIX", "5V0_IQ", "5V0_IQ2")
 
 # Regulator model instances of sheet 01: model -> (input port index, output
 # port index). Port order = .subckt order in power.lib / clock.lib.
-PORTS = {"TPS7A20": (0, 2), "TLV757P": (0, 2), "LP5907": (0, 3), "TPS62A02": (0, 1),
+PORTS = {"TPS7A20": (0, 2), "LT3045": (0, 2), "TLV757P": (0, 2), "LP5907": (0, 3), "TPS62A02": (0, 1),
          "TPS62933": (0, 3), "TPS63070": (0, 3), "TPS2121": (None, 2)}
-RATING = {"TPS7A20": 0.300, "TLV757P": 1.0, "LP5907": 0.250, "TPS62A02": 2.0, "TPS62933": 3.0,
+RATING = {"TPS7A20": 0.300, "LT3045": 0.500, "TLV757P": 1.0, "LP5907": 0.250, "TPS62A02": 2.0, "TPS62933": 3.0,
           "TPS63070": 2.0, "TPS2121": 3.0}
 EN_NETS = ("EN_5V0_LNA", "EN_5V0_IF", "EN_5V0_HF", "EN_5V0_TX", "EN_5V0_TXMIX",
            "EN_5V0_IQ")
@@ -476,12 +476,13 @@ def main():
           "(WBRX_MIX_VCC, WBTX_MIX_VCC).")
 
     # ---- pdown / txoff: LDO reverse current (sheet 01 CHANGE 8)
-    # every LDO (TPS7A20, TLV757P, LP5907): reverse current through the
+    # every LDO (TPS7A20, TLV757P, LP5907; LT3045 for 5V0_IF has no body
+    # diode, reverse-current protection, same limit): reverse current through the
     # body diode, limit 5 % of the rating (TPS7A20 SBVS338H 6.3.7; the same
     # rule is used for the TLV757P and the LP5907, whose data sheets give
     # only the VOUT <= VIN + 0.3 V absolute maximum)
     ldo5 = {ref: (vin, vout, RATING[model]) for ref, (model, vin, vout, params) in regs.items()
-            if model in ("TPS7A20", "TLV757P", "LP5907") and vin is not None}
+            if model in ("TPS7A20", "LT3045", "TLV757P", "LP5907") and vin is not None}
 
     def reverse_meas(t0, t1):
         out = []
@@ -524,8 +525,11 @@ def main():
         # 2.4 ms after the removal: the reverse currents peak in the first
         # 1.5 ms. Later, with every rail below about 1.5 V, the solver gets
         # very slow (> 10 min), so the bench stops here and reports the
-        # VCCIO levels at fixed times.
-        ".tran 10u 42.5m 0 20u",
+        # VCCIO levels at fixed times. Maximum step 5 us (was 20 us): with
+        # 20 us the solver stopped at 40.55 ms at the V3P8 buck low-side
+        # diode after the 2026-12-11 netlist change (LT3045 on 5V0_IF);
+        # the same deck with the old TPS7A20 model there also stopped.
+        ".tran 10u 42.5m 0 5u",
         ".meas tran t_vcc_dn when v(1v1_core)=0.77 fall=1",
         ".meas tran v3v3d_at_vccdn find v(3v3_d) when v(1v1_core)=0.77 fall=1",
         ".meas tran v1v8d_at_vccdn find v(1v8_d) when v(1v1_core)=0.77 fall=1",

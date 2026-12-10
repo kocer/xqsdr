@@ -15,8 +15,8 @@ POWER TREE (changes from CONNECTIONS.md section 2 are marked CHANGE)
    V5P6 = 5.61 V              V5P6_TX = 5.61 V, 500 kHz             V3P8 = 3.79 V, 500 kHz
         |                     (CHANGE: transmit rails only;               |
         |                      off in USB-only mode and in receive)      |
-   TPS7A2050 x3 (EN from the FPGA):          TPS7A2050: 5V0_TX,    TPS62A02A buck: 3V3_D -> TPS7A2018: 1V8_D
-     5V0_LNA 5V0_IF 5V0_HF                     5V0_TXMIX (CHANGE 6)  TLV75725P: 2V5_AUX (CHANGE 7)
+   TPS7A2050 x2, LT3045 (EN from the FPGA):  TPS7A2050: 5V0_TX,    TPS62A02A buck: 3V3_D -> TPS7A2018: 1V8_D
+     5V0_LNA 5V0_HF, 5V0_IF (CHANGE 9)         5V0_TXMIX (CHANGE 6)  TLV75725P: 2V5_AUX (CHANGE 7)
    TPS7A2050: 5V0_USBC (HD3SS3220 VDD5)      TPS7A2050 x2 (sheet 07):
                                                5V0_IQ, 5V0_IQ2     TPS62A02A buck: 1V1_CORE
    V5P6 direct: TPS2553 bias-tee,                                  TPS62A02A buck: 1V2_FX3
@@ -87,6 +87,37 @@ CHANGES FROM THE BRIEF AND THE REASONS (data sheet limits, not preferences)
      V5P6_TX (66 uF, 0.6 A of LDO loads) while 5V0_TXMIX holds 94 uF + the
      220 uF mixer network: without the diode the TXMIX LDO feeds the other
      transmit loads backwards. bench_power.py power-down cases.
+  9. CHANGE 2026-12-11 (5V0_IF load, user decision): the IF amplifier is
+     now a PHA-13LN+ (sheet 06, review round 3 M1): 5V0_IF carries 275 mA
+     max (LTC5510 113 + PHA-13LN+ 162), 92 % of the TPS7A2050 300 mA
+     rating. The 5V0_IF LDO is now an LT3045EMSE (ADI LT3045 Rev. B, JLC
+     C666577): 500 mA rating (55 %), 0.8 uVrms noise (10 Hz-100 kHz,
+     CSET 4.7 uF; about 2 nV/rtHz above 10 kHz), PSRR 76 dB at 1 MHz
+     (V5P6 ripple of the TPS63070), VIN 2-20 V, 4.99 V output from RSET
+     49.9 kohm. Rules of CHANGE 7 and 8 checked:
+       - EN/UV threshold 1.18-1.32 V rising (130 mV hysteresis): the FPGA
+         3.3 V output and the 100 kohm pull-down (EN pin current +-1 uA)
+         work as before. EN may be above VIN (VIN = 0: 8-15 uA into EN).
+       - No body diode: reverse-current protection, 25 uA max into OUT
+         with VIN = 0 and VOUT = 5 V; IN-to-OUT differential +-22 V
+         absolute maximum. The 1N5819WS OUT -> IN Schottky (CHANGE 8)
+         stays: the LT3045 does not need it, but it keeps the rail rule
+         VOUT <= VIN + 0.3 V and the 314 uF of the rail discharge into
+         V5P6 as before (bench_power.py pdown).
+       - Start-up: VOUT follows SET (100 uA into RSET || CSET 100 nF):
+         tau 5 ms, no fast start-up (PGFB to IN). The ramp at the LTC5510
+         (1 ohm + 220 uF, sheet 06) is <= 1 V/ms (limit 20 V/ms, > 1 ms).
+         Firmware: 5V0_IF is within 1 % about 25 ms after EN_5V0_IF (was
+         about 5 ms).
+       - Dropout 280 / 350 mV max at 300 mA (25 C / full range; 220 mV
+         typ). Worst case V5P6 5.46 V - VOUT 5.14 V = 0.32 V: in the
+         corner of all tolerances the LT3045 is 1 % out of regulation
+         (about 5.09 V, inside 4.75-5.25 V) with less PSRR. Typical
+         headroom 0.62 V.
+     Noise for the IF chain: the PHA-13LN+ and the LTC5510 take their
+     supply through chokes and beads; the TPS7A2050 (7 uVrms) was not a
+     limit either. The gain is the PSRR at the V5P6 switching frequency
+     and the current margin.
 
 CURRENT BUDGET (max or design value; typ in brackets). Sources: data sheets
 in DECISIONS.md section 3, collected 2026-12-10. Rating: TPS7A20 300 mA,
@@ -97,8 +128,8 @@ LP5907 250 mA, TPS62A02A 2 A, TPS62933F 3 A, TPS63070 2 A (VIN >= 4.5 V).
                                                                        value +30 % (ESTIMATE)
             total                                  205 (162)           68 %
   5V0_IF    LTC5510 RX                             113 (105)           ADI 5510fa p.5 (IADJ open, Table 7)
-            PGA-103+ IF amplifier                  120 (97)            REV A p.2
-            total                                  233 (202)           78 %
+            PHA-13LN+ IF amplifier (R3 M1)         162 (139)           REV A p.2
+            total                                  275 (244)           LT3045 55 % (CHANGE 9)
   5V0_HF    PHA-13LN+ (only load; the bypass relays
             K307/K308 are on V5P6)                 162 (139)           REV A p.2; 54 %
   5V0_TX    PHA-1+ driver (only load)              180 (146)           REV F p.2; 60 %
@@ -106,12 +137,12 @@ LP5907 250 mA, TPS62A02A 2 A, TPS62933F 3 A, TPS63070 2 A (VIN >= 4.5 V).
   5V0_IQ    ADL5375-05 (sheet 07 LDO)              203 (194)           Rev D Table 1; 68 %
   5V0_IQ2   PGA-103+ TX pre-driver (sheet 07 LDO)  120 (97)            40 %
   5V0_USBC  HD3SS3220 VDD5                           1                 SLLSES1E 5.5: 0.9 max
-  V5P6      5V0_LNA 205 + 5V0_IF 233 + 5V0_HF 162 + 5V0_USBC 1
+  V5P6      5V0_LNA 205 + 5V0_IF 275 (+ LT3045 GND 10) + 5V0_HF 162 + 5V0_USBC 1
             relay coils G6K-2F-Y + 22 ohm, 6 on    147                 K30x (one band), K307, K308, K401,
                                                                        K501, K502; Omron K106 cold coil
                                                                        213 ohm: 5.77 V / 235 ohm = 24.5 mA
             TPS2553 bias-tee (when on)             347                 SLVS841G, RILIM 86.6k max limit
-            total                                 1095 (about 600)     TPS63070 55 %
+            total                                 1147 (about 650)     TPS63070 57 %
   V5P6_TX   5V0_TX 180 + 5V0_TXMIX 113 + 5V0_IQ 203 + 5V0_IQ2 120
                                                    616 (542)           TPS62933F 21 %
   3V3_LO1   MAX2871                                200 (165)           19-7106 Rev 4 p.2; 67 %
@@ -157,6 +188,9 @@ the typical budget on rails without a model; VBUS 5.0 V; 2026-12-10 run)
 DROPOUT (worst case: low input tolerance, high output tolerance)
   V5P6 and V5P6_TX min 5.46 V (VFB 0.792 V, 1 % resistors). TPS7A2050 out
   max 5.08 V + dropout 0.145 V at 300 mA = 5.22 V: margin 0.24 V.
+  LT3045 (5V0_IF): out max 5.14 V + 0.35 V (300 mA, full temperature)
+  = 5.49 V: -0.03 V in the corner of all tolerances (CHANGE 9: then 1 %
+  low, 5.09 V); typ 4.99 + 0.22 = 5.21 V: margin 0.25 V.
   V5P6_TX (buck, maximum duty 98 %, 76 mohm high side + inductor DCR):
   VSYS >= 5.61 / 0.98 + 0.1 = 5.8 V. DC 9 V gives VSYS 8.7 V: margin 2.9 V.
   V3P8 min 3.68 V (VFB 0.788 V). LP5907-3.3 out max 3.37 V + 0.16 V at
@@ -165,7 +199,8 @@ DROPOUT (worst case: low input tolerance, high output tolerance)
   VBUS min 4.45 V at the connector minus the TPS2121 drop is enough.
 
 THERMAL (junction rise at max current, RthJA from the data sheets)
-  TPS7A2050 DQN (166 C/W): 5V0_IF +28 C, 5V0_LNA +24 C, 5V0_TX 0.11 W
+  LT3045 MSE (33 C/W): 5V0_IF (5.76 - 4.84) V x 0.285 A = 0.26 W, +9 C.
+  TPS7A2050 DQN (166 C/W): 5V0_LNA +24 C, 5V0_TX 0.11 W
   +18 C, 5V0_TXMIX 0.07 W +11 C.
   TPS7A2033 DBV (187 C/W): 0.10 W +18 C.   LP5907 (193 C/W): +15 C.
   TPS7A2018 1V8_D 0.18 W +34 C, 1V8_A 0.13 W +24 C.
@@ -572,6 +607,39 @@ def ldo_tps7a20(rail, vin, en, vout, pkg, cin, couts):
     tp(rail)
 
 
+def ldo_lt3045(rail, vin, en, couts):
+    """LT3045EMSE 500 mA ultralow-noise LDO, VOUT = 100 uA x RSET (CHANGE 9).
+    Pins (MSE12, data sheet Rev. B p.12): 1-3 IN, 4 EN/UV, 5 PG, 6 ILIM,
+    7 PGFB, 8 SET, 9 GND, 10 OUTS, 11-12 OUT, 13 EP = GND.
+      RSET 49.9 kohm: VOUT = 4.99 V (4.84-5.14 V with ISET +-2 %, RSET
+        1 %, VOS +-2 mV).
+      CSET 100 nF: tau = 5 ms, 10-90 % in 11 ms, start slope 1 V/ms (the
+        LTC5510 needs <= 20 V/ms and > 1 ms); the cap filters the SET
+        resistor and reference noise above 32 Hz.
+      RILIM 300 ohm: current limit 150 mA.kohm / 300 ohm = 450-550 mA (the
+        load is 275 mA max; it also limits the inrush into 94 uF + the
+        220 uF mixer network).
+      PGFB to IN: no power good, no fast start-up (Pin Functions). PG open.
+      OUTS to OUT at the pin (Kelvin at layout: to the output capacitors).
+      CIN 4.7 uF (data sheet: 4.7 uF generally sufficient); COUT >= 10 uF
+        ceramic, ESR < 20 mohm, ESL < 2 nH: 2 x 47 uF X5R."""
+    set_ = f"PWR_{rail}_SET"
+    ilim = f"PWR_{rail}_ILIM"
+    b.ic("Regulator_Linear:LT3045xMSE", "LT3045EMSE#TRPBF",
+         {"1": vin, "2": vin, "3": vin, "4": en, "5": "NC", "6": ilim, "7": vin,
+          "8": set_, "9": "GND", "10": rail, "11": rail, "12": rail, "13": "GND"},
+         fp="Package_SO:MSOP-12-1EP_3x4.039mm_P0.65mm_EP1.651x2.845mm_ThermalVias",
+         fields={"LCSC": "C666577", "MPN": "LT3045EMSE#TRPBF",
+                 **sim("LT3045", "1=IN 4=EN 12=OUT 9=GND 8=SET", "ICL=0.5")})
+    R("49.9k", set_, "GND")
+    C("100nF/50V", set_)
+    b.two("R", "300", ilim, "GND", fp=FP_R)
+    C("4.7uF/16V", vin)
+    for c in couts:
+        C(c, rail)
+    tp(rail)
+
+
 def ldo_lp5907(rail, vin, en, vout):
     code = {"3.3": "C80670", "2.5": "C165132"}[vout]
     b.ic(f"Regulator_Linear:LP5907MFX-{vout}", f"LP5907MFX-{vout}/NOPB",
@@ -586,11 +654,15 @@ def ldo_lp5907(rail, vin, en, vout):
 
 # RF 5.0 V rails, EN from the FPGA (main/nets/01_power.json).
 # 5V0_TX gets its input from V5P6_TX (CHANGE 5), the receive rails from V5P6.
+# 5V0_IF: LT3045 (CHANGE 9), the others TPS7A2050.
 for rail, couts in (("5V0_LNA", ["4.7uF/16V"]), ("5V0_IF", ["47uF/10V", "47uF/10V"]),
                     ("5V0_HF", ["4.7uF/16V"]), ("5V0_TX", ["47uF/10V", "47uF/10V"])):
     en = "EN_" + rail
     vin = "V5P6_TX" if rail == "5V0_TX" else "V5P6"
-    ldo_tps7a20(rail, vin, en, "5.0", "DQN", "1uF/50V", couts)
+    if rail == "5V0_IF":
+        ldo_lt3045(rail, vin, en, couts)
+    else:
+        ldo_tps7a20(rail, vin, en, "5.0", "DQN", "1uF/50V", couts)
     R("100k", en, "GND")
 # HD3SS3220 VDD5: always on.
 ldo_tps7a20("5V0_USBC", "V5P6", "V5P6", "5.0", "DQN", "1uF/50V", ["4.7uF/16V"])
@@ -664,6 +736,7 @@ R("100k", "EN_5V0_TXMIX", "GND")
 # 1 A, IFSM 25 A, VF 0.27 V at 10 mA / 0.45 V at 1 A typ. Cathode at IN,
 # anode at OUT. In normal operation it is reverse biased by the LDO drop
 # (0.6 V): leakage microamperes. TPS7A20 SBVS338H 6.3.7 (15 mA max reverse).
+# 5V0_IF is an LT3045 since CHANGE 9 (no body diode); its diode stays.
 # 3V3_LO1/2 and 5V0_USBC: found by bench_power.py pdown (not in the review
 # list): V3P8 (1.5 A of loads on 100 uF) falls faster than the LO rails
 # (14.7 uF each): 77 mA reverse in each TPS7A2033 without the diode;
@@ -711,7 +784,9 @@ NETS = [
      "note": "TPS63070 PS/SYNC: low = forced PWM (100 kohm pull-down); "
              "clock 2.1-2.8 MHz = synchronised switching"},
 ] + [{"net": f"EN_{r}", "dir": "out", "bank_v": 3.3, "clock": False, "group": "power",
-      "note": f"TPS7A2050 EN for {r}, 100 kohm pull-down, high = on (VEN(HI) 0.9 V)"
+      "note": (f"LT3045 EN/UV for {r}, 100 kohm pull-down, high = on (1.32 V max rising)"
+               if r == "5V0_IF" else
+               f"TPS7A2050 EN for {r}, 100 kohm pull-down, high = on (VEN(HI) 0.9 V)")
               + (" ; also turns the LTC5510 on (mixer EN = rail)" if r in ("5V0_IF", "5V0_TXMIX") else "")
               + (" ; also EN of the TPS62933F V5P6_TX buck (all transmit rails). "
                  "DC input only: keep low when PWR_ST_DC is low" if r == "5V0_TX" else "")

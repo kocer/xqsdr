@@ -214,6 +214,23 @@ Rules:
    On USB only, only 3V3_EXP is allowed, and only with a Type-C 1.5 A
    (or better) source and at most the HF receive chain on.
 2. EXP_PWR_FAULT_N low = 3V3_EXP in current limit: set EXP_PWR_EN low.
+2a. VSYS_EXP switch rule (user decision 2026-12-11, DECISIONS.md 5.1).
+   Control: EXP_VSYS_EN (ball N12, bank 3; 100 kohm pull-down; high =
+   2N7002 on = AO3407A on = VSYS_EXP on). Set EXP_VSYS_EN high only when
+   (a) PWR_ST_DC is high (TPS2121 has selected the DC input) and (b) the
+   DC input is 11 V or more; set it low within 1 ms when PWR_ST_DC falls.
+   Add-on limits: 3V3_EXP 0.45 A, 5V0_EXP 0.25 A, VSYS_EXP 0.4 A.
+   OPEN (hardware): the main board does not measure the DC input voltage.
+   PWR_ST_DC only tells DC (high) or USB (low); the TPS2121 changes to
+   USB only below about 5.9-7.2 V DC (sheet 01, TPS2121 configuration),
+   so a 9-11 V input also gives PWR_ST_DC high. Until a monitor exists,
+   the firmware uses a fixed rule: VSYS_EXP stays off unless the host
+   sets the DC supply voltage class to ">= 11 V" (a stored user setting,
+   cleared when PWR_ST_DC goes low). Possible source of a measurement:
+   PA_VIN_MON on the PA board (ADC, 100k/12k divider), reported over
+   RS-485, valid only if the PA board takes its supply from the same DC
+   source. A hardware monitor (divider from PWR_DCIN_P to an ADC) needs
+   an ADC input: the ECP5 has none and the FX3 has none.
 3. EXP_PTT_OUT high = P2 pin 6 pulled to GND (PTT active). Drive it only
    while the board transmits, with the same timing as PA_PTT_N (section 2
    rule 4). It is low (PTT inactive) before configuration.

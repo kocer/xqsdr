@@ -178,6 +178,25 @@ def rename(lines, pfx=PFX):
     return out
 
 
+def led_polarity(lines):
+    """WORKAROUND (README M4): the PA LEDs (D4003-D4005, Device:LED, pin 1 =
+    K) are exported with the cathode net first, so the SPICE diode is
+    reversed and the 2N7002 drain nodes float (singular matrix in the
+    transmit operating point). A D line whose first node ends in _K and
+    second in _A, or whose first node is GND and second ends in _A, is
+    swapped to anode-first. Remove this when the generator sets Sim.Pins."""
+    out, fixed = [], []
+    for line in lines:
+        t = line.split()
+        if t and t[0][:1] in "Dd" and len(t) >= 4 and t[2].upper().endswith("_A") and \
+                (t[1].upper().endswith("_K") or t[1].upper() in ("GND", "0")):
+            t[1], t[2] = t[2], t[1]
+            fixed.append(t[0])
+            line = " ".join(t)
+        out.append(line)
+    return out, fixed
+
+
 _CACHE = {}
 
 
@@ -187,6 +206,7 @@ def boards(probe=True):
         t0 = time.time()
         mb, mi, mu, md = export("main")
         pb, pi, pu, pd = export("pa")
+        pb, fixed = led_polarity(pb)
         if probe:
             pb = PB.probe_devices("\n".join(pb)).splitlines()
         pb = rename(pb)
@@ -194,7 +214,8 @@ def boards(probe=True):
         for x in mi + pi:
             if x not in inc:
                 inc.append(x)
-        info = {"main_unmodelled": mu, "pa_unmodelled": pu, "main_dnp": len(md),
+        info = {"led_polarity_fixed": fixed,
+                "main_unmodelled": mu, "pa_unmodelled": pu, "main_dnp": len(md),
                 "pa_dnp": len(pd), "export_s": round(time.time() - t0, 1),
                 "main_lines": len(mb), "pa_lines": len(pb)}
         _CACHE["b"] = (mb, pb, inc, info)

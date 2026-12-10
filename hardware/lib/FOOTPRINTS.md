@@ -36,6 +36,7 @@ Status values:
 | TPS63070RNMR (C109322) | xqsdr:Texas_RNM0015A_... | OK | Each pad checked, incl. the SMD-defined L1/L2/PGND and the VIN/VOUT shapes. | TI SLVSC58B p.39-40 |
 | TVS1800DRVR (C2649846) | xqsdr:Texas_DRV0006A_... | OK | | TI 4222173/D |
 | TPS2121RUXR (C485916) | Package_DFN_QFN:Texas_VQFN-HR-12_2x2.5mm_P0.5mm | OK | | TI SLVSEA3F p.39 |
+| LT3045EMSE#TRPBF (C666577) | Package_SO:MSOP-12-1EP_3x4.039mm_P0.65mm_EP1.651x2.845mm_ThermalVias | OK | 2026-12-11 (5V0_IF, sheet 01 CHANGE 9). MSE12 05-08-1666 Rev G: 12 x 0.65 mm, EP 1.651 x 2.845 = KiCad. Land 0.42 x 0.889 recommended, KiCad 0.40 x 1.45 (longer, IPC). Pin 1 top-left; EP = pin 13 = GND. | ADI LT3045 Rev. B p.30 |
 | NCP360SNT1G (C603707) | Package_SO:TSOP-5_1.65x3.05mm_P0.95mm | FIX | onsemi Case 483 land: 1.0 x 0.7 at +-1.2 mm. The KiCad TSOP-5 (Vishay) has 0.7 x 0.51 at +-1.16. Use Package_TO_SOT_SMD:SOT-23-5 (1.325 x 0.6 at +-1.1375, same pad numbering). | onsemi NCP360/D, 98ARB18753C p.12 |
 | XL2EL89COI-111YLC-19.2M (C18213026) | Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm | OK | 1.4 x 1.2 pads, #1 bottom-left, crystal on 1/3. | LCSC C18213026 |
 | X1G0054210307 TG2520SMN 40 MHz (C3007519) | Oscillator:Oscillator_SMD_SeikoEpson_TG2520SMN-... | OK | Pin 1 is N.C. (the schematic ties it to GND: permitted). | Epson spec ver.1.3 p.14 |

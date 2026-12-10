@@ -281,8 +281,7 @@ running (no firmware reaction in these microseconds).
 The reflected-power trip acts in 0.1-0.4 us and the bias kill follows
 in 0.12 us. VDS stays below BVDSS with 2.6 V margin (6 m open). But the
 RF drive continues after the trip (P6), and at 0 dBFS the drain clamp
-can conduct before the over-voltage trip acts (P7; see the re-run
-waveform in section 7).
+conducts on every period without an over-voltage trip (P7).
 
 ## 6. Found problems and fix proposals
 
@@ -370,16 +369,27 @@ Design (owners: the generators named; this work does not change them):
   zero in logic when PA_INTLK_IN falls (no software in the path).
   Re-run `scen_b_tx.py ant 6m`: the drain current at the end should be
   below 10 mA.
-- P7 Over-voltage trip and full-scale drive (pa sheet 03/04). At 0 dBFS
-  into 50 ohm on 20 m the clamp node reaches 34.9 V on the RF peaks while
-  PA_CLAMP_SNS reaches only 2.20 V (2.5 V trip) in 10.6 us: no trip, and
-  the TVS clamps on every cycle (the condition sheet 03 wants to
-  prevent). Either the clamp node does not hold the peak in the system
-  run, or the sense filter is slower than the 1.7 us of the generator
-  comment; the waveform re-run (section 7) decides. Fix in any case:
-  P4 (no full-scale drive) and, if the node does not hold, a hold
-  capacitor at PA_CLAMP (for example 1 nF C0G 50 V: with the 218.7 kohm
-  bleed, tau 0.22 ms) so that the comparator sees the peak.
+- P7 The drain over-voltage trip does not see the drain peak (pa sheet
+  03, PA_CLAMP; HIGH). Waveform of the 0 dBFS run on 20 m (scen_b_tx.py
+  fs50, `out/scen_b_3020m_fs50.dat`): PA_CLAMP is not a held peak. It
+  swings from 23.8 V to 34.9 V in every RF period (70 ns), and
+  PA_CLAMP_SNS settles at 2.19 V (= 25.6 V at the clamp node, the mean),
+  below the 2.5 V trip, while the drains reach 35.7 V and the SMBJ28A
+  conducts on every peak for the full 10.6 us. Cause: the only hold
+  capacitance on PA_CLAMP is the TVS junction (500 pF at 0 V, about
+  120 pF at 30 V) and the ES1D diodes (trr about 15 ns, CJ 15 pF) give
+  their recovery and junction charge back to the drain on each falling
+  edge. The design (sheet 03 docstring, bench_pa_clamp "detect", which
+  drives the node without RF) assumes a peak detector. Consequence: the
+  29.24 V trip is in practice a trip on the MEAN clamp voltage; on 20 m
+  the peak can be about 9 V higher before it acts, so the window
+  "trip below the TVS" does not exist with RF. Fix: a hold capacitor at
+  PA_CLAMP, for example 2.2 nF C0G 50 V (ripple then about 1/20; bleed
+  tau 218.7 kohm x 2.2 nF = 0.48 ms), and re-run bench_pa_clamp with RF
+  (not only "detect") and `scen_b_tx.py fs50`; check that the trip then
+  fires at 0 dBFS on 20 m. On 6 m (19 ns period) the effect is larger:
+  check there first. A Schottky (40 V, low charge) in place of ES1D is
+  the second option.
 
 Simulation models (proposals; this work does not change the models):
 

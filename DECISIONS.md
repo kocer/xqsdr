@@ -172,6 +172,31 @@ MRF101AN (JLC stock 0), 80 MHz VCXO/VCTCXO (JLC stock 0), AD9649-80 (stock 0).
 - There is no enclosure at this time. A 3D-printed enclosure with a conductive
   coating follows. Thus the board has shield-frame footprints on the RF areas.
 
+### 5.1 Expansion headers P1/P2: power budget (user decision, 2026-12-11)
+
+- Accepted limits for add-on boards on P901 (P1) and P902 (P2):
+  3V3_EXP 0.45 A max, 5V0_EXP 0.25 A max, VSYS_EXP 0.4 A max. (First
+  stated as 0.5 / 0.3 / 0.5 A; set to what the hardware guarantees in all
+  conditions: TPS2553 limit 475 mA min, TPS7A2050 rating 300 mA with
+  margin, PTC hold current derated for a warm enclosure.)
+- The firmware switches VSYS_EXP off (EXP_VSYS_EN low) when the DC input
+  is below 11 V, and on USB-only power (PWR_ST_DC low).
+- An add-on that needs more than these limits takes its supply directly
+  from the DC source (Y cable) and connects only signals and GND to the
+  headers.
+- Sum at the limits: 3V3_EXP 1.5 W + 5V0_EXP 1.25 W + VSYS_EXP 0.4 A x
+  11-16 V = 4.4-6.4 W, total 7.1-9.1 W. The "about 5 W" estimate of the
+  decision is true only for VSYS_EXP well below its limit; the board budget
+  (sheet 09 docstring, firmware/NOTES.md section 7) uses the limits.
+- Hardware against these limits (sheet 09, 2026-12-11): see
+  hardware/CONNECTIONS.md 3.3. 3V3_EXP: TPS2553 RILIM 49.9 kohm, current
+  limit 475 / 520 / 565 mA (min / typ / max): above the 0.45 A rule.
+  5V0_EXP: TPS7A2050, 300 mA rating = the limit (no margin), current limit
+  360-730 mA. VSYS_EXP: PTC SMD1812P050TF/30, 0.5 A hold at 23 C (hold
+  current falls at higher temperature), 1.0 A trip. OPEN: no circuit
+  measures the DC input voltage on the main board (firmware/NOTES.md
+  section 7).
+
 ## 6. PA board (separate)
 
 Decision of 2026-12-10, replaces the push-pull plan below where they differ:
@@ -643,14 +668,30 @@ Transmit, decided: IQ modulator for the bands at and above 400 MHz.
   TX pre-driver pad 3 dB; LO planner rule N ≤ 150; U.FL test ports at
   RF_LO1, RF_LO2B, IF_RX_AMP, IF_TX; HF 17-10 m filter ≥ 55 dB at 50-62 MHz
   (alias onto 18-29.7 MHz at 80 MSPS), HF bypass valid for 0-40 MHz only.
-- OPEN (found in review round 3): at board level the 50-62 MHz alias
-  rejection of the 17-10 m band is only 39-40 dB (bench_hf_rx.py), not the
-  55 dB of the filter: the G6K pole-to-pole coupling of the band relay
-  (filter input on pole 1, output on pole 2; model 0.16 pF, an estimate,
-  no data sheet value) bypasses the filter. With that coupling set to 0 the
-  chain gives 59-85 dB. Measure the G6K pole-to-pole coupling; if it is
-  near 0.16 pF, a separate input and output relay for this band (as for
-  the HF preamp, K307/K308) is the fix.
+- HF 17-10 m alias rejection (found in review round 3; fixed 2026-12-11,
+  user decision): with one relay for the band (filter input on pole 1,
+  output on pole 2) and four relays before it in the cascade, the G6K
+  pole-to-pole coupling (model 0.16 pF per relay, an estimate, no data
+  sheet value) bypassed the filter: 39.2-40.1 dB at 50-62 MHz at board
+  level (bench_hf_rx.py), not the 55 dB of the filter. Fix (sheet 03,
+  gen_03_hf_rx.py): the 17-10 m filter is now first in the cascade and
+  has its own input relay and output relay (K309, K310; K305 retired), so
+  its input and output are never on one relay body and no single relay is
+  before it. Pole 2 of each of the two relays is a shunt to GND: when the
+  band is selected it connects the rest of the cascade to GND at both
+  ends, so the open NC contacts cannot couple the input to the output
+  through the bypass joint. Both coils are on TPL7407LA output 5 (2 x 21
+  mA, as K307/K308); the FPGA line HFRX_BPF_K5 is unchanged. Board level
+  after the fix: 66.0 / 67.5 / 71.1 / 66.0 dB at 50-62 / 50.3 / 55 /
+  62 MHz (limit 55 dB); 62-120 MHz 62.1 dB (was 42.0). The other bands
+  keep their relay and their number of single relays before them; their
+  stop bands change by 0.03 dB or less (160-30 m) and +0.5 dB (6 m, 0.1-30
+  MHz: 42.8 dB); all pass with the coupling model. Still: measure the G6K pole-to-pole coupling at bring-up
+  (BRINGUP.md); the other bands have margin to their masks with 0.16 pF.
+- WB TX 430-440 MHz output (accepted by the user, 2026-12-11): +9.7 dBm
+  at full scale against the +10 dBm target. Cause: the two PE42420 of the
+  2 m low-pass selection (M4) after the driver, 2 x 0.4-0.8 dB in the IQ
+  bands. No change.
 - Not changed: lc_1580 low-side LO (high side gives 3.6–8.9 dB image
   rejection in the bank model against 48.9–57.7 dB low side).
 

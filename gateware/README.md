@@ -1,8 +1,8 @@
-# xqsdr gateware v0
+# xqsdr gateware v1
 
 Gateware for the ECP5 LFE5U-25F-7BG256I on the xqsdr main board.
-Status: v0. Every block has a self-checking simulation test, plus a
-core-level smoke test. The core goes through synthesis and place and route
+Status: v1 (host interface of PROTOCOL.md). Every block has a
+self-checking simulation test, plus a core-level test. The core goes through synthesis and place and route
 (section 8). It has not been run on hardware.
 
 | Directory | Content |
@@ -22,17 +22,18 @@ include paths or defines are needed.
 
 ```
 ADC_DCO (80 MHz) ------------------------------------------------ clk_adc domain
-ADC_D0-13, ADC_OR -> DELAYF -> IDDRX1F -> A/B split -+-> DDC0 (ch A) -+-> framer 0 -> FIFO 0 -+
-   (delay trained with the ADC test pattern)         +-> DDC1 (ch B) -+-> framer 1 -> FIFO 1 -+
-                                                     +-> raw packer --+   (2048-byte frames)  |
+ADC_D0-13, ADC_OR -> DELAYF -> IDDRX1F -> A/B split -+-> DDC (A or B) ---+-> packet builder ---+
+   (delay trained with the ADC test pattern)         +-> raw packer -----+   (16384-byte packets,|
+   64-bit time counter (TIME_CTRL, PPS load)                                 PROTOCOL.md 5)    |
 CLK_FPGA (160 MHz) -> EHXPLLL (VCO 800 MHz)                                                   |
   clk100 ----------------------------------------------------------- clk100 domain           |
-     GPIF II master (ODDR out, DELAYF + IDDR in, start-up training) <-- RX mux <-------------+
-        thread 0 RX frames up, 1 TX samples down, 2 commands, 3 responses
+     GPIF II master (ODDR out, DELAYF + IDDR in, start-up training) <-- packet FIFO <--------+
+        thread 0 RX packets up, 1 TX packets down, 2 command buffers, 3 responses
      command parser -> registers -> SPI (AD9251, MAX2871 x2, PE4312), UART x3, relays,
         switches, rail enables, I2C/GPIO, flash access (USRMCLK), PLL phase, delays
   clk_dac_i (160 MHz, dynamic phase) --------------------------------- clk_dac_i domain
-     TX FIFO -> DUC: FIR x2 -> CIC -> NCO mixer -> IQ correction + Q equaliser -> DC
+     TX packet parser -> FIFO -> burst control (TIMED, EOB, 64-bit time counter)
+        -> DUC: FIR x2 -> CIC -> NCO mixer -> IQ correction + 8-tap Q FIR (G10) -> DC
         -> ODDR -> DAC_D0-13 (AD9744 #1)
         -> retime -> ODDR on clk_dac_q (160 MHz, dynamic phase) -> TXQ_D0-13 (AD9744 #2)
      GPS counters (160 MHz against GPS_PPS, TCXO gate, EXP_REF_IN)
@@ -45,8 +46,8 @@ CLK_TCXO_SQ (40 MHz): TCXO counter and 1 s gate
 
 | Domain | Source | Frequency | Contents |
 |---|---|---|---|
-| clk_adc | ADC_DCO (ball L1, primary clock) | 80 MHz | IDDR capture, 2 DDC, raw packer, framers, sample counter |
-| clk_dac_i | PLL CLKOS, dynamic phase | 160 MHz | DUC, AD9744 #1 ODDR, GPS counters, PWR_SYNC_V5P6 (2.5 MHz) |
+| clk_adc | ADC_DCO (ball L1, primary clock) | 80 MHz | IDDR capture, DDC, raw packer, packet builder, time counter (RX) |
+| clk_dac_i | PLL CLKOS, dynamic phase | 160 MHz | DUC, burst control, time counter (TX), AD9744 #1 ODDR, GPS counters, PWR_SYNC_V5P6 (2.5 MHz) |
 | clk_dac_q | PLL CLKOS2, dynamic phase | 160 MHz | AD9744 #2 ODDR only |
 | clk100 | PLL CLKOP (feedback) | 100 MHz | GPIF, registers, SPI, UART, flash, control |
 | (clk100_rx) | PLL CLKOS3 | 100 MHz | not used (section 5.3) |
@@ -78,60 +79,82 @@ block RAM output is registered before the segment select). The output is
 (tb_nco, coherent 2**18-point FFT): SFDR 84.2 dBc without dither, 117 dBc
 with dither, I/Q image below -130 dBc.
 
-### 3.2 Receive DDC (x2)
+### 3.2 Receive DDC (one, input selected by RX_ADC_SEL)
 Real-to-complex mixer (2 DSP), CIC K = 5 with rate 2**rlog, 48-tap
 CIC-compensating FIR, decimate by 2 (6 DSP; delay line in EBR).
+RX_DECIM = 2**(rlog + 1), DECIM_CAPS 0x1F8 (PROTOCOL.md 6).
 
-| rlog | Output rate | Usable band (+-0.4 fs) | One channel | Two channels |
+| RX_DECIM | Output rate | Usable band (+-0.4 fs) | CS16 bytes/s | DDC_DELAY (ticks) |
 |---|---|---|---|---|
-| 2 | 10 MSPS | +-4 MHz | 40 MB/s | 80 MB/s |
-| 3 | 5 MSPS | +-2 MHz | 20 MB/s | 40 MB/s |
-| 4 | 2.5 MSPS | +-1 MHz | 10 MB/s | 20 MB/s |
-| 5 | 1.25 MSPS | +-500 kHz | 5 MB/s | 10 MB/s |
-| 6 | 625 kSPS | +-250 kHz | 2.5 MB/s | 5 MB/s |
-| 7 | 312.5 kSPS | +-125 kHz | 1.25 MB/s | 2.5 MB/s |
+| 8 | 10 MSPS | +-4 MHz | 40 MB/s | 134 |
+| 16 | 5 MSPS | +-2 MHz | 20 MB/s | 237 |
+| 32 | 2.5 MSPS | +-1 MHz | 10 MB/s | 445 |
+| 64 | 1.25 MSPS | +-500 kHz | 5 MB/s | 861 |
+| 128 | 625 kSPS | +-250 kHz | 2.5 MB/s | 1693 |
+| 256 | 312.5 kSPS | +-125 kHz | 1.25 MB/s | 3357 |
 
 Why this set: GPIF II at 16 bit and 100 MHz gives 200 MB/s on one
-half-duplex bus. Two 10 MSPS channels (80 MB/s) plus a 10 MSPS TX stream
-(40 MB/s) use 60 % and leave room for the FX3 buffer switching. 20 MSPS
-needs 80 MB/s per channel: two channels plus TX would be 240 MB/s. Wide
-views (WiFi, 40 MHz) use the raw mode: 80 MSPS of one channel, 160 MB/s
-unpacked or 140 MB/s packed 14-bit (80 % / 70 % of the bus, no TX at the
-same time). The DSP count limits the FIR: 28 DSP in total. The FIR takes 8
-clocks per output with 3 multipliers per rail, so the CIC rate must be 4
-or more.
+half-duplex bus (budget 170 MB/s, PROTOCOL.md 6). 10 MSPS RX plus 10 MSPS
+TX use 80 MB/s (47 %). Wide views use the raw mode: 80 MSPS, 160 MB/s
+(RAW16) or 140 MB/s (RAW14P), without TX. 20 and 40 MSPS CS16 fit the bus
+but need a wider DDC: the FIR takes 8 clocks per output with 3
+multipliers per rail, so the CIC rate must be 4 or more; the DSP blocks
+(28) are in use (section 8). The first DDC of v0 had two DDCs (one per
+ADC channel); PROTOCOL.md defines one RX stream with RX_ADC_SEL, so v1
+has one DDC and the 8 DSP blocks of the second DDC went to the G10
+equaliser.
 
 Filter (gen_tables.py): pass-band ripple with the CIC 0.033 dB (rlog >= 3;
 below 0.2 dB at rlog 2), alias rejection 85.9 dB. tb_decim compares it
 bit-exact with a Python model at 4 rates. Scale: a full-scale ADC sine
-gives |I + jQ| = 16384 * 2**gain (the real-to-complex conversion halves
-the amplitude). Core test: a 4000-count tone gives 7994.6 (8000 expected).
+gives |I + jQ| = 16384 * 2**RX_DDC_GAIN (0-7; the real-to-complex
+conversion halves the amplitude). Core test: a 4000-count tone gives
+about 8000 (8000 expected). DDC_DELAY is the group delay from the ADC
+capture output to the DDC output (tb_ddcdelay: centroid of the impulse
+response, within 1 tick of the table); the RX time stamp subtracts it.
 
 ### 3.3 Transmit DUC
 32-tap interpolate-by-2 FIR (CIC pre-compensation, 4 DSP), CIC K = 5 with
-rate 2**rlog (rlog 3..7: input rates 10 to 0.3125 MSPS, the RX set), NCO
-and complex mixer (4 DSP), I/Q correction and Q equaliser (3 DSP + 2 LUT
-multipliers), DC offset, 14-bit offset binary (AD9744 straight binary).
+rate 2**rlog (TX_INTERP 16-256, INTERP_CAPS 0x1F0), NCO and complex mixer
+(4 DSP), I/Q correction and 8-tap Q equaliser (11 DSP), DC offset, 14-bit
+offset binary (AD9744 straight binary).
 
-- Real mode (paths 1-3: HF with PA, HF direct, 60 MHz IF for 144 MHz):
-  DAC1 = gI * Re(z) + dcI, DAC2 at mid-scale.
-- IQ mode (path 4, ADL5375): DAC1 = I', DAC2 = Q'.
+- TX_OUT_MODE: 0 zeros, 1 real (DAC 1 = I', DAC 2 mid-scale), 2 complex
+  (DAC 1 = I', DAC 2 = Q').
 - Usable band +-0.35 x input rate (FIR image rejection 87.5 dB; the CIC
   images of a tone at the band edge are 67-70 dB down; at +-0.2 x input
   rate they are below -95 dB).
-- I/Q equaliser (TIMING.md Q8 and the RF review): I' = gI * Re[n-2],
-  Q' = hq1 * Im[n-1] + gQ * Im[n-2] + hq3 * Im[n-3] + ph * Re[n-2], plus
-  integer delays 0..7 for I and for Q. It corrects gain, phase, a
-  fractional delay up to one sample and a slope. The expected skew is
-  about 0.05 sample (307 ps). tb_iq_eq: bit-exact, 3 random sets.
-- RF gate low: both DACs at mid-scale within 2 clocks. No samples are
-  taken from the stream; they wait in the FIFO.
-- Calibration source: constant I/Q (TX_CONST) instead of the stream gives
-  a tone at the NCO frequency (IQ and LO leakage calibration,
-  firmware/NOTES.md 2.5; DAC phase calibration, TIMING.md G2).
-- DAC #2 retime: the Q data leave the clk_dac_i domain. IQ_DLY bit 8
-  selects a falling-edge stage before the clk_dac_q ODDR. nextpnr gives
-  2.74 ns for the transfer from either edge (run 4). Rule with dphi =
+- I/Q correction (TIMING.md G10): I' = gI * Re[n-3],
+  Q' = gQ * sat(sum h[k] * Im[n-k], k = 0..7) + ph * Re[n-3], plus integer
+  delays 0..7 for I and Q (TX_IQ_DLY). gI = TX_SCALE, gQ = TX_SCALE *
+  (1 + gain), ph = TX_SCALE * phase (TX_IQ_GAIN_PHASE; a sequential
+  multiplier computes the products when the host writes them). h[k]:
+  TX_QFIR_TAP0-7, 18 bit, 1.0 = 0x10000, reset value identity (h[3] =
+  1.0). The FIR corrects the frequency-dependent mismatch of the two
+  dac_lpf_54m legs; the host fits the taps from a tone sweep (5-50 MHz)
+  with the TX -> RX loop-back. tb_iq_eq: bit-exact, random gains and
+  taps.
+- Bursts (PROTOCOL.md 5.1): the TX packet parser tags the samples (first,
+  TIMED, last, EOB). Idle: the filters are held in reset. A TIMED packet
+  starts the filters when the TX time counter reaches time stamp -
+  DUC_DELAY, so its first sample leaves the DAC at the time stamp; a late
+  packet is dropped (TX_LATE flag in the next RX header, TX_LATE_COUNT).
+  After EOB the filters flush and go idle. A missing sample during a run
+  counts as underrun. tb_txburst: timed start exact at all five rates,
+  late drop, EOB, underrun.
+
+| TX_INTERP | 16 | 32 | 64 | 128 | 256 |
+|---|---|---|---|---|---|
+| Input rate | 10 MSPS | 5 MSPS | 2.5 MSPS | 1.25 MSPS | 625 kSPS |
+| DUC_DELAY (ticks) | 100 | 176 | 320 | 624 | 1232 |
+
+- RF gate low (no PTT): both DACs at mid-scale within 3 clocks; stream
+  samples are still taken and dropped (PROTOCOL.md 10.1 rule 7).
+- Calibration source: constant I/Q (0x0119, 0x011A) instead of the
+  stream gives a tone at the NCO frequency (IQ and LO leakage
+  calibration, firmware/NOTES.md 2.5; DAC phase calibration, G2).
+- DAC #2 retime: the Q data leave the clk_dac_i domain. TX_IQ_DLY bit 8
+  selects a falling-edge stage before the clk_dac_q ODDR. Rule with dphi =
   phase(clk_dac_q) - phase(clk_dac_i) modulo 6.25 ns: dphi >= 3.1 ns ->
   bit 8 = 0; dphi < 3.1 ns -> bit 8 = 1. nextpnr does not check this
   path against the dynamic phases: the host applies the rule after the
@@ -141,52 +164,56 @@ tb_duc: carrier level within 0.001 dB, SFDR 83.4 dB, gQ = 0.5 -> image
 -9.54 dBc, phase 0.1 -> -26.03 dBc, DC offsets, integer delays, real mode,
 gate off.
 
-## 4. Transmit safety (xq_ptt, internal oscillator)
+## 4. Transmit safety (xq_ptt, internal oscillator, PROTOCOL.md 10)
 
 The safety logic runs on the ECP5 internal oscillator. It acts when the
 PLL, CLK_FPGA or the host stops. After configuration: not armed, PTT
-inactive, RF gate closed, DAC asleep.
+inactive, RF drive off, transmit rails off, DAC asleep.
 
-A transmit starts only when ALL of these are true:
-- armed: the key 0x41524D21 was written to TX_ARM while the heartbeat was
-  alive;
-- heartbeat alive: a write to HEARTBEAT within HB_TIMEOUT ms (10..2000);
-- request: host bit, or EXP_PTT_IN_N with ext_allow;
-- valid band (table);
-- DC input (PWR_ST_DC), PLL lock, PG_3V3_A, the rails of the path on;
-- PA interlock closed (PA path);
-- no sticky fault.
+A transmit starts only when ALL of these are true (else the refusal
+reason goes to PTT_STATUS bits 23:16 and SYS_ERROR bit 3):
 
-| Path (TX_CFG[2:0]) | Valid when | During the transmit |
-|---|---|---|
-| 1 HF + PA | PA band code 1..7 (0 = no filter), interlock closed | PA_PTT_N active, ADCB_SEL if auto_cpl |
-| 2 HF direct | always | no PA PTT |
-| 3 WB 144 MHz | WB TX arm RF8 (code 7), EN_5V0_TX and EN_5V0_TXMIX | DAC_IF_SEL, WBTX_MOD_SEL low, bias-tee off |
-| 4 WB IQ | arm RF1, RF2, RF5 or RF7 (codes 0, 1, 4, 6), EN_5V0_TX and EN_5V0_IQ | DAC_IQ_SEL, WBTX_MOD_SEL high, bias-tee off |
+| Condition | Reason code |
+|---|---|
+| armed: PTT_ARM = 0xA55A0000 + time-out 100-1000 ms (other values are refused, cause 4) | 4 |
+| heartbeat fresh (PTT_HEARTBEAT within the time-out) | 2 |
+| TX PERMIT (FX3_FPGA_MODE high; the LPF needs PULLMODE=DOWN on this pin) | 10 |
+| DC input (PWR_ST_DC) | 5 |
+| TX plan valid: TX_PATH 1 HF; 2 WB mixer with WBTX_ARM 8; 3 WB IQ with WBTX_ARM 1, 2, 5 or 7 | 11 |
+| no latched TX fault | 13 |
+| WB paths: LO2 locked | 9 |
+| TX_PATH 1 with PA_BAND != 0: PA interlock closed | 6 |
 
-Sequence: SETUP (relays, PTT, wait >= 10 ms) -> ON (RF gate open) ->
-TAIL (RF off, PTT held >= 1 ms) -> RELEASE (PTT off, relays held 10 ms).
-The configuration is latched for the whole transmit. A fault (heartbeat
-lost, interlock open, DC lost, PLL unlock, disarm, rail off, PG_3V3_A
-lost) closes the RF gate at once and releases PTT after about 100 us. The
-fault bit stays set until the host clears it; a request that is refused
-(for example an invalid band) also sets a fault bit, and no transmit
-starts while any fault bit is set. A heartbeat timeout also disarms.
+Sequence: SETUP (bias-tee off, EN_5V0_TX + EN_5V0_TXMIX or EN_5V0_IQ
+for the WB paths, relays K501/K502, PA_PTT_N when PA_BAND != 0, wait
+PTT_RF_DELAY >= 10 ms) -> ON (RF drive) -> TAIL (RF off, PTT held 1 ms)
+-> RELEASE (PTT off, rails and relays held 10 ms). TX_PATH, WBTX_ARM,
+WBTX_PRE and PA_BAND are latched at PTT on. Emergency off (heartbeat lost,
+TX PERMIT low, DC lost, LO2 unlock, interlock open, PLL unlock, disarm,
+transmit time-out TX_TOT): RF off at once, PTT off about 100 us later,
+then RELEASE; the off reason goes to PTT_STATUS bits 15:8. Heartbeat loss
+also disarms. The transmit rails are driven only by the sequencer and
+are ANDed with the PWR_ST_DC pin (off within 1 ms of DC loss, NOTES 2.2).
 PA_PTT_N is also gated by the PA_INTLK_IN pin without a clock.
 Timer constants: 2800 ticks/ms for minimum delays (oscillator +15 %),
-2050 ticks/ms for the heartbeat timeout (-15 %).
+2050 ticks/ms for the heartbeat time-out and TOT (-15 %: never longer).
 
-tb_ptt, 21 cases with real timing: PTT -> RF 11.57 ms, RF off -> PTT off
-1.16 ms, heartbeat timeout 100 ms -> PTT off after 84.8 ms.
+tb_ptt (26 checks, real timing): PTT -> RF 11.57 ms; heartbeat time-out
+200 ms -> PTT off 169.5 ms after the last beat; all reason codes; WB rails
+per path; DC loss turns the rails off within 0.5 ms; TOT 1 s.
+
+TX -> RX loop-back (WBRX_LOOP 0x0049): bit 0 = WBRX_LOOP_SEL high. While
+the PTT sequencer has PTT or a transmit rail on, the output is forced low
+unless bit 1 (CAL, gateware addition to PROTOCOL.md 8.5) is set: the tap
+is -33 to -39 dB from the TX output and would overload the receiver in a
+normal transmit. Reset value 0. tb_core checks all three cases.
 
 Other hardware rules in the gateware:
-- EN_5V0_TX/TXMIX/IQ are ANDed with the PWR_ST_DC pin and cleared in the
-  register when DC is lost (NOTES 2.1, 2.2).
 - One HF band relay at a time.
 - The 1.8 V switch controls and the PE4312 lines are Hi-Z until PG_3V3_A
   (CONNECTIONS.md 3.2).
 - Bias-tee off during WB transmit, and after a TPS2553 fault longer than
-  100 us.
+  100 us (SYS_ERROR bit 6).
 - Flash program/erase refused while armed or transmitting.
 
 ## 5. Host interface (FX3 GPIF II)
@@ -249,93 +276,93 @@ a long burst; the core test found this.) GPIF_DELAY reads back the result
 (tap, eye low, eye high). tb_gpif: eye 0..108 taps (FX3 tCO 7 ns),
 12..124 (9.5 ns).
 
-### 5.4 RX frame (thread 0)
-1024 words (2048 bytes). Unit = 32 bit, sent high half first.
+### 5.4 Stream packets (threads 0 and 1), PROTOCOL.md 5
+8192 words (16384 bytes): 8-word header (0x5158, {format, version 1},
+valid bytes, {sequence, flags}, 64-bit time stamp low word first), then
+8184 payload words. RX formats: CS16 (I, Q), RAW16 (ADC word << 2),
+RAW14P (8 samples in 7 words, LSB first; 1169 groups and one zero pad
+word). RX flags: TS_VALID, OVERFLOW (packets were dropped before this
+one; the sequence number shows the gap), PPS, ADC_OVR, TX_LATE. A packet
+is dropped whole when the FIFO (two packets) cannot take it. The RX time
+stamp is the time counter value of the first sample at the ADC capture
+output (CS16: minus DDC_DELAY). TX: the parser checks the magic
+(GW_STAT 0x0125 counts bad headers), uses the valid byte count, TIMED and
+EOB. Time stamp accuracy: +-1 tick in simulation; the RX (ADC_DCO) and TX
+(clk_dac_i) counters get the same loads through two synchronisers, so
+they can differ by up to 2 ticks after a load (open item).
+tb_stream: the three formats, sequence, time stamp steps, drops with
+OVERFLOW, PPS flag, RAW14P unpacking.
 
-| Word | Content |
-|---|---|
-| 0 | 0xA55A |
-| 1 | {fmt[3:0] (0 DDC, 1 raw 16 bit, 2 raw packed), stream[3:0], flags[7:0]} |
-| 2 | sequence number (dropped frames also count) |
-| 3 | payload words: 1016 (1008 for packed raw) |
-| 4-7 | 64-bit time stamp: ADC sample counter (80 MHz) when the first payload unit was made (constant pipeline offset per format and rate; consecutive frames differ by the ADC samples that one frame covers) |
-| 8-1023 | payload: DDC {I, Q} int16; raw {adc[13:0], 0, OR}; packed: 14-bit MSB-first bit stream, 16 samples in 7 units, 72 groups + 4 zero units |
+### 5.5 Command buffers (threads 2 and 3), PROTOCOL.md 4.2
+Buffer: 0xC3A5, n (1-126), sequence, n records {address, operation,
+data}; operations WRITE, READ, DELAY_US, WAIT_SET (10 ms time-out).
+Response (one short packet): 0xC3A6, m, sequence, status, m read words.
+Execution stops at the first failed record (cause 1 bad address, 2
+WAIT_SET time-out, 3 bad operation, 4 refused: read-only register or a
+PTT_ARM value outside the rule). A write record ends after its SPI shift
+(ADC, LO, attenuator, flash, gain products). Words before 0xC3A5 are
+skipped. tb_cmd: all operations and causes, 126 reads in one buffer.
 
-flags: bit 0 frames dropped before this frame (FIFO full; whole frames
-are dropped, never parts), bit 1 ADC over-range, bit 2 DDC saturation
-(both since the previous header). Stream 0 = DDC0 (channel A) or raw;
-stream 1 = DDC1 (channel B); raw mode turns stream 1 off.
+## 6. Register map (32 bit, 16-bit address, clk100)
 
-### 5.5 Commands (threads 2 and 3)
-Command, 3 words: {op[1:0], 6'b0, addr[7:0]}, data[31:16], data[15:0].
-op 01 write (response), 10 read (response), 11 posted write (no
-response: bulk flash data), 00 no operation (response). A first word
-with bits 13:8 not zero is skipped (resynchronisation: after a lost word
-the host sends no-operation commands until the responses line up). Response, 3 words: {op,
-5'b0, err, addr}, data[31:16], data[15:0]. A batch of responses is one
-short packet.
+0x0000-0x00A2: PROTOCOL.md 8 (all registers there are implemented).
+Gateware notes on that range:
+- SYS_VERSION 0x00010000, SYS_BUILD = core parameter BUILD_ID, SYS_CAPS
+  0xFF.
+- SYS_STATUS bit 1 = the last ADC pattern check (0x010A) passed; bit 10
+  and 11 = PPS edge in the last 1.5 s; bit 13 = 0 (HD3SS3220 not read).
+- SYS_ERROR (W1C): bits 0-12 as PROTOCOL.md; added: bit 13 PLL unlock
+  during TX, bit 14 TX PERMIT lost during TX. Bit 9 (PA fault) stays 0
+  until the PA link protocol exists (PROTOCOL.md 13.4).
+- SYS_RESET bit 0 or 1 restarts both streams; bit 2 sets the RF control
+  registers (0x0040-0x0053, PWR_EN, LO_CTRL, PTT_CTRL) to the reset values.
+- TEMP reads 0 (bit 31 = 0): the TMP102 is on bit-banged I2C (0x0132);
+  CLK_XO_PPB = (160 MHz count per PPS - 160e6) * 6.25; CLK_STATUS bit 0 =
+  PPS present, bit 1 = holdover, bits 31:16 = seconds since the last PPS.
+- RX_DECIM / TX_INTERP: other values select the nearest smaller factor
+  (minimum 8 / 16); the read gives the factor in use.
+- RX_FORMAT 3 is stored as 0. TX_OUT_MODE 3 is stored as 0.
+- WBRX_ARM / WBTX_ARM -> SKY13418 V3 V2 V1 = arm - 1 (arm 0: code 0, the
+  switch has no off state). CHECK against the data sheet truth table.
+- WBRX_LNA bit 0 -> WBRX_L1_SEL, bit 1 -> WBRX_L2_SEL (high = LNA in the
+  path, NOTES 3.7); reset value 3. WBRX_IF 1 -> WBRX_IF_SEL low.
+- WBRX_LOOP bit 1 = CAL (section 4).
+- LOx_WRITE with address bits 2:0 = 6 also shifts LOx_MUX into LOx_READ
+  (one bit per rising clock). CHECK the MAX2871 read-back timing.
+- GPS_CTRL bits 31:8 = baud rate; the divider is computed with a
+  sequential divider. GPS_STATUS bits 15:8 = 1 when a byte waits.
+- PA_STATUS reads 0 (protocol open).
 
-## 6. Register map (32 bit, clk100)
+Gateware registers (not in PROTOCOL.md 1.0):
 
 | Addr | Name | Access | Content |
 |---|---|---|---|
-| 0x00 | ID | R | 0x58515344 "XQSD" |
-| 0x01 | VERSION | R | 0x00000001 |
-| 0x02 | SCRATCH | RW | |
-| 0x03 | STATUS | R | 0 PLL lock, 1 PWR_ST_DC, 2 PG_V5P6, 3 PG_3V3_A, 4 PA_INTLK_IN, 5 bias-tee fault, 6 TEMP_ALERT, 7 USBC_INT, 8 LO1_LD, 9 LO1_MUX, 10 LO2_LD, 11 LO2_MUX, 12 EXP_PWR fault, 13 EXP_PTT_IN, 14 EXP_TRIG_IN, 15 FX3_FPGA_MODE, 16 DCO alive, 17 TCXO alive, 18 EXP_REF alive, 19 (0), 20 ADC delay end flag, 21 GPIF_PCLK_FB alive, 27:24 GPIF flags D..A |
-| 0x04 | HEARTBEAT | W any / R count | |
-| 0x05 | HB_TIMEOUT | RW | [11:0] ms, clamped to 10..2000, default 250 |
-| 0x06 | TX_ARM | W / R | 0x41524D21 arms, any other value disarms; R: 0 armed, 1 heartbeat alive |
-| 0x07 | TX_CTRL | RW | 0 PTT request, 1 allow EXP_PTT_IN_N, 2 ADCB_SEL during HF+PA TX, 3 EXP_PTT_OUT with TX, 4 GPS PPS to EXP_PPS_N |
-| 0x08 | TX_CFG | RW | [2:0] path, [6:4] PA band code, [10:8] WB TX arm code (V1 V2 V3), 12 WBTX_PRE_SEL |
-| 0x09 | TX_TIMING | RW | [15:0] PTT -> RF ms (min 10), [31:16] RF off -> PTT off ms (min 1) |
-| 0x0A | TX_STATUS | R | [2:0] state, 3 RF gate, 4 TX active, 5 PA PTT, [15:8] cause of the last fault |
-| 0x0B | FAULT | R / W1C | 0 heartbeat, 1 interlock, 2 DC lost, 3 PLL unlock, 4 request refused, 5 disarmed in TX, 6 rail off, 7 PG_3V3_A |
-| 0x10 | PWR_CTRL | RW | 0 EN_5V0_LNA, 1 IF, 2 HF, 3 TX, 4 TXMIX, 5 IQ (3-5 only with DC), 6 PWR_SYNC 2.5 MHz, 7 EXP_PWR_EN, 8 EXP_VSYS_EN |
-| 0x11 | RF_CTRL | RW | [2:0] HF BPF (0 none, 1..6 = K1..K6), 3 HFRX_PRE_ON, 4 WBRX_L1_SEL, 5 L2_SEL, 6 IF_SEL (default 1, 1, 1), [10:8] WB RX arm, 12 bias-tee, 13 ADCB_SEL, 14 LO1_CE, 15 LO1_RFEN, 16 LO2_CE, 17 LO2_RFEN, 18 WBRX_LOOP_SEL (TX -> RX loop-back for calibration) |
-| 0x12 | ADC_CTRL | RW | 0 outputs on (ADC_OEB low), 1 swap A/B, 2 offset binary |
-| 0x13 | ADC_DELAY | W / R | W: 0 load start tap, 1 one tap up, 2 one tap down; R: [6:0] tap, 7 end flag |
-| 0x14 | ADC_CHECK | RW | [13:0] expected A, 14 A alternates, [29:16] expected B, 30 B alternates, 31 start (2**16 words) |
-| 0x15 / 0x16 | ADC_ERR_A / B | R | error counts (0x15 bit 31 busy) |
-| 0x17 | ADC_PEEK | R | {OR A, OR B, A[13:0], 0, 0, B[13:0]} |
-| 0x18 | ADC_SPI | W / R | W: [23:0] instruction + data, 24 read; R: 31 busy, [7:0] read data |
-| 0x19 / 0x1A | LO1_SPI / LO2_SPI | W / R | 32-bit MAX2871 word; R: 31 busy |
-| 0x1B | ATT | W / R | [5:0] PE4312 code (C16 first); R: 31 busy |
-| 0x20 | RX_CTRL | RW | 0 stream 0, 1 stream 1, 2 raw, 3 raw channel B, 4 raw packed, [10:8] rlog (2..7), [13:12] gain DDC0, [15:14] gain DDC1, 16/17 dither DDC0/1 |
-| 0x21 / 0x22 | DDC0_FREQ / DDC1_FREQ | RW | f * 2**32 / 80 MHz |
-| 0x23 | RX_DROPS | R | dropped frames {stream 1, stream 0} |
-| 0x24 | TX_DSP | RW | 0 TX stream on, 1 constant source, [6:4] rlog (3..7), 8 dither |
-| 0x25 | DUC_FREQ | RW | f * 2**32 / 160 MHz |
-| 0x26 | TX_CONST | RW | {Q, I} int16 |
-| 0x27 | IQ_GAIN | RW | {gQ, gI} u1.15 (0x8000 = 1.0) |
-| 0x28 | IQ_PHASE | RW | s0.15 |
-| 0x29 | IQ_DC | RW | [13:0] I, [29:16] Q (DAC codes) |
-| 0x2A | EQ_TAPS | RW | [15:0] hq1, [31:16] hq3 (s0.15) |
-| 0x2C | IQ_DLY | RW | [2:0] I delay, [6:4] Q delay, 8 DAC2 falling-edge retime stage |
-| 0x2D | TX_UNDERFLOW | R | count |
-| 0x2E | STREAM_RST | W | 0 RX, 1 TX |
-| 0x30 | PPS_160 | R | 160 MHz cycles between the last two PPS |
-| 0x31 | PPS_TCXO | R | TCXO cycles between the last two PPS |
-| 0x32 | GATE_160 | R | 160 MHz cycles in 40e6 TCXO cycles |
-| 0x33 | GATE_REF | R | EXP_REF_IN edges in the same gate |
-| 0x34 | GPS_SEQ | R | {gate updates, PPS updates} |
-| 0x35 / 0x36 | TS_PPS | R | ADC sample counter at the last PPS (high, low) |
-| 0x40-0x42 | UART PA / GPS / EXP | W push / R pop | R: [7:0] byte, 8 valid, 9 TX full, 10 RX overrun. PA: RS-485 with DE |
-| 0x43-0x45 | UART dividers | RW | fclk / baud (defaults 115200, 9600, 115200) |
-| 0x46 | OPEN_DRAIN | RW | drive low: 0 TEMP_SCL, 1 TEMP_SDA, 2 USBC_SCL, 3 USBC_SDA, 4 EXP_SCL, 5 EXP_SDA, 6 GPS_RESET_N; R: [14:8] pin levels |
-| 0x47 / 0x48 / 0x49 | GPIO OE / OUT / IN | RW / RW / R | EXP_IO0-18 |
-| 0x4A | LED | RW | [2:0] value, 3 override |
-| 0x50 | GPIF_CFG | RW | [15:0] buffer words, [23:16] guard, [27:24] rd_lat, 28 training mode, 29 capture edge |
-| 0x51 | GPIF_BURST | RW | burst limit (words) |
-| 0x52 | GPIF_TRAIN | R / W clear | {words, first word} |
-| 0x53 | GPIF_TRAIN_ST | R | [15:0] errors, 16 start-up training running, 17 passed |
-| 0x54 | PLL_PHASE | W / R | W: [1:0] output (0 DAC I, 1 DAC Q, 2 spare), 2 direction, [15:8] steps; R: 31 busy, [7:0]/[15:8]/[23:16] step counts |
-| 0x55 | GPIF_DELAY | W / R | W: as ADC_DELAY; R: [6:0] tap, [14:8] eye low, [22:16] eye high (start-up training) |
-| 0x58 | FLASH_CMD | W / R | W (starts): [7:0] opcode, 8 address, [17:9] write bytes, [26:18] read bytes; R: 31 busy, 30 refused, 29 write lock (TX), 28 golden unlocked, [14:8] read FIFO words, [6:0] write FIFO words |
-| 0x59 | FLASH_ADDR | RW | 24 bit |
-| 0x5A | FLASH_DATA | W push / R pop | 32 bit, first byte in bits 31:24 |
-| 0x5B | FLASH_CFG | RW | [7:0] SCK half period in clk100 cycles (default 4: 12.5 MHz), 8 release the bus (CSSPIN Hi-Z) |
-| 0x5C | FLASH_UNLOCK | W / R | 0x474F4C44 "GOLD" allows writes below 0x100000 |
+| 0x0100 | GW_GPIF_CFG | RW | bits 15:0 DMA buffer words (8192), 23:16 flag guard clocks, 27:24 read latency, 28 training pattern check, 29 read edge |
+| 0x0101 | GW_GPIF_BURST | RW | maximum burst words |
+| 0x0102 | GW_TRAIN | RW | write: clear the training counters; read: {words, first word} |
+| 0x0103 | GW_TRAIN_STAT | RO | bits 15:0 errors, 16 training active, 17 training passed |
+| 0x0104 | GW_GPIF_DLY | RW | write: bit 0 load, 1 up, 2 down; read: delay position, eye low/high |
+| 0x0108 | GW_ADC_CFG | RW | bit 0 ADC_OEB (1 = outputs off), 1 swap A/B, 2 offset binary input |
+| 0x0109 | GW_ADC_DLY | RW | DELAYF of the ADC pins: write bit 0 load, 1 up, 2 down; read position, CFLAG |
+| 0x010A | GW_ADC_CHK | RW | expected test patterns A (13:0) and B (29:16), bits 14/30 alternate mode, bit 31 start |
+| 0x010B, 0x010C | GW_ADC_ERR_A, _B | RO | error counts (0x010B bit 31 busy) |
+| 0x010D | GW_ADC_PEEK | RO | current A and B words, OR bits |
+| 0x0110-0x0117 | TX_QFIR_TAP0-7 | RW | Q equaliser taps, 18 bit signed, 1.0 = 0x10000 |
+| 0x0118 | TX_IQ_DLY | RW | bits 2:0 I delay, 6:4 Q delay (samples), 8 DAC 2 falling-edge stage |
+| 0x0119 | TX_CONST | RW | calibration constant I (15:0), Q (31:16) |
+| 0x011A | TX_SRC | RW | bit 0 = constant source instead of the stream |
+| 0x011B | GW_PLL_PHASE | RW | write: bits 1:0 output (0 clk_dac_i, 1 clk_dac_q, 2 clk100_rx), bit 2 direction, 15:8 steps; read: positions, busy |
+| 0x0120-0x0124 | GW_GPS_* | RO | 160 MHz count per PPS, TCXO count per PPS, 160 MHz and EXP_REF_IN counts per TCXO second, sequence numbers |
+| 0x0125 | GW_TX_BADHDR | RO | TX packets with a bad magic |
+| 0x0126 | GW_CMD_ERRS | RO | failed command buffers |
+| 0x0130 | GW_EXP_UART | RW | write: byte to EXP_UART_TX; read: bit 8 valid, 7:0 byte (pop), 9 TX full, 10 overflow |
+| 0x0131 | GW_EXP_DIV | RW | expansion UART divider (clk100 / baud) |
+| 0x0132 | GW_OD | RW | open-drain low: bit 0 TEMP_SCL, 1 TEMP_SDA, 2 USBC_SCL, 3 USBC_SDA, 4 EXP_SCL, 5 EXP_SDA; read: pin levels in bits 13:7 |
+| 0x0133-0x0135 | GW_GPIO_OE, _OUT, _IN | RW/RW/RO | EXP_IO0-18 |
+| 0x0136 | GW_EXP_CTRL | RW | bit 0 EXP_PWR_EN, 1 EXP_VSYS_EN, 2 PPS to EXP_PPS_N, 3 EXP_PTT_OUT follows TX |
+| 0x0137 | GW_MISC | RO | clock activity (DCO, TCXO, EXP_REF_IN, PCLK_FB), GPIF flags, UART overflows, EXP_PWR_FAULT, EXP_PTT_IN, EXP_TRIG_IN |
+| 0x0138 | GW_PA_DIV | RW | RS-485 PA link divider (clk100 / baud, 868 = 115200) |
+| 0x0140-0x0144 | GW_FLASH_* | RW | configuration flash access (section 7) |
 
 ## 7. Configuration flash and dual boot
 
@@ -346,6 +373,14 @@ the MOSI/MISO/CSSPIN user pins (`xq_flash`): JEDEC ID, read, status,
 and 5A are always allowed. 06, 02, 20, 52 and D8 are allowed only when no
 transmit is armed or active; below 0x100000 they also need FLASH_UNLOCK.
 Chip erase, status register writes and all other opcodes are refused.
+
+| Addr | Name | Content |
+|---|---|---|
+| 0x0140 | GW_FLASH_CMD | write: bits 7:0 opcode, 8 address phase, 17:9 write bytes, 26:18 read bytes (starts); read: 31 busy, 30 refused, 29 TX lock, 28 unlocked, 14:8 read FIFO words, 6:0 write FIFO words |
+| 0x0141 | GW_FLASH_ADDR | 24-bit address |
+| 0x0142 | GW_FLASH_DATA | write: push 4 bytes (MSB first); read: pop 4 bytes |
+| 0x0143 | GW_FLASH_CFG | bits 7:0 half SCK period (clk100 clocks, >= 2), bit 8 release CSSPIN |
+| 0x0144 | GW_FLASH_UNLOCK | 0x474F4C44 ("GOLD") unlocks writes below 0x100000 |
 
 Flash map (proposal; an ECP5-25 bitstream is about 0.6 MB uncompressed):
 
@@ -398,18 +433,21 @@ python3 with numpy).
 | Test | What it checks |
 |---|---|
 | nco | SFDR (coherent FFT) without (>= 82 dB) and with dither (>= 110 dB), amplitude |
-| decim | CIC + FIR bit-exact against Python at rlog 2, 3, 4, 7 and gains 0-3 |
+| decim | CIC + FIR bit-exact against Python at rlog 2, 3, 4, 7 and several gains |
+| ddcdelay | DDC group delay at the six decimations against the DDC_DELAY table (+-1 tick) |
 | duc | carrier level, SFDR >= 80 dB, image with gain/phase error, DC offset, delays, gate off, real mode, rlog 7 |
-| iq_eq | equaliser bit-exact, 3 random coefficient sets |
-| stream | raw packer + frame builder: raw 16-bit and packed 14-bit frames, headers, sequence, time stamps, unpacked ramp |
+| txburst | DUC_DELAY table, TIMED start exactly at the time stamp (five rates), late drop, EOB flush, underrun, TIMED packet after a run without EOB |
+| iq_eq | gain/phase + 8-tap Q FIR bit-exact (G10), 3 random sets |
+| stream | RX packets CS16, RAW16, RAW14P: header, sequence, time stamp steps, drops with OVERFLOW, PPS flag, payload |
+| cmd | command buffers: WRITE, READ, DELAY_US, WAIT_SET, causes 1-4, stop at the first failure, resynchronisation, 126 reads |
 | gpif | FX3 model: start-up training with eye search, RX/TX streams with back-pressure, commands, protocol checks (contention, overflow, underflow), at FX3 tCO 2, 4, 7, 9.5 ns |
-| ptt | 21 safety cases with real timing |
+| ptt | 26 safety checks with real timing (PROTOCOL.md 10, reason codes, rails, TOT) |
 | flash | W25Q128 model: JEDEC ID, refused opcodes, golden lock, TX lock, erase, program, verify |
 | adc | ADC model with an unknown-data window: the delay sweep finds the window (taps 20-109), A/B split, swap, offset binary |
 | spi | AD9251 3-wire write/read, MAX2871 latch, PE4312 latch with models; clock rates |
 | uart | loop-back at 115200 baud, byte order, RS-485 DE window |
 | gpsdo | counters with +1000 / -500 ppm clocks |
-| core | whole core: PLL lock, GPIF training (exact latency check), registers, RX frames, DDC level, flash JEDEC ID through USRMCLK, UART loop-back with read-pop, PTT refusal, no FX3 protocol errors |
+| core | whole core: PLL lock, GPIF training, command buffers and status causes, RX CS16 packets (header, sequence, time stamp step, DDC level), flash JEDEC ID through USRMCLK, PA UART, PTT refusal (reason 4, SYS_ERROR W1C), armed transmit with TX packets to DAC 1, WBRX_LOOP forced off during TX unless CAL, no FX3 protocol errors |
 
 The simulation models of the ECP5 primitives (`rtl/xq_io.v`,
 `rtl/xq_clocks.v`) check function, not I/O timing. The I/O timing
@@ -420,53 +458,50 @@ on the board.
 
 1. TIMING.md G4 cannot be built as written (5.3). The read budget of
    TIMING.md 4.3 must be redone for DELAYF + IDDRX1F (delay-element
-   variation with temperature and voltage) by the TIMING.md owner. The
-   start-up training centres the delay in the measured eye; a drift with
-   temperature after the start is not tracked (a re-training needs a
-   reset and the firmware training pattern).
-2. GPIF_PCLK_FB (option S4) is in the pin map but only monitored here. A
-   capture on it has the same one-clock-per-IOLOGIC conflict on the DQ
-   pins. Decide: keep the ball for a later scheme, or free it.
+   variation with temperature and voltage) by the TIMING.md owner. A
+   drift after the start-up training is not tracked.
+2. GPIF_PCLK_FB (option S4) is in the pin map but only monitored here.
 3. The bank 8 flash pins (FPGA_MOSI T8, FPGA_MISO T7, FPGA_CSSPIN N8) are
-   not in `hardware/main/nets/*.json` (still the slave-SPI names
-   FX3_SPI_*). The generated top and LPF must add them; the run of
-   section 8 used a scratch LPF with these three lines added.
+   not in `hardware/main/nets/*.json`. The generated top and LPF must add
+   them; section 8 used a scratch LPF with these three lines. The LPF
+   also needs PULLMODE=DOWN on FX3_FPGA_MODE (TX PERMIT, PROTOCOL.md 4.3).
 4. Dual boot: check the jump-command location and the fallback rule in
    FPGA-TN-02039 before the first flash image.
 5. ASSUMED values: OSCG +-15 % (PTT timers), DELAYF 25 ps per tap and its
    direction polarity, PLL dynamic phase step 1/8 VCO period, which DCO
-   edge carries ADC channel A (register bit, found with the test pattern).
-6. clk_dac_i timing at 160 MHz (section 8).
+   edge carries ADC channel A, SKY13418 control code = arm - 1, MAX2871
+   read-back timing on MUX.
+6. PROTOCOL.md changes proposed by the gateware: WBRX_LOOP bit 1 (CAL),
+   SYS_ERROR bits 13 and 14, the gateware registers 0x0100-0x0144, the
+   DUC_DELAY and DDC_DELAY values (sections 3.2, 3.3), and the note in
+   PROTOCOL.md 6 ("0.3125 MSPS for the DUC") is correct: the DUC has
+   five rates.
 7. FX3 firmware rules (5.1, 5.3): thread/flag configuration, training
-   buffers after reset, DMA resets, whole TX buffers, DMA buffer size =
-   GPIF_CFG, FX3 SPI pins Hi-Z while the FPGA uses the flash.
-8. No TX envelope ramp in the gateware: the RF gate is abrupt; the host
-   shapes the envelope (key clicks).
+   buffers after reset, reset the thread 0/1 DMA channels together with
+   STREAM_CTRL 0 -> 1 (the FPGA restarts its buffer counters then), whole
+   TX buffers, DMA buffer size = GW_GPIF_CFG, FX3 SPI pins Hi-Z while the
+   FPGA uses the flash.
+8. No TX envelope ramp in the gateware: the RF drive switch is abrupt; the
+   host shapes the envelope (key clicks).
 9. Host-side procedures still to write: ADC delay training, DAC phase
-   calibration (G2), IQ/LO calibration with the equaliser, GPS frequency
-   correction of the NCO words and the MAX2871 settings.
-10. TX stream: no time stamps (timed bursts) in v0; RX raw mode and TX at
-    the same time exceed the bus.
+   calibration (G2), IQ/LO calibration and the G10 FIR fit with the
+   loop-back, GPS frequency correction.
+10. RX and TX time counters: two counters (ADC_DCO and clk_dac_i) with the
+    same loads; after a TIME_CTRL load they can differ by up to 2 ticks
+    (25 ns). The ADC-domain counter runs only while ADC_DCO runs: the host
+    loads the time (TIME_CTRL) after the ADC start-up. A common counter
+    with an exact crossing is a later improvement.
 11. The DELAYF controls (LOADN, MOVE, DIRECTION) come from clk100 logic
     as slow pulses (16 clocks), not synchronous to ADC_DCO. FPGA-TN-02035
     must confirm that this is allowed.
 12. If the PLL loses lock during a transmit, the DUC stops and the DACs
-    hold their last code (a DC level, no RF; the DAC clocks come from the
-    LMK00105). The safety block closes the RF gate and releases PTT on
-    the unlock; DAC_SLEEP follows 10 ms later (RELEASE).
+    hold their last code (a DC level, no RF). The safety block turns the
+    RF drive off and releases PTT on the unlock (SYS_ERROR bit 13).
 13. `xq_mul` instantiates MULT18X18D with its internal registers under
-    SYNTHESIS (needed for 160 MHz, section 8). yosys has only a black-box
-    model of this cell, so RTL simulation uses the behavioural branch.
-    The port use (SIGNEDA/B = 1, SOURCEA/B = 0, A0/B0/P0 = LSB) is the
-    same as yosys' own mapping of a signed multiply; a gate-level check on
-    the board (or with the Lattice simulation library) is still open.
-
-## PROGRESS (rework to PROTOCOL.md, 2026-12-11; remove when done)
-- Run 19 (before the rework): clk_dac_i 155.3 MHz (DAC format path), clk100
-  99.3 (register read mux), ADC 106.0; all 13 tests pass.
-- Found: PROTOCOL.md (FX3 firmware fpga_cmd.c, Soapy) defines a different
-  command channel, register map, packet format and safety sequence.
-  Rework in progress: xq_cmd (4.2 buffers), register map (8), one DDC with
-  RX_ADC_SEL, 16384-byte packets (5), TX header (TIMED/EOB), TX PERMIT,
-  rails by the sequencer, TOT, reason codes, WBRX_LOOP (+ CAL bit), G10
-  8-tap Q equaliser.
+    SYNTHESIS. yosys has only a black-box model of this cell, so RTL
+    simulation uses the behavioural branch; a gate-level check on the
+    board (or with the Lattice simulation library) is still open.
+14. Not implemented: TMP102 reading (TEMP), PA link protocol (PA_STATUS,
+    SYS_ERROR bit 9), HD3SS3220 current (SYS_STATUS bit 13), GPS UART
+    FIFO level (one byte), external PTT input (EXP_PTT_IN_N is only
+    readable).

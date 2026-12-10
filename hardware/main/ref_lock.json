@@ -37,15 +37,15 @@
     {"ref": "C132", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0402_1005Metric", "nets": ["GND", "PWR_CORE_EN"], "value": "100nF"},
     {"ref": "C133", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6"], "value": "1uF"},
     {"ref": "C134", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["5V0_LNA", "GND"], "value": "4.7uF"},
-    {"ref": "C135", "unit": 1, "occ": 1, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6"], "value": "1uF"},
+    {"ref": "C135", "unit": 1, "occ": 2, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6"], "value": "1uF"},
     {"ref": "C136", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_1206_3216Metric", "nets": ["5V0_IF", "GND"], "value": "47uF"},
     {"ref": "C137", "unit": 1, "occ": 1, "fp": "Capacitor_SMD:C_1206_3216Metric", "nets": ["5V0_IF", "GND"], "value": "47uF"},
-    {"ref": "C138", "unit": 1, "occ": 2, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6"], "value": "1uF"},
+    {"ref": "C138", "unit": 1, "occ": 3, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6"], "value": "1uF"},
     {"ref": "C139", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["5V0_HF", "GND"], "value": "4.7uF"},
     {"ref": "C140", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6_TX"], "value": "1uF"},
     {"ref": "C141", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_1206_3216Metric", "nets": ["5V0_TX", "GND"], "value": "47uF"},
     {"ref": "C142", "unit": 1, "occ": 1, "fp": "Capacitor_SMD:C_1206_3216Metric", "nets": ["5V0_TX", "GND"], "value": "47uF"},
-    {"ref": "C143", "unit": 1, "occ": 3, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6"], "value": "1uF"},
+    {"ref": "C143", "unit": 1, "occ": 1, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6"], "value": "4.7uF"},
     {"ref": "C144", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["5V0_USBC", "GND"], "value": "4.7uF"},
     {"ref": "C145", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V3P8"], "value": "1uF"},
     {"ref": "C146", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["3V3_LO1", "GND"], "value": "4.7uF"},
@@ -74,6 +74,7 @@
     {"ref": "C169", "unit": 1, "occ": 1, "fp": "Capacitor_SMD:C_0603_1608Metric", "nets": ["GND", "V5P6_TX"], "value": "1uF"},
     {"ref": "C170", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_1206_3216Metric", "nets": ["5V0_TXMIX", "GND"], "value": "47uF"},
     {"ref": "C171", "unit": 1, "occ": 1, "fp": "Capacitor_SMD:C_1206_3216Metric", "nets": ["5V0_TXMIX", "GND"], "value": "47uF"},
+    {"ref": "C172", "unit": 1, "occ": 0, "fp": "Capacitor_SMD:C_0402_1005Metric", "nets": ["GND", "PWR_5V0_IF_SET"], "value": "100nF"},
     {"ref": "D101", "unit": 1, "occ": 0, "fp": "Diode_SMD:D_SOD-123", "nets": ["PWR_DCIN_P", "PWR_FET_G"], "value": "BZT52C12"},
     {"ref": "D102", "unit": 1, "occ": 0, "fp": "xqsdr:Texas_DRV0006A_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_TI", "nets": ["GND", "PWR_DCIN_P"], "value": "TVS1800DRVR"},
     {"ref": "D103", "unit": 1, "occ": 0, "fp": "Diode_SMD:D_SOD-323", "nets": ["5V0_IF", "V5P6"], "value": "1N5819WS"},
@@ -134,6 +135,8 @@
     {"ref": "R139", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["GND", "PWR_V5P6TX_FB"], "value": "49.9k"},
     {"ref": "R140", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["EN_5V0_TXMIX", "GND"], "value": "100k"},
     {"ref": "R141", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["PWR_LED_A", "V3P8"], "value": "1k"},
+    {"ref": "R142", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["GND", "PWR_5V0_IF_SET"], "value": "49.9k"},
+    {"ref": "R143", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["GND", "PWR_5V0_IF_ILIM"], "value": "300"},
     {"ref": "TP101", "unit": 1, "occ": 0, "fp": "TestPoint:TestPoint_Pad_D1.0mm", "nets": ["VSYS"], "value": "TP"},
     {"ref": "TP102", "unit": 1, "occ": 0, "fp": "TestPoint:TestPoint_Pad_D1.0mm", "nets": ["V5P6"], "value": "TP"},
     {"ref": "TP103", "unit": 1, "occ": 0, "fp": "TestPoint:TestPoint_Pad_D1.0mm", "nets": ["V3P8"], "value": "TP"},
@@ -173,7 +176,6 @@
     {"ref": "U105", "unit": 1, "occ": 0, "fp": "Package_TO_SOT_SMD:SOT-563", "nets": ["GND", "PG_3V3_A", "PG_DIG", "PWR_1V2_FB", "PWR_1V2_SW", "V3P8"], "value": "TPS62A02ADRLR"},
     {"ref": "U106", "unit": 1, "occ": 0, "fp": "Package_TO_SOT_SMD:SOT-563", "nets": ["GND", "PWR_1V1_FB", "PWR_1V1_SW", "PWR_CORE_EN", "PWR_IO_EN", "V3P8"], "value": "TPS62A02ADRLR"},
     {"ref": "U107", "unit": 1, "occ": 0, "fp": "Package_SON:Texas_X2SON-4_1x1mm_P0.65mm", "nets": ["5V0_LNA", "EN_5V0_LNA", "GND", "V5P6"], "value": "TPS7A2050PDQNR"},
-    {"ref": "U108", "unit": 1, "occ": 0, "fp": "Package_SON:Texas_X2SON-4_1x1mm_P0.65mm", "nets": ["5V0_IF", "EN_5V0_IF", "GND", "V5P6"], "value": "TPS7A2050PDQNR"},
     {"ref": "U109", "unit": 1, "occ": 0, "fp": "Package_SON:Texas_X2SON-4_1x1mm_P0.65mm", "nets": ["5V0_HF", "EN_5V0_HF", "GND", "V5P6"], "value": "TPS7A2050PDQNR"},
     {"ref": "U110", "unit": 1, "occ": 0, "fp": "Package_SON:Texas_X2SON-4_1x1mm_P0.65mm", "nets": ["5V0_TX", "EN_5V0_TX", "GND", "V5P6_TX"], "value": "TPS7A2050PDQNR"},
     {"ref": "U111", "unit": 1, "occ": 0, "fp": "Package_SON:Texas_X2SON-4_1x1mm_P0.65mm", "nets": ["5V0_USBC", "GND", "V5P6"], "value": "TPS7A2050PDQNR"},
@@ -186,9 +188,10 @@
     {"ref": "U118", "unit": 1, "occ": 0, "fp": "Package_TO_SOT_SMD:SOT-23-5", "nets": ["1V8_D", "3V3_D", "GND", "NC", "PG_3V3_A"], "value": "TPS7A2018PDBVR"},
     {"ref": "U119", "unit": 1, "occ": 0, "fp": "Package_TO_SOT_SMD:SOT-23-5", "nets": ["2V5_AUX", "GND", "NC", "PWR_CORE_EN", "V3P8"], "value": "TLV75725PDBVR"},
     {"ref": "U120", "unit": 1, "occ": 0, "fp": "Package_TO_SOT_SMD:SOT-583-8", "nets": ["EN_5V0_TX", "GND", "NC", "PWR_V5P6TX_BST", "PWR_V5P6TX_FB", "PWR_V5P6TX_SS", "PWR_V5P6TX_SW", "VSYS"], "value": "TPS62933FDRLR"},
-    {"ref": "U121", "unit": 1, "occ": 0, "fp": "Package_SON:Texas_X2SON-4_1x1mm_P0.65mm", "nets": ["5V0_TXMIX", "EN_5V0_TXMIX", "GND", "V5P6_TX"], "value": "TPS7A2050PDQNR"}
+    {"ref": "U121", "unit": 1, "occ": 0, "fp": "Package_SON:Texas_X2SON-4_1x1mm_P0.65mm", "nets": ["5V0_TXMIX", "EN_5V0_TXMIX", "GND", "V5P6_TX"], "value": "TPS7A2050PDQNR"},
+    {"ref": "U122", "unit": 1, "occ": 0, "fp": "Package_SO:MSOP-12-1EP_3x4.039mm_P0.65mm_EP1.651x2.845mm_ThermalVias", "nets": ["5V0_IF", "EN_5V0_IF", "GND", "NC", "PWR_5V0_IF_ILIM", "PWR_5V0_IF_SET", "V5P6"], "value": "LT3045EMSE#TRPBF"}
    ],
-   "retired": []
+   "retired": ["U108"]
   },
   "02_clock": {
    "parts": [
@@ -333,14 +336,15 @@
     {"ref": "D304", "unit": 1, "occ": 0, "fp": "Package_TO_SOT_SMD:SOT-23", "nets": ["GND", "HFRX_PRE_I"], "value": "BAT54S,215"},
     {"ref": "E301", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_1812_4532Metric", "nets": ["GND", "RF_HF_RX_IN"], "value": "SMD4532-075NF"},
     {"ref": "J301", "unit": 1, "occ": 0, "fp": "Connector_Coaxial:SMA_Amphenol_132289_EdgeMount", "nets": ["GND", "RF_HF_RX_IN"], "value": "SMA"},
-    {"ref": "K301", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_B1_I", "HFRX_B1_O", "HFRX_CI2", "HFRX_CO2", "HFRX_K1_H", "HFRX_K1_L", "RF_HF_BPF_IN", "RF_HF_BPF_OUT"], "value": "G6K-2F-Y DC5"},
+    {"ref": "K301", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_B1_I", "HFRX_B1_O", "HFRX_CI1", "HFRX_CI2", "HFRX_CO1", "HFRX_CO2", "HFRX_K1_H", "HFRX_K1_L"], "value": "G6K-2F-Y DC5"},
     {"ref": "K302", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_B2_I", "HFRX_B2_O", "HFRX_CI2", "HFRX_CI3", "HFRX_CO2", "HFRX_CO3", "HFRX_K2_H", "HFRX_K2_L"], "value": "G6K-2F-Y DC5"},
     {"ref": "K303", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_B3_I", "HFRX_B3_O", "HFRX_CI3", "HFRX_CI4", "HFRX_CO3", "HFRX_CO4", "HFRX_K3_H", "HFRX_K3_L"], "value": "G6K-2F-Y DC5"},
-    {"ref": "K304", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_B4_I", "HFRX_B4_O", "HFRX_CI4", "HFRX_CI5", "HFRX_CO4", "HFRX_CO5", "HFRX_K4_H", "HFRX_K4_L"], "value": "G6K-2F-Y DC5"},
-    {"ref": "K305", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_B5_I", "HFRX_B5_O", "HFRX_CI5", "HFRX_CI6", "HFRX_CO5", "HFRX_CO6", "HFRX_K5_H", "HFRX_K5_L"], "value": "G6K-2F-Y DC5"},
+    {"ref": "K304", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_B4_I", "HFRX_B4_O", "HFRX_CI4", "HFRX_CI6", "HFRX_CO4", "HFRX_CO6", "HFRX_K4_H", "HFRX_K4_L"], "value": "G6K-2F-Y DC5"},
     {"ref": "K306", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_B6_I", "HFRX_B6_O", "HFRX_BPF_BYP", "HFRX_CI6", "HFRX_CO6", "HFRX_K6_H", "HFRX_K6_L"], "value": "G6K-2F-Y DC5"},
     {"ref": "K307", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_KPI_H", "HFRX_KP_L", "HFRX_PRE_BYP", "HFRX_PRE_I", "HFRX_PRE_TI", "NC", "RF_HF_ATT_OUT"], "value": "G6K-2F-Y DC5"},
     {"ref": "K308", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["HFRX_KPO_H", "HFRX_KP_L", "HFRX_PRE_BYP", "HFRX_PRE_O", "HFRX_PRE_TO", "NC", "RF_HF_PRE_OUT"], "value": "G6K-2F-Y DC5"},
+    {"ref": "K309", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["GND", "HFRX_B5_I", "HFRX_CI1", "HFRX_K5I_H", "HFRX_K5_L", "NC", "RF_HF_BPF_IN"], "value": "G6K-2F-Y DC5"},
+    {"ref": "K310", "unit": 1, "occ": 0, "fp": "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", "nets": ["GND", "HFRX_B5_O", "HFRX_CO1", "HFRX_K5O_H", "HFRX_K5_L", "NC", "RF_HF_BPF_OUT"], "value": "G6K-2F-Y DC5"},
     {"ref": "L301", "unit": 1, "occ": 0, "fp": "xqsdr:L_1008_2520Metric_Murata_LQW2UA", "nets": ["HFRX_B1_M1", "HFRX_B1_N1"], "value": "5.6uH"},
     {"ref": "L302", "unit": 1, "occ": 0, "fp": "xqsdr:L_1008_2520Metric_Murata_LQW2UA", "nets": ["HFRX_B1_M2", "HFRX_B1_N2"], "value": "5.6uH"},
     {"ref": "L303", "unit": 1, "occ": 0, "fp": "xqsdr:L_1008_2520Metric_Murata_LQW2UA", "nets": ["HFRX_B1_N3", "HFRX_B1_N4"], "value": "2.2uH"},
@@ -370,7 +374,6 @@
     {"ref": "R303", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_K2_H", "V5P6"], "value": "22"},
     {"ref": "R304", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_K3_H", "V5P6"], "value": "22"},
     {"ref": "R305", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_K4_H", "V5P6"], "value": "22"},
-    {"ref": "R306", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_K5_H", "V5P6"], "value": "22"},
     {"ref": "R307", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_K6_H", "V5P6"], "value": "22"},
     {"ref": "R308", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["3V3_A", "HFRX_ATT_C16"], "value": "10k"},
     {"ref": "R309", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_ATT_DATA", "HFRX_ATT_D_P"], "value": "10k"},
@@ -382,11 +385,13 @@
     {"ref": "R315", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_KPO_H", "V5P6"], "value": "22"},
     {"ref": "R316", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["GND", "HFRX_PRE_TO"], "value": "49.9"},
     {"ref": "R317", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_PRE_D", "HFRX_PRE_FB"], "value": "1.5k"},
+    {"ref": "R318", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_K5I_H", "V5P6"], "value": "22"},
+    {"ref": "R319", "unit": 1, "occ": 0, "fp": "Resistor_SMD:R_0402_1005Metric", "nets": ["HFRX_K5O_H", "V5P6"], "value": "22"},
     {"ref": "U301", "unit": 1, "occ": 0, "fp": "Package_DFN_QFN:TQFN-20-1EP_4x4mm_P0.5mm_EP2.1x2.1mm", "nets": ["3V3_A", "GND", "HFRX_ATT_C16", "HFRX_ATT_C_P", "HFRX_ATT_D_P", "HFRX_ATT_L_P", "RF_HF_ATT_OUT", "RF_HF_BPF_OUT"], "value": "PE4312C-Z"},
     {"ref": "U302", "unit": 1, "occ": 0, "fp": "xqsdr:SOT-89-3_MiniCircuits_DF782_ThermalVias", "nets": ["GND", "HFRX_PRE_D", "HFRX_PRE_G"], "value": "PHA-13LN+"},
     {"ref": "U303", "unit": 1, "occ": 0, "fp": "Package_SO:TSSOP-16_4.4x5mm_P0.65mm", "nets": ["GND", "HFRX_BPF_K1", "HFRX_BPF_K2", "HFRX_BPF_K3", "HFRX_BPF_K4", "HFRX_BPF_K5", "HFRX_BPF_K6", "HFRX_K1_L", "HFRX_K2_L", "HFRX_K3_L", "HFRX_K4_L", "HFRX_K5_L", "HFRX_K6_L", "HFRX_KP_L", "HFRX_PRE_ON", "V5P6"], "value": "TPL7407LAPWR"}
    ],
-   "retired": ["C343", "L316"]
+   "retired": ["C343", "K305", "L316", "R306"]
   },
   "04_adc": {
    "parts": [

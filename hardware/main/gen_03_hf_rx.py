@@ -55,29 +55,41 @@ Protection (design choice and reason):
 Band-pass bank (calc/filters_final.json, read here):
   bpf_160m, bpf_80m, bpf_60_40m, bpf_30_20m, bpf_17_10m, bpf_6m.
   One G6K-2F-Y per filter, pole 1 on the input side, pole 2 on the output
-  side. The relays form a cascade: relay k energised selects filter k;
-  relay k released passes the signal to relay k+1. All released = bypass
-  (the NC1 and NC2 contacts of the last relay are joined). Power-up and
-  firmware fault state: bypass.
+  side, except bpf_17_10m (two relays, see below). The relays form a
+  cascade: a relay energised selects its filter; released, it passes the
+  signal to the next relay. Cascade order from the input: 17-10 m, 160 m,
+  80 m, 60-40 m, 30-20 m, 6 m. All released = bypass (the NC1 and NC2
+  contacts of the last relay are joined). Power-up and firmware fault
+  state: bypass. The FPGA line HFRX_BPF_Kn and the driver input n stay
+  with the band (BANDS), not with the cascade position.
   Isolation of the unselected filters: an unselected filter is open at
   both ends (two open contacts, 0.16 pF each: 46 dB at 100 MHz each). The
   selected filter's signal passes the NC contacts of the relays before
-  it; each of these relays couples its two poles (estimate 0.16 pF). The
-  low-frequency filters, which need stop-band attenuation up to 60 MHz,
-  are first in the cascade (fewest relays before them). The 6 m filter
-  is last (its stop band is below 30 MHz, where the coupling is small).
-  bench_hf_rx.py includes these capacitances.
+  it; each of these single relays couples its two poles (estimate
+  0.16 pF). The low-frequency filters, which need stop-band attenuation up
+  to 60 MHz, are early in the cascade (fewest single relays before them).
+  The 6 m filter is last (its stop band is below 30 MHz, where the
+  coupling is small). bench_hf_rx.py includes these capacitances.
   Alias stop band of bpf_17_10m (review round 3, M3): the ADC samples at
   80 MSPS, so 50.3-62 MHz folds onto 18-29.7 MHz (80 MHz - f). The
   anti-alias LPF aaf_54m passes up to 54 MHz and stops only from 80 MHz,
   so the band-pass filter alone must stop 50-62 MHz: >= 55 dB (mask in
   calc/hf_filters.py; the first design gave only 20.5 dB at 50.3 MHz).
   98-110 MHz also folds onto the band; there the AAF adds >= 50 dB.
-  OPEN: at board level bench_hf_rx.py gives only 39-40 dB at 50-62 MHz:
-  the pole-to-pole coupling of the selected G6K (filter input on pole 1,
-  output on pole 2; model 0.16 pF, an estimate) bypasses the filter
-  (59-85 dB with that coupling at 0). Measure it; the fix is a separate
-  input and output relay for this band (as K307/K308 for the preamp).
+  With one relay (filter input on pole 1, output on pole 2) and four
+  relays before it, the pole-to-pole coupling (5 x 0.16 pF) bypassed the
+  filter: 39.2-40.1 dB at 50-62 MHz (bench_hf_rx.py, 2026-12-11). Fix
+  (user decision 2026-12-11): the 17-10 m filter is first in the cascade
+  (no single relay before it) and has its own input relay and output
+  relay, so its input and output are never on one relay body. Pole 1 of
+  each switches the signal; pole 2 is a shunt to GND (COM2 = GND, NO2 =
+  the next cascade node): when 17-10 m is selected, the rest of the
+  cascade is at GND at both ends, so the open NC contacts (0.16 pF each)
+  cannot couple the input to the output through the bypass joint. The
+  pole-to-pole capacitance of these relays is then a 0.16 pF shunt at
+  RF_HF_BPF_IN and RF_HF_BPF_OUT (-j18 kohm at 54 MHz). Both coils are on
+  driver output 5 (2 x 21 mA, as K307/K308). Board level: see
+  bench_hf_rx.py results in DECISIONS.md 14.1.
   Bypass (all relays released) is for 0-40 MHz only (first Nyquist
   zone): without a band-pass filter, 40-54 MHz passes the AAF and folds
   onto 26-40 MHz. Above 40 MHz only the 6 m filter (50-54 MHz) is a
@@ -130,7 +142,7 @@ C9234 data (GDT); calc/FILTERS.md.
 from board import sheet, write
 import conv_common as V
 
-BANDS = [  # (relay number, filter key, FPGA line); cascade order, first = K1
+BANDS = [  # (band number = driver input, filter key, FPGA line); cascade order: CASCADE
     (1, "bpf_160m", "HFRX_BPF_K1"),
     (2, "bpf_80m", "HFRX_BPF_K2"),
     (3, "bpf_60_40m", "HFRX_BPF_K3"),
@@ -141,7 +153,8 @@ BANDS = [  # (relay number, filter key, FPGA line); cascade order, first = K1
 
 NETS = (
     [{"net": n, "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
-      "note": f"TPL7407LA IN{k}: high = relay K30{k} on = {key} selected"}
+      "note": f"TPL7407LA IN{k}: high = band relay(s) on = {key} selected"
+             + (" (input and output relay on one output)" if k == 5 else "")}
      for k, key, n in BANDS]
     + [{"net": "HFRX_PRE_ON", "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
         "note": "TPL7407LA IN7: high = relays K307/K308 on = PHA-13LN+ in the path "
@@ -167,18 +180,32 @@ V.r(b, "100k", "RF_HF_RX_IN", "GND")
 V.c(b, "100nF", "RF_HF_RX_IN", "RF_HF_BPF_IN")
 
 # ------------------------------------------------------------------ band-pass bank
-n = len(BANDS)
-ins, outs = [], []
-for k, key, line in BANDS:
-    ci = "RF_HF_BPF_IN" if k == 1 else f"HFRX_CI{k}"
-    co = "RF_HF_BPF_OUT" if k == 1 else f"HFRX_CO{k}"
-    nci = f"HFRX_CI{k + 1}" if k < n else "HFRX_BPF_BYP"
-    nco = f"HFRX_CO{k + 1}" if k < n else "HFRX_BPF_BYP"
+# CASCADE: relay order from the input. SPLIT: bands with one relay on the
+# input side and one on the output side (see the docstring, "Alias stop
+# band of bpf_17_10m"). Pole 2 of a split relay is a shunt to GND: when the
+# band is selected it connects the rest of the cascade (HFRX_CI*/HFRX_CO*)
+# to GND, so the open NC contacts cannot couple the input to the output
+# through the bypass connection at the end of the cascade.
+CASCADE = [5, 1, 2, 3, 4, 6]
+SPLIT = {5}
+key_of = {k: key for k, key, _ in BANDS}
+ins = [line for _, _, line in BANDS]
+outs = [f"HFRX_K{k}_L" for k, _, _ in BANDS]
+for pos, k in enumerate(CASCADE):
+    ci = "RF_HF_BPF_IN" if pos == 0 else f"HFRX_CI{k}"
+    co = "RF_HF_BPF_OUT" if pos == 0 else f"HFRX_CO{k}"
+    last = pos == len(CASCADE) - 1
+    nci = "HFRX_BPF_BYP" if last else f"HFRX_CI{CASCADE[pos + 1]}"
+    nco = "HFRX_BPF_BYP" if last else f"HFRX_CO{CASCADE[pos + 1]}"
     fi, fo = f"HFRX_B{k}_I", f"HFRX_B{k}_O"
-    V.relay(b, f"HFRX_K{k}", f"HFRX_K{k}_L", ci, nci, fi, co, nco, fo)
-    V.place_filter(b, key, fi, fo, f"HFRX_B{k}")
-    ins.append(line)
-    outs.append(f"HFRX_K{k}_L")
+    if k in SPLIT:
+        assert not last
+        # both coils on one driver output (2 x 21 mA, as K307/K308)
+        V.relay(b, f"HFRX_K{k}I", f"HFRX_K{k}_L", ci, nci, fi, "GND", "NC", nci)
+        V.relay(b, f"HFRX_K{k}O", f"HFRX_K{k}_L", co, nco, fo, "GND", "NC", nco)
+    else:
+        V.relay(b, f"HFRX_K{k}", f"HFRX_K{k}_L", ci, nci, fi, co, nco, fo)
+    V.place_filter(b, key_of[k], fi, fo, f"HFRX_B{k}")
 
 # ------------------------------------------------------------------ limiter 1 + attenuator
 V.limiter(b, "BAV99", "RF_HF_BPF_OUT")     # two pairs in parallel: lower clamp

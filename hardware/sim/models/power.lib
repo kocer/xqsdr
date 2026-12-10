@@ -60,6 +60,45 @@ Bq IN GND I = 6.5u*0.5*(1+tanh((V(IN,GND)-0.5)/0.05))
 .model DLDOBD7A20 D(IS=1e-14 N=1 RS=0.5)
 
 * ---------------------------------------------------------------------------
+* LT3045 500 mA ultralow-noise LDO (LT3045EMSE, 5V0_IF). ADI data sheet
+* LT3045 Rev. B (10/19), Electrical Characteristics p.3-4, Pin Functions
+* p.12:
+*   VIN 2-20 V; UVLO 1.78 V typ rising (75 mV hysteresis).
+*   SET sources ISET = 100 uA (98-102 uA); VOUT = VSET + VOS (+-2 mV): the
+*   output is a unity-gain buffer of the SET pin. The external RSET / CSET
+*   set the voltage and the start-up (tau = RSET x CSET); the model has
+*   the SET pin, so the board parts give the ramp.
+*   Dropout (1 % out of regulation): 220 mV typ at 1-50 mA, 220 / 280 mV
+*   typ / max at 300 mA, 260 / 350 mV at 500 mA (25 C): VDO0 = 0.20 V +
+*   RDO = 0.12 ohm (typical curve).
+*   Current limit: RILIM programs 150 mA.kohm / RILIM (300 ohm: 450-550 mA);
+*   the internal limit 570-850 mA is above it. Sim.Params ICL = 150/RILIM.
+*   EN/UV: 1.24 V rising (1.18-1.32 V), 130 mV hysteresis: threshold 1.24 V
+*   (the FPGA drives 0 / 3.3 V; no hysteresis in the model).
+*   GND pin current 2.2 mA at no load, 15 mA typ at 500 mA: 2.2 mA +
+*   IOUT / 40. Shutdown 0.3 uA.
+*   Reverse-current protection (Features; Reverse Output Current 14 / 25 uA
+*   typ / max at VIN = 0, VOUT = 5 V): no body diode from OUT to IN; the
+*   model has 14 uA from OUT to GND (360 kohm) and nothing to IN.
+*   No active output discharge (the data sheet gives none).
+*   PGFB tied to IN on the board (no power good, no fast start-up):
+*   not modelled.
+* Interface order as TPS7A20 (IN EN OUT GND) plus SET. GM: load regulation
+* of the buffer (data sheet 0.1 mV / 500 mA; 50 A/V for the solver).
+.subckt LT3045 IN EN OUT GND SET PARAMS: ICL=0.5 VDO0=0.20 RDO=0.12 GM=50
+Ben int_en GND V = 0.25*(1+tanh((V(EN,GND)-1.24)/0.02))*(1+tanh((V(IN,GND)-1.78)/0.02))
+* 100 uA reference current into SET (from IN), on when enabled
+Bset IN SET I = 100u*V(int_en)
+Bo IN OUT I = V(int_en)*max(0, min(min(GM*(V(SET,GND)-V(OUT,GND)),
++ max(0, V(IN,GND)-V(OUT,GND)-VDO0)/RDO), ICL))
+* small sink while enabled (buffer output stage, DC operating point)
+Bsk OUT GND I = V(int_en)*min(0.01, max(0, -GM*(V(SET,GND)-V(OUT,GND))))
+Rrev OUT GND 360k
+Bq IN GND I = 0.5*(1+tanh((V(IN,GND)-0.5)/0.05))*(0.3u + V(int_en)*(2.2m
++ + 0.025*max(0, min(min(GM*(V(SET,GND)-V(OUT,GND)), max(0, V(IN,GND)-V(OUT,GND)-VDO0)/RDO), ICL))))
+.ends LT3045
+
+* ---------------------------------------------------------------------------
 * TLV757P 1 A LDO (TLV75725PDBVR, 2V5_AUX). TI SBVS322 (Chinese edition
 * ZHCSH76C, March 2024), section 5.5:
 *   VIN 1.45-5.5 V. UVLO 1.21/1.30/1.44 V rising, 40 mV hysteresis: 1.3 V.

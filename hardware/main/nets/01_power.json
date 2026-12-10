@@ -46,7 +46,7 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "power",
-   "note": "TPS7A2050 EN for 5V0_IF, 100 kohm pull-down, high = on (VEN(HI) 0.9 V) ; also turns the LTC5510 on (mixer EN = rail)"
+   "note": "LT3045 EN/UV for 5V0_IF, 100 kohm pull-down, high = on (1.32 V max rising) ; also turns the LTC5510 on (mixer EN = rail)"
   },
   {
    "net": "EN_5V0_HF",

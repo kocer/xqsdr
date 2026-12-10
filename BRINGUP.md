@@ -156,7 +156,7 @@ Use the magnifier. Compare with the JLC 3D preview and the schematic.
   - [ ] Transformer dots: T401, T402 (ADT1-1WT+), T501 (ADT4-6T+), the
         baluns U6012, U6014, U7001, U7003 (TCM1-83X+).
   - [ ] SAW filters FL6001-FL6006, FL7001, FL7002: input and output marks.
-  - [ ] Relays K301-K308, K401, K501, K502 (G6K): pin 1 mark.
+  - [ ] Relays K301-K304, K306-K310, K401, K501, K502 (G6K): pin 1 mark.
 - [ ] The DNP positions are empty (section 3.5).
 - [ ] No part is missing from the RF areas (compare with the 3D preview).
 
@@ -286,7 +286,7 @@ Rails that stay OFF until the FPGA enables them (100 kohm pull-downs
 | Rail | TP | Enable | Nominal when on [BP] | Load typ / max [BP] |
 |---|---|---|---|---|
 | 5V0_LNA | TP107 | EN_5V0_LNA | 4.99 V (4.75-5.25) | 162 / 205 mA |
-| 5V0_IF | TP108 | EN_5V0_IF (also the RX mixer) | 4.99 V | 202 / 233 mA |
+| 5V0_IF | TP111 | EN_5V0_IF (also the RX mixer); U122 LT3045, about 25 ms to 1 % after EN | 4.99 V (4.84-5.14) | 244 / 275 mA |
 | 5V0_HF | TP109 | EN_5V0_HF | 4.99 V | 139 / 162 mA |
 | V5P6_TX | TP119 | EN_5V0_TX (DC input only) | 5.61 V (5.45-5.77) | 542 / 616 mA |
 | 5V0_TX | TP110 | EN_5V0_TX | 4.99 V | 146 / 180 mA |
@@ -578,7 +578,7 @@ IN). The DAC level is known (6.1). This loopback also is the base of the
 | K302 | 80 m | 22.6 dB |
 | K303 | 60-40 m | 22.6 dB |
 | K304 | 30-20 m | 22.4 dB |
-| K305 | 17-10 m | 21.9 dB |
+| K309 + K310 | 17-10 m | 22.2 dB |
 | K306 | 6 m | 20.1 dB |
 | none (bypass) | 1.8-54 MHz | 22.3 dB |
 
@@ -589,6 +589,11 @@ IN). The DAC level is known (6.1). This loopback also is the base of the
 3. Filter shape: sweep the DAC tone across 1-60 MHz for each band. The
    ADC level against frequency gives the response. Compare with the
    stop-band targets of [FIL] (30 dB or more at the given frequencies).
+   17-10 m (K309 + K310): the 50-62 MHz alias band must be >= 55 dB below
+   the band centre (bench 66 dB with 0.16 pF G6K pole-to-pole coupling).
+   A smaller value on the other bands' upper stop band than in the bench
+   (32.6-34 dB at up to 60 MHz) points to a larger G6K pole-to-pole
+   coupling than the 0.16 pF estimate (DECISIONS.md 14.1).
    With a noise source on J301 the spectrum shows the shape at once.
 4. Attenuator: step 0 to 31.5 dB in 0.5 dB steps. Each step 0.5 dB
    +- 0.25 dB (ESTIMATE; CHECK the PE4312 data sheet accuracy).

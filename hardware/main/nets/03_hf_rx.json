@@ -6,7 +6,7 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "hfrx",
-   "note": "TPL7407LA IN1: high = relay K301 on = bpf_160m selected"
+   "note": "TPL7407LA IN1: high = band relay(s) on = bpf_160m selected"
   },
   {
    "net": "HFRX_BPF_K2",
@@ -14,7 +14,7 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "hfrx",
-   "note": "TPL7407LA IN2: high = relay K302 on = bpf_80m selected"
+   "note": "TPL7407LA IN2: high = band relay(s) on = bpf_80m selected"
   },
   {
    "net": "HFRX_BPF_K3",
@@ -22,7 +22,7 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "hfrx",
-   "note": "TPL7407LA IN3: high = relay K303 on = bpf_60_40m selected"
+   "note": "TPL7407LA IN3: high = band relay(s) on = bpf_60_40m selected"
   },
   {
    "net": "HFRX_BPF_K4",
@@ -30,7 +30,7 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "hfrx",
-   "note": "TPL7407LA IN4: high = relay K304 on = bpf_30_20m selected"
+   "note": "TPL7407LA IN4: high = band relay(s) on = bpf_30_20m selected"
   },
   {
    "net": "HFRX_BPF_K5",
@@ -38,7 +38,7 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "hfrx",
-   "note": "TPL7407LA IN5: high = relay K305 on = bpf_17_10m selected"
+   "note": "TPL7407LA IN5: high = band relay(s) on = bpf_17_10m selected (input and output relay on one output)"
   },
   {
    "net": "HFRX_BPF_K6",
@@ -46,7 +46,7 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "hfrx",
-   "note": "TPL7407LA IN6: high = relay K306 on = bpf_6m selected"
+   "note": "TPL7407LA IN6: high = band relay(s) on = bpf_6m selected"
   },
   {
    "net": "HFRX_PRE_ON",
