@@ -18,7 +18,7 @@ for g in "${gens[@]}"; do [ -e "$g" ] || continue; echo "== $g"; python3 "$g"; d
 for g in "${gens[@]}"; do f="${g#gen_}"; f="${f%.py}.kicad_sch"; [ -e "$f" ] && kicad-cli sch upgrade --force "$f" >/dev/null 2>&1 || true; done
 kicad-cli sch upgrade --force xqsdr_main.kicad_sch >/dev/null 2>&1 || true
 kicad-cli sch erc xqsdr_main.kicad_sch -o erc.rpt --severity-all >/dev/null 2>&1 || true
-grep -E "^\*\* ERC" erc.rpt | tail -2
+grep -E "^ ?\*\* ERC" erc.rpt | tail -2
 grep -oP '\[[a-z_]+\]' erc.rpt | sort | uniq -c | sort -rn
 # Symbol pin numbers against footprint pad numbers (ERC does not check this).
 python3 ../common/fp_pin_check.py xqsdr_main.kicad_sch
