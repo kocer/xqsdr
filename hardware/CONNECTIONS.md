@@ -15,9 +15,9 @@ Status: draft. Items marked OPEN wait for datasheet data from the symbol work.
 | 03_hf_rx | Protection, 6-band BPF with relays, limiters, PE4312, PHA-13LN+ with relay bypass, 54 MHz anti-alias LPF |
 | 04_adc | AD9251, input transformers (ADT1-1WT+) and RC networks, references, coupler-sample relay on channel B |
 | 05_dac | AD9744, output transformer, reconstruction LPF, HF TX OUT, split to WB TX |
-| 06_wb_rx | Bias-tee, LNA1 with bypass, 7 sub-band filters, LNA2 with bypass, LTC5510 RX, IF BPF, IF amplifier |
-| 07_wb_tx | LTC5510 TX, 4 sub-band filters, PHA-1+ driver, WB TX OUT |
-| 08_lo | 2x MAX2871 with loop filters and output networks |
+| 06_wb_rx | Bias-tee, LNA1 with bypass, 8 sub-band arms (incl. GNSS SAW), LNA2 with bypass, LTC5510 RX, IF BPF 45-75 MHz or 125-155 MHz (PE42420 pair, DECISIONS 14), IF amplifier |
+| 07_wb_tx | ADL5375-05 IQ modulator (I from the sheet 05 DAC via K502, Q from a second AD9744 here), 5V0_IQ LDO, LTC5510 TX (144-146 MHz), PE42420 source select, sub-band filters, PHA-1+ driver, WB TX OUT |
+| 08_lo | 2x MAX2871 with loop filters and output networks (LO2 output B to the ADL5375) |
 | 09_fpga | ECP5 banks, VCC/VCCAUX decoupling, configuration straps, JTAG, spare IO header, LEDs |
 | 10_usb | FX3, USB-C receptacle, 19.2 MHz crystal, boot SPI flash, PMODE straps |
 | 11_pa_if | RJ45, RS-485 transceiver, PTT and interlock, coupler sample input |
@@ -53,6 +53,7 @@ Rail loads:
 | 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ), IF amplifier |
 | 5V0_HF | PHA-13LN+ HF preamp |
 | 5V0_TX | PHA-1+ driver, LTC5510 TX (EN = rail through 10 kΩ) |
+| 5V0_IQ | ADL5375-05 (203 mA max). Own TPS7A2050 on sheet 07 from V5P6, EN_5V0_IQ from the FPGA |
 | V5P6 | TPS2553 bias-tee, relay coils through TPL7407L |
 | 3V3_LO1, 3V3_LO2 | MAX2871 #1, #2 |
 | 3V3_CLK | SiT9365, LMK00105, TCXO, 1V8_CLK LDO (sheet 02) |
@@ -195,11 +196,11 @@ with `CLK_`, control nets with the block name.
 | Path | Nets |
 |---|---|
 | HF receive | `RF_HF_RX_IN` (GDT, ESD, DC block) → `RF_HF_BPF_IN` / `RF_HF_BPF_OUT` (limiter 1) → `RF_HF_ATT_OUT` → `RF_HF_PRE_OUT` (limiter 2 at the preamp input) → `RF_HF_AAF_OUT` (50 Ω, sheet 03 → 04) → `ADC_VINA_P`, `ADC_VINA_N` |
-| WB receive | `RF_WB_RX_IN` → `RF_WB_LNA1_OUT` → `RF_WB_SB_IN` / `RF_WB_SB_OUT` → `RF_WB_LNA2_OUT` → `RF_WB_MIX_RF` → `IF_RX` → `IF_RX_BPF` → `IF_RX_AMP` → `ADC_VINB_P`, `ADC_VINB_N` |
+| WB receive | `RF_WB_RX_IN` → `RF_WB_LNA1_OUT` → `RF_WB_SB_IN` / `RF_WB_SB_OUT` → `RF_WB_LNA2_OUT` → `RF_WB_MIX_RF` → `IF_RX` → (`WBRX_IF60_*` or `WBRX_IF140_*`) → `IF_RX_BPF` → `IF_RX_AMP` → `ADC_VINB_P`, `ADC_VINB_N` |
 | Coupler sample | `RF_CPL_IN` → relay K401 → `ADC_VINB_*` (during HF TX; released = `IF_RX_AMP`, `RF_CPL_IN` terminated in 49.9 Ω) |
 | DAC | `DAC_IOUTA`, `DAC_IOUTB` → ADT4-6T+ 1:4 → `RF_DAC_OUT` → relay K501 split before the filters: released `RF_DAC_HF` → dac_lpf_54m → `RF_HF_TX_OUT`; energised `DACS_IF_IN` → if_tx_bpf → `IF_TX` (a direct LPF → BPF cascade loses 10 dB of 90 MHz image rejection, sheet 05) |
-| WB transmit | `IF_TX` → `RF_WB_TX_MIX` → `RF_WB_TX_SB_IN` / `RF_WB_TX_SB_OUT` → `RF_WB_TX_OUT` |
-| LO | `RF_LO1` (to RX mixer), `RF_LO2` (to TX mixer) |
+| WB transmit | 144-146 MHz: `IF_TX` → `RF_WB_TX_MIX`; 430 MHz and up: `TXI_P/N` (sheet 05 K502), `TXQ_IOUTA/B` → `TXI_BB*`, `TXQ_BB*` → ADL5375 → `WBTX_MOD_O`; PE42420 → `RF_WB_TX_SB_IN` / `RF_WB_TX_SB_OUT` → `RF_WB_TX_OUT` |
+| LO | `RF_LO1` (to RX mixer), `RF_LO2` (to TX mixer), `RF_LO2B` (LO2 output B, to the ADL5375) |
 | Clocks | `CLK_160_LVDS_P/N`, `CLK_ADC`, `CLK_FPGA`, `CLK_DAC`, `CLK_REF_LO1`, `CLK_REF_LO2`, `CLK_TCXO`, `CLK_TCXO_SQ`, `GPS_PPS` |
 
 ## 6. Cable between the main board and the PA board
@@ -233,14 +234,22 @@ RJ45 pinout (straight cable, T568A or T568B, CAT5e or better):
 - The PA closes 7-8 with a contact. It does not connect 7 or 8 to its ground.
 - Termination: 120 Ω on 1-2 at both ends, 120 Ω on 3-6 at the PA end only.
 
-## 7. PA board sheets (draft)
+## 7. PA board sheets
+
+Generators: `pa/gen_0N_*.py` (each docstring has the values and sources).
 
 | Sheet | Content |
 |---|---|
-| 01_power | DC input (XT60), fuse, reverse polarity, TVS, 13.6 V drain supply switch, 5 V and 3.3 V for logic |
-| 02_driver | Driver stage from about 0 dBm to about +17 dBm, class A |
-| 03_final | 2x PD55015-E push-pull, gate swamping, feedback, drain choke, 1:4 output transformer, drain TVS |
-| 04_bias | Per-device current sense (shunt + INA240), integrator servo, setpoint from MCU, hardware enable gate |
-| 05_lpf | 7 LPF filters with relays, air-core strings, toroid fallback footprints |
-| 06_tr_cpl | T/R relay, directional coupler, forward and reflected detectors, coupler sample output |
-| 07_mcu | MCU, RS-485, temperature sensors, fan control, RJ45 |
+| 01_power | DC input (XT60), fuse 7 A, reverse P-FET, SMBJ16A, drain supply switch (PA_TX_EN, soft start), LM317M 8.25 V and 5.1 V, TPS7A2033 3.3 V, driver supply switch |
+| 02_driver | 3 dB pad, PHA-13HLN+ (8 V), ADT4-6T+ (50 ohm to 12.5 ohm) to the gates |
+| 03_final | 2x PD55015-E in parallel, single-ended class A, R_PA 4.5 ohm; 2.2 ohm gate stoppers, 22 ohm swamping, 280 ohm + 560 nH drain-gate feedback per device; one SRP1265A-150M drain choke and one 2 x 100 nF DC block per device; ES1D + SMBJ28A drain clamp |
+| 04_bias | Per-device 20 mohm shunt + INA240A1, LM358 integrator servo, PWM setpoint (hardware limit 1.96 A), bias kill; LM339 trips (reflected power, over-current, over-temperature), fault latch, hardware enable gate (74HC21) |
+| 05_lpf | 7 transforming LPFs (calc/pa_lpf_real.json), G6S-2F relays (two per band), 74HC238 + TPL7407LA band select, toroid fallback and trim positions |
+| 06_tr_cpl | T/R relay (G6S-2F), return-conductor shunt coupler (antenna SMA shell island), ADA4891-2 sum/difference amplifiers, BAT54S detectors, sample output |
+| 07_mcu | STM32G031F8P6, RS-485 and PTT receiver (THVD1450), RJ45, interlock relay, TCA9534, TMP102, heat-sink NTC, fan drive, SWD |
+
+PA coax ports (same net names as the main board): `RF_HF_TX_OUT` (drive
+input, 54.6 ohm with the 3 dB pad), `RF_HF_RX_IN` (receive return; shorted
+to GND by the T/R relay during transmit), `RF_CPL_IN` (forward sample,
+50 ohm source, about -6 dBm at 15 W forward; ADC channel B full scale
++10 dBm). The antenna SMA is the fourth coax port (`PA_ANT`).

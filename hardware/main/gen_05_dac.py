@@ -79,6 +79,10 @@ Supplies: AVDD and DVDD both from 3V3_A through separate ferrite beads.
   DVDD + 0.3 V. The power sheet budget has DVDD on 3V3_A.
   100 nF + 10 uF at each pin.
 Relay driver: TPL7407LA (conv_common.driver), DAC_IF_SEL from bank 2.
+I/Q mode (DECISIONS.md 14, added with sheet 07): relay K502 between the DAC
+  outputs and the transformer; energised (DAC_IQ_SEL) it gives the DC-coupled
+  DAC outputs to the ADL5375 I channel on sheet 07. Released, the HF / IF
+  path is as before (the relay contacts add a few nH at <= 75 MHz).
 """
 from board import sheet, write
 import conv_common as V
@@ -91,7 +95,10 @@ NETS = (
         "note": "AD9744 SLEEP, active high (internal pull-down)"},
        {"net": "DAC_IF_SEL", "dir": "out", "bank_v": 3.3, "clock": False, "group": "dac",
         "note": "TPL7407LA IN1 (U502): high = relay K501 on = DAC to IF_TX (WB transmit); "
-                "low = RF_HF_TX_OUT"}])
+                "low = RF_HF_TX_OUT"},
+       {"net": "DAC_IQ_SEL", "dir": "out", "bank_v": 3.3, "clock": False, "group": "wbtx_ctrl",
+        "note": "TPL7407LA IN2: high = relay K502 on = DAC outputs to the ADL5375 I inputs "
+                "(sheet 07, DC coupled); low = transformer (HF / IF path)"}])
 
 V.write_nets("05_dac", NETS)
 s, b = sheet("05_dac")
@@ -119,10 +126,20 @@ V.dec(b, "3V3_A", ["1uF"])
 V.pwr_flag(b, "DAC_AVDD")
 V.pwr_flag(b, "DAC_DVDD")
 
+# ------------------------------------------------------------------ I/Q mode relay
+# DECISIONS.md 14: this DAC is also the I channel of the ADL5375 IQ
+# modulator (sheet 07). The modulator needs DC coupling (500 mV bias, LO
+# leakage nulling with DC offsets), which the transformer cannot pass.
+# K502 (G6K-2F-Y, DPDT) connects the DAC outputs either to the transformer
+# (released: the HF / IF path below, unchanged) or to TXI_P / TXI_N (sheet
+# 07: 50 ohm to GND each, baseband LPF, ADL5375 I inputs).
+V.relay(b, "DACI_K", "DACI_K_L", "DAC_IOUTA", "DAC_TA", "TXI_P",
+        "DAC_IOUTB", "DAC_TB", "TXI_N")
+
 # ------------------------------------------------------------------ output transformer
-V.r(b, "200", "DAC_IOUTA", "DAC_IOUTB")
+V.r(b, "200", "DAC_TA", "DAC_TB")
 b.ic("xqsdr:ADT4-6T", "ADT4-6T+",
-     {"4": "DAC_IOUTA", "6": "DAC_IOUTB", "5": "GND", "3": "RF_DAC_OUT", "1": "GND", "2": "NC"},
+     {"4": "DAC_TA", "6": "DAC_TB", "5": "GND", "3": "RF_DAC_OUT", "1": "GND", "2": "NC"},
      prefix="T", fp="RF_Mini-Circuits:Mini-Circuits_CD637_H5.23mm",
      fields={"LCSC": "C3304892", "MPN": "ADT4-6T+", "Sim.Device": "SUBCKT",
              "Sim.Library": V.LIB, "Sim.Name": "ADT4_6T",
@@ -132,7 +149,7 @@ b.ic("xqsdr:ADT4-6T", "ADT4-6T+",
 V.relay(b, "DACS_K", "DACS_K_L", "RF_DAC_OUT", "RF_DAC_HF", "DACS_IF_IN",
         "DACS_IF_IN", "DACS_IF_T", "NC")
 V.r(b, "49.9", "DACS_IF_T", "GND")
-V.driver(b, ["DAC_IF_SEL"] + ["GND"] * 6, ["DACS_K_L"] + ["NC"] * 6)
+V.driver(b, ["DAC_IF_SEL", "DAC_IQ_SEL"] + ["GND"] * 5, ["DACS_K_L", "DACI_K_L"] + ["NC"] * 5)
 
 # ------------------------------------------------------------------ HF path: reconstruction LPF
 V.place_filter(b, "dac_lpf_54m", "RF_DAC_HF", "RF_HF_TX_OUT", "DAC_LPF")

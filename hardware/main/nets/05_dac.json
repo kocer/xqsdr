@@ -127,6 +127,14 @@
    "clock": false,
    "group": "dac",
    "note": "TPL7407LA IN1 (U502): high = relay K501 on = DAC to IF_TX (WB transmit); low = RF_HF_TX_OUT"
+  },
+  {
+   "net": "DAC_IQ_SEL",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "wbtx_ctrl",
+   "note": "TPL7407LA IN2: high = relay K502 on = DAC outputs to the ADL5375 I inputs (sheet 07, DC coupled); low = transformer (HF / IF path)"
   }
  ]
 }

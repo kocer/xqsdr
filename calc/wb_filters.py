@@ -50,13 +50,19 @@ mm prepreg to the reference plane) a microstrip resonator has Q of about
 25-50 at 1.3-1.7 GHz, below the 0603 wire-wound inductors (Q about 65-90).
 No high-Q substrate is available in the one fabrication run.
 
-Result (see wb_filters.json): SAW arms meet the image target (B40 pair 49 dB,
-WLAN pair 68 dB, GNSS pair 65 dB worst case at IF 60 MHz); VHF/UHF LC arms
-meet it (145 MHz > 90 dB, 435 MHz 61 dB with the best LO side). The lumped
-LC arms at 1240-1300, 1525-1635 and 1670-1710 MHz do NOT meet it: 13-34 dB
-nominal at IF 60 MHz, and they are sensitive to part tolerance and to layout
-parasitics. Their final values must be recomputed after an EM extraction of
-the layout (pad capacitance, via inductance) before the order.
+Result (see wb_filters.json; DECISIONS.md 14 dual IF):
+- SAW arms (IF 60): B40 pair 49 dB, WLAN pair 66 dB, GNSS pair 60 dB worst
+  case (data sheet guarantees). VHF/UHF LC arms (IF 60): 145 MHz > 90 dB,
+  435 MHz 61 dB (low-side LO).
+- 1240-1300, 1525-1635, 1670-1710 MHz at IF 140 MHz, low-side LO, high-pass
+  with traps + low-pass ("hplp"): element values of several pF / nH, loss
+  3.3-3.6 dB (Monte Carlo worst 5.1-5.4 dB). Arm image rejection, Monte
+  Carlo worst case on part tolerance, IF window 140-155 MHz: 69 / 50 / 57
+  dB; with the full window 125-155 MHz: 53 / 39 / 57 dB (1525-1635 MHz at
+  its top edge). Rule for the software: in the 1525-1635 MHz band keep the
+  IF at 140-155 MHz. 100-200 MHz (VHF at the IF): 62-67 dB.
+- The pad capacitance and via inductance are layout values (same on every
+  board): check them with an EM extraction before the order.
 """
 import json, math, os, sys, urllib.request, zipfile, io, hashlib
 import numpy as np
@@ -622,6 +628,30 @@ def realise_de(lad, mask, env, ind, ilmax, robust=None):
     return rebuild(lad, vals)
 
 
+def hplp_start(lo, hi, f_img, ntrap, nlp, L=5.6e-9, R=50.0):
+    """High-pass with series-LC traps to GND at the image band (zeros),
+    followed by a low-pass. Used where only one image side matters (low-side
+    LO): element values are larger and less sensitive than the small
+    coupling capacitors of a narrow coupled-resonator band-pass."""
+    fhp = 0.9 * lo
+    w = 2 * math.pi * fhp
+    cs = 1 / (w * R)
+    zs = np.linspace(f_img[0], f_img[1], ntrap) if ntrap > 1 else [0.5 * sum(f_img)]
+    lad = [("sC", 2 * cs)]
+    for k, fz in enumerate(zs):
+        Ct = 1 / ((2 * math.pi * fz) ** 2 * (L + VIA_L))
+        lad.append(("pLsC", L, Ct))
+        lad.append(("sC", cs if k < len(zs) - 1 else 2 * cs))
+    flp = 1.3 * hi
+    wl = 2 * math.pi * flp
+    for k in range(nlp):
+        if k % 2 == 0:
+            lad.append(("pC", (1.0 if k in (0, nlp - 1) else 2.0) / (wl * R)))
+        else:
+            lad.append(("sL", 1.6 * R / wl))
+    return lad
+
+
 def add_traps(lad, f_lo, f_hi, Lt=10e-9):
     ca = 1 / ((2 * math.pi * f_lo) ** 2 * (Lt + VIA_L))
     cb = 1 / ((2 * math.pi * f_hi) ** 2 * (Lt + VIA_L))
@@ -786,6 +816,11 @@ def saw_att(name, f):
 # ======================================================================
 IF0 = 60e6
 IF_MIN, IF_MAX = 45e6, 75e6
+# Second IF (DECISIONS.md 14): 1240-1300, 1525-1635 and 1670-1710 MHz use
+# IF = 140 MHz (ADC fourth Nyquist zone 120-160 MHz, IF band-pass 125-155).
+IF1 = 140e6
+IF1_MIN, IF1_MAX = 125e6, 155e6
+IFS = {60: (IF_MIN, IF0, IF_MAX), 140: (IF1_MIN, IF1, IF1_MAX)}
 
 
 def lc_mask(lo, hi, images, extra=(), rl=14.0, il_goal=0.0, lmin=2.2e-9, lmax=39e-9):
@@ -796,9 +831,12 @@ def lc_mask(lo, hi, images, extra=(), rl=14.0, il_goal=0.0, lmin=2.2e-9, lmax=39
 
 # The image bands in the masks are the best-side images for IF = 60 MHz:
 # low side for the lower half of the band, high side for the upper half.
-def best_side_images(lo, hi, f_if=IF0):
+def best_side_images(lo, hi, f_if=IF0, window=None):
+    """Image bands for the best LO side. window=(if_min, if_max): the IF can
+    be anywhere in it (signals in the whole IF band-pass)."""
     mid = 0.5 * (lo + hi)
-    return [(lo - 2 * f_if, mid - 2 * f_if), (mid + 2 * f_if, hi + 2 * f_if)]
+    a, b = window if window else (f_if, f_if)
+    return [(lo - 2 * b, mid - 2 * a), (mid + 2 * a, hi + 2 * b)]
 
 
 LC_DESIGNS = {
@@ -818,23 +856,40 @@ LC_DESIGNS = {
                                 [(310e6, 320e6, 55), (550e6, 560e6, 45)],
                                 [(40e6, 80e6, 70), (370e6, 380e6, 25), (490e6, 500e6, 25)],
                                 lmin=4.3e-9, lmax=150e-9)),
-    # GHz arms: 0603 LQW18AN_80 (Q min 38-40 at 250 MHz, 20 % above the 0402
-    # LQW15AN_80), three or four resonators, optional traps (series LC to GND
-    # at the input and output nodes, zeros in the two image bands); the
-    # variant comes from CANDIDATES. Loss after LNA1 (13-16 dB gain) costs
-    # little noise figure; the second LNA restores the gain.
-    "lc_1270": dict(ind="LQW18AN80", f0=1270e6, bw=69e6, n=4, L=5.6e-9, traps=1, ilmax=7.0,
-                    mask=lc_mask(1240e6, 1300e6,
-                                 [(a, b, 60) for a, b in best_side_images(1240e6, 1300e6)],
-                                 [(40e6, 80e6, 70)], lmin=4.3e-9, lmax=39e-9)),
-    "lc_1580": dict(ind="LQW18AN80", f0=1580e6, bw=126e6, n=4, L=5.6e-9, traps=0, ilmax=7.0,
-                    mask=lc_mask(1525e6, 1635e6,
-                                 [(a, b, 60) for a, b in best_side_images(1525e6, 1635e6)],
-                                 [(40e6, 80e6, 70)], lmin=4.3e-9, lmax=39e-9)),
-    "lc_1690": dict(ind="LQW18AN80", f0=1690e6, bw=46e6, n=4, L=5.6e-9, traps=0, ilmax=7.0,
-                    mask=lc_mask(1670e6, 1710e6,
-                                 [(a, b, 60) for a, b in best_side_images(1670e6, 1710e6)],
-                                 [(40e6, 80e6, 70)], lmin=4.3e-9, lmax=39e-9)),
+    # GHz LC arms at IF 140 MHz (DECISIONS.md 14): the image is 250-310 MHz
+    # away, so the filters are wide (low sensitivity to part tolerance) with
+    # 0603 LQW18AN_80 inductors. Stops: best-side images for the whole IF
+    # window 125-155 MHz (>= 50 dB worst case is the goal), and 100-200 MHz
+    # (>= 60 dB: VHF signals at the IF must not reach the mixer from the
+    # antenna, RF-to-IF feed-through of the LTC5510 is only 23-40 dB).
+    # All three: low-side LO for the whole band (image 250-310 MHz below the
+    # signal). The top-C ladder is much steeper below
+    # the pass band than above it, so one-sided rejection costs less.
+    "lc_1270": dict(ind="LQW18AN80", f0=1270.0e6, bw=110e6, n=3, L=5.6e-9, traps=0,
+                    ilmax=3.5, lo_side="low", topology="hplp",
+                    mask=lc_mask(1240e6, 1300e6, [(1240e6 - 310e6, 1300e6 - 250e6, 60)],
+                                 [(100e6, 200e6, 65), (1300e6 + 450e6, 3000e6, 30)],
+                                 lmin=4.3e-9, lmax=39e-9)),
+    "lc_1580": dict(ind="LQW18AN80", f0=1580.0e6, bw=160e6, n=3, L=5.6e-9, traps=0,
+                    ilmax=3.5, lo_side="low", topology="hplp",
+                    mask=lc_mask(1525e6, 1635e6, [(1525e6 - 310e6, 1635e6 - 250e6, 60)],
+                                 [(100e6, 200e6, 65), (1635e6 + 450e6, 3000e6, 30)],
+                                 lmin=4.3e-9, lmax=39e-9)),
+    "lc_1690": dict(ind="LQW18AN80", f0=1690.0e6, bw=100e6, n=3, L=5.6e-9, traps=0,
+                    ilmax=3.5, lo_side="low", topology="hplp",
+                    mask=lc_mask(1670e6, 1710e6, [(1670e6 - 310e6, 1710e6 - 250e6, 60)],
+                                 [(100e6, 200e6, 65), (1710e6 + 450e6, 3000e6, 30)],
+                                 lmin=4.3e-9, lmax=39e-9)),
+    # Second IF band-pass 125-155 MHz (sheet 06, IF140 path). The ADC
+    # (80 MSPS) folds 85-115 MHz (third zone) and 165-195 MHz (fifth zone)
+    # onto the same output frequencies as 125-155 MHz: the first two stops.
+    # The IF60 path and the 45-75 MHz band are the third stop.
+    "if_rx_bpf140": dict(ind="LQW2UAS", f0=140e6, bw=34e6, n=4, L=100e-9, traps=0,
+                         ilmax=3.5, Lt=100e-9,
+                         mask=lc_mask(125e6, 155e6,
+                                      [(85e6, 108e6, 35), (172e6, 195e6, 35)],
+                                      [(1e6, 75e6, 50), (200e6, 500e6, 40)],
+                                      lmin=33e-9, lmax=820e-9)),
 }
 
 # RX bank: SKY13418 port -> arm. Port choice: the two pairs of neighbour
@@ -848,12 +903,12 @@ ARMS_RX = {
                 why="B40 SAW pair (2300-2400 MHz; 2401-2410 MHz is in RF2)"),
     "RF2": dict(band=(2400e6, 2483.5e6), kind="saw2", part="KH-SAWF244A",
                 why="WLAN SAW pair with B7/B40 coexistence skirts"),
-    "RF3": dict(band=(1525e6, 1635e6), kind="lc", design="lc_1580",
-                why="no stocked SAW covers 1525-1635 MHz"),
-    "RF4": dict(band=(1670e6, 1710e6), kind="lc", design="lc_1690",
-                why="SF33M6-1700 has no response data and covers only 1685-1715"),
-    "RF5": dict(band=(1240e6, 1300e6), kind="lc", design="lc_1270",
-                why="stocked SAWs (TA0862A 1258-1279) do not cover 1240-1300 MHz"),
+    "RF3": dict(band=(1525e6, 1635e6), kind="lc", design="lc_1580", if_mhz=140,
+                why="no stocked SAW covers 1525-1635 MHz; IF 140 MHz (DECISIONS.md 14)"),
+    "RF4": dict(band=(1670e6, 1710e6), kind="lc", design="lc_1690", if_mhz=140,
+                why="SF33M6-1700 has no response data and covers only 1685-1715; IF 140 MHz"),
+    "RF5": dict(band=(1240e6, 1300e6), kind="lc", design="lc_1270", if_mhz=140,
+                why="stocked SAWs (TA0862A 1258-1279) do not cover 1240-1300 MHz; IF 140 MHz"),
     "RF6": dict(band=(1559.1e6, 1605.9e6), kind="saw2", part="TA1661A",
                 why="GNSS SAW pair: the RF3 LC arm cannot reach the image target, "
                     "this arm gives the GNSS sub-band a high-rejection path"),
@@ -866,16 +921,21 @@ ARMS_RX = {
 # 2300-2400 (QO-100 uplink 2400.0-2400.5 MHz is at its upper edge, use the
 # high-side LO there) and WLAN for 2401-2483.
 ARMS_TX = {
-    "RF1": dict(band=(2300e6, 2400.5e6), kind="saw1", part="RSFP2312E",
-                why="B40 SAW, one part (TX image and LO only)"),
-    "RF2": dict(band=(2401e6, 2450e6), kind="saw1", part="KH-SAWF244A",
+    # DECISIONS.md 14: the arms at 400 MHz and above take the ADL5375 IQ
+    # modulator output (src "iq"); 144-146 MHz keeps the LTC5510 (src "mix").
+    "RF1": dict(band=(2300e6, 2400.5e6), kind="saw1", part="RSFP2312E", src="iq",
+                why="B40 SAW, one part"),
+    "RF2": dict(band=(2401e6, 2450e6), kind="saw1", part="KH-SAWF244A", src="iq",
                 why="WLAN SAW, one part"),
     "RF3": dict(band=None, kind="spare", why="spare"),
     "RF4": dict(band=None, kind="spare", why="spare"),
-    "RF5": dict(band=(1240e6, 1300e6), kind="lc", design="lc_1270", why="same design as RX"),
+    "RF5": dict(band=(1240e6, 1300e6), kind="lc", design="lc_1270", src="iq",
+                why="same design as RX (IF 140 design: wide, low loss)"),
     "RF6": dict(band=None, kind="spare", why="spare"),
-    "RF7": dict(band=(430e6, 440e6), kind="lc", design="lc_435", why="same design as RX"),
-    "RF8": dict(band=(144e6, 146e6), kind="lc", design="lc_145", why="same design as RX"),
+    "RF7": dict(band=(430e6, 440e6), kind="lc", design="lc_435", src="iq", pre=False,
+                why="same design as RX; pre-driver bypassed"),
+    "RF8": dict(band=(144e6, 146e6), kind="lc", design="lc_145", src="mix",
+                why="same design as RX, LTC5510 mixer path"),
 }
 
 # PGA-103+ gain (data sheet rev A, Vd 5 V): f GHz -> dB
@@ -994,6 +1054,166 @@ def image_table(arms, sw, port, designs, n_lna=1, ifs=(45e6, 60e6, 75e6), npts=4
 
 
 # ======================================================================
+# RX cascade: gain and noise figure per band (dual IF)
+# ======================================================================
+# AD9251-80 data sheet Rev. B, SNR (dBFS) at 25 C: 74.1 / 73.6 / 71.5 at
+# 30.5 / 70 / 200 MHz input; jitter of the clock chain 0.35 ps worst case
+# (DECISIONS.md 4.1); ADC channel B full scale +10.0 dBm at IF_RX_AMP
+# (sheet 04, CONNECTIONS.md); 80 MSPS: 40 MHz Nyquist band.
+ADC_SNR = [(30.5e6, 74.1), (70e6, 73.6), (200e6, 71.5)]
+ADC_FS_DBM, ADC_NYQ, TJ = 10.0, 40e6, 0.35e-12
+# LTC5510 down-mixer (5510fa p.4, DC1984A 44 MHz IF): NF 10.8 / 10.9 / 11.6
+# dB at 140 / 456 / 900 MHz, 11.6 dB at 1575 MHz (p.3); conversion gain
+# 1.9 dB with the 4:1 output transformer; the 1:1 TCM1-83X+ output gives
+# about 1.9 dB less (201 ohm source into 50 ohm, sheet 06 docstring).
+MIX_NF = [(140e6, 10.8), (456e6, 10.9), (900e6, 11.6), (2600e6, 11.8)]
+MIX_G = 0.0
+BALUN_IL = 0.5          # TCM1-83X+ (each), data sheet 0.5-1 dB to 4 GHz
+PE_IL = [(100e6, 0.35), (1e9, 0.5), (3e9, 0.8)]     # PE42420 DOC-89737 Table 1
+INPUT_IL = 0.25         # 4310LC choke, 1 nF DC block, ESD, limiter
+
+
+def interp_db(tab, f):
+    xs = [math.log(a) for a, _ in tab]
+    return float(np.interp(math.log(f), xs, [b for _, b in tab]))
+
+
+def adc_nf(f_if, gain_db):
+    snr_adc = interp_db(ADC_SNR, f_if)
+    snr_j = -20 * math.log10(2 * math.pi * f_if * TJ)
+    snr = -10 * math.log10(10 ** (-snr_adc / 10) + 10 ** (-snr_j / 10))
+    nsd = ADC_FS_DBM - snr - 10 * math.log10(ADC_NYQ)       # dBm/Hz at IF_RX_AMP
+    return nsd + 174 - gain_db, snr                           # input-referred NF part
+
+
+def cascade(stages):
+    """stages: list of (gain dB, NF dB). Returns total gain, NF."""
+    g, F = 0.0, None
+    for gd, nf in stages:
+        f = 10 ** (nf / 10)
+        F = f if F is None else F + (f - 1) / 10 ** (g / 10)
+        g += gd
+    return g, 10 * math.log10(F)
+
+
+def if_bpf_il(designs, if_mhz):
+    if if_mhz == 140:
+        return designs["if_rx_bpf140"]["report"]["il_nom"]
+    d = json.load(open(os.path.join(HERE, "filters_final.json")))["main_board"]["if_rx_bpf"]
+    return d["report"]["pass"][0]["IL_nom_dB"] if "pass" in d["report"] else 3.0
+
+
+def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None):
+    f_if = IF1 if if_mhz == 140 else IF0
+    m, l = bank_path(arms, sw, port, np.array([f]), designs)
+    bank = arm_il if arm_il is not None else float(-db(m + l)[0])
+    pe = interp_db(PE_IL, f)
+    pe_if = interp_db(PE_IL, f_if)
+    st = [(-INPUT_IL, INPUT_IL), (-pe, pe),
+          (float(pga([f])[0]), interp_db([(a * 1e9, b) for a, b in PGA_NF], f)),
+          (-pe, pe), (-bank, bank), (-pe, pe)]
+    if lna2:
+        st += [(float(pga([f])[0]), interp_db([(a * 1e9, b) for a, b in PGA_NF], f)),
+               (-pe, pe)]
+    else:
+        st += [(-pe, pe)]
+    st += [(-BALUN_IL, BALUN_IL), (MIX_G, interp_db(MIX_NF, f)), (-BALUN_IL, BALUN_IL),
+           (-pe_if, pe_if)]
+    ifl = if_bpf_il(designs, if_mhz)
+    st += [(-ifl, ifl), (-pe_if, pe_if),
+           (float(pga([f_if])[0]), 0.5)]
+    g, nf_fe = cascade(st)
+    nf_adc, snr = adc_nf(f_if, g)
+    F = 10 ** (nf_fe / 10) + 10 ** (nf_adc / 10)
+    return {"f_MHz": round(f / M, 1), "if_MHz": if_mhz, "gain_dB": round(g, 1),
+            "nf_frontend_dB": round(nf_fe, 2), "nf_total_dB": round(10 * math.log10(F), 2),
+            "adc_snr_dBFS": round(snr, 1), "bank_il_dB": round(bank, 2),
+            "adc_clip_input_dBm": round(ADC_FS_DBM - g, 1)}
+
+
+# ======================================================================
+# RX spurious responses (LTC5510 m x LO +- n x RF = IF)
+# ======================================================================
+def rx_spurs(arms, sw, port, designs, f, side, f_if, mmax=3, nmax=3):
+    """RF frequencies that also convert to f_if (|m| <= mmax, n <= nmax,
+    other than the wanted 1x1 and the image), and the bank rejection there
+    relative to the wanted signal. Returns the 5 least rejected."""
+    lo = f - f_if if side == "low" else f + f_if
+    ref = float(db(sum(bank_path(arms, sw, port, np.array([f]), designs)))[0])
+    out = []
+    for mm in range(0, mmax + 1):
+        for n in range(1, nmax + 1):
+            for sg in (-1, 1):
+                fs = (mm * lo + sg * f_if) / n
+                if fs <= 1e6 or mm == n:
+                    continue          # m = n: in-band products, mixer data sheet only
+                r = ref - float(db(sum(bank_path(arms, sw, port, np.array([fs]), designs)))[0])
+                out.append({"m": mm, "n": n, "rf_MHz": round(fs / M, 1), "rej_dB": round(r, 1)})
+    out.sort(key=lambda x: x["rej_dB"])
+    return out[:5]
+
+
+# ======================================================================
+# TX IQ modulator (ADL5375-05): level, sideband and LO suppression
+# ======================================================================
+# ADL5375-05 Rev. D Table 1 (VIQ = 1 V p-p differential, LO 0 dBm):
+#   LO MHz: (Pout dBm, carrier feed-through dBm, sideband suppression dBc)
+ADL_TAB = [(450e6, 0.85, -47.5, -37.6), (900e6, 0.75, -45.1, -52.8),
+           (1900e6, 0.53, -40.3, -50.2), (2150e6, 0.73, -39.7, -47.3),
+           (2600e6, 0.61, -36.5, -48.3)]
+PHA_G = [(50e6, 17.2), (800e6, 15.7), (2e9, 13.5), (3e9, 11.8)]   # PHA-1+ REV F
+BB_VPP = 0.96            # 19.2 mA full scale into 50 || (100/2) per leg
+SYS_SB_UNCAL = -35.0     # I/Q path mismatch: 1 % resistors, LPF parts, relay
+SYS_LO_UNCAL = -40.0     # DC offset from 1 % bias resistor mismatch
+CAL_SB, CAL_LO = -45.0, -50.0   # DECISIONS.md 14 (calibrated, worst case)
+PRE_PAD = 6.0            # pi pad after the TX pre-driver (sheet 07)
+
+
+def adl(f):
+    xs = [a for a, *_ in ADL_TAB]
+    col = lambda k: float(np.interp(f, xs, [r[k] for r in ADL_TAB]))
+    return col(1), col(2), col(3)
+
+
+def tx_iq(arms, sw, port, designs, offsets=(0, 10e6, 20e6, 30e6, 40e6, 50e6)):
+    lo_b, hi_b = arms[port]["band"]
+    fs = np.linspace(lo_b, hi_b, 9)
+    rows = []
+    for fbb in offsets:
+        worst_sb_u = worst_sb_c = worst_lo_u = worst_lo_c = -999.0
+        lvl = []
+        for f in fs:
+            ref = float(db(sum(bank_path(arms, sw, port, np.array([f]), designs)))[0])
+            best = None
+            for sg in ((-1, 1) if fbb else (1,)):
+                flo = f + sg * fbb               # LO on one side of the carrier
+                fim = f + sg * 2 * fbb
+                pout, cft, sb = adl(flo)
+                pout += 20 * math.log10(BB_VPP / 1.0)
+                a_im = ref - float(db(sum(bank_path(arms, sw, port, np.array([fim]), designs)))[0])
+                a_lo = ref - float(db(sum(bank_path(arms, sw, port, np.array([flo]), designs)))[0])
+                sb_u = 10 * math.log10(10 ** (sb / 10) + 10 ** (SYS_SB_UNCAL / 10)) - a_im
+                lo_u = 10 * math.log10(10 ** ((cft - pout) / 10) + 10 ** (SYS_LO_UNCAL / 10)) - a_lo
+                cand = (max(sb_u, lo_u), sb_u, CAL_SB - a_im, lo_u, CAL_LO - a_lo, pout)
+                if best is None or cand[0] < best[0]:
+                    best = cand
+            _, sb_u, sb_c, lo_u, lo_c, pout = best
+            worst_sb_u, worst_sb_c = max(worst_sb_u, sb_u), max(worst_sb_c, sb_c)
+            worst_lo_u, worst_lo_c = max(worst_lo_u, lo_u), max(worst_lo_c, lo_c)
+            g = interp_db(PHA_G, f)
+            pe = interp_db(PE_IL, f)
+            # LPF 0.3 dB, pre-driver PGA-103+ with 6 dB pad, PE42420, bank, PHA-1+
+            pre = (float(pga([f])[0]) - PRE_PAD - 2 * pe if arms[port].get("pre", True)
+                   else -2 * pe)                      # bypass: two PE42420
+            lvl.append(pout - 0.3 + pre - pe + ref + g)
+        rows.append({"f_bb_MHz": fbb / M, "sideband_uncal_dBc": round(worst_sb_u, 1),
+                     "sideband_cal_dBc": round(worst_sb_c, 1),
+                     "lo_uncal_dBc": round(worst_lo_u, 1), "lo_cal_dBc": round(worst_lo_c, 1),
+                     "pout_dBm_min_max": (round(min(lvl), 1), round(max(lvl), 1))})
+    return rows
+
+
+# ======================================================================
 # Main
 # ======================================================================
 # Candidate variants per design: (n resonators, resonator L, traps, design
@@ -1006,9 +1226,11 @@ def image_table(arms, sw, port, designs, n_lna=1, ifs=(45e6, 60e6, 75e6), npts=4
 CANDIDATES = {
     "lc_145": [(3, 68e-9, 0, 1.0), (3, 100e-9, 0, 1.0)],
     "lc_435": [(4, 15e-9, 0, 1.0), (4, 22e-9, 0, 1.0)],
-    "lc_1270": [(4, 4.3e-9, 0, 1.2), (4, 4.3e-9, 1, 1.2), (3, 4.3e-9, 1, 1.2)],
-    "lc_1580": [(4, 4.3e-9, 0, 1.1), (4, 4.3e-9, 1, 1.1), (3, 4.3e-9, 1, 1.1)],
-    "lc_1690": [(4, 4.3e-9, 0, 1.4), (4, 4.3e-9, 1, 1.4), (3, 4.3e-9, 1, 1.4)],
+    # hplp: (number of traps, trap L, LPF order, -)
+    "lc_1270": [(nt, L, nl, 1.0) for nt in (4, 5) for L in (5.6e-9,) for nl in (3, 5)],
+    "lc_1580": [(nt, L, nl, 1.0) for nt in (4, 5) for L in (5.6e-9,) for nl in (3, 5)],
+    "lc_1690": [(nt, L, nl, 1.0) for nt in (4, 5) for L in (5.6e-9,) for nl in (3, 5)],
+    "if_rx_bpf140": [(n, L, t, 1.0) for n in (4, 5) for L in (68e-9, 100e-9) for t in (0, 1)],
 }
 WORKERS = 6        # machine limit (noise): at most 6 worker processes
 
@@ -1046,10 +1268,18 @@ def design_one(args):
     ind = IND[d["ind"]]
     env = Env(ind)
     L = min(ind.values, key=lambda x: abs(math.log(x / L)))
-    lad0 = topc_start(d["f0"], d["bw"] * bwf, n, L)
+    if d.get("topology") == "hplp":
+        lo_b, hi_b = d["mask"]["pass"]
+        img = d["mask"]["stop"][0][:2]
+        lad0 = hplp_start(lo_b, hi_b, img, n, traps, L)    # n = traps, traps = LPF order
+        traps = 0
+    else:
+        lad0 = topc_start(d["f0"], d["bw"] * bwf, n, L)
     if traps:
         (a1, b1, _), (a2, b2, _) = d["mask"]["stop"][:2]
-        Lt = min(ind.values, key=lambda x: abs(math.log(x / 10e-9)))
+        if a2 < d["f0"] / 4:                      # one image band only
+            a2, b2 = 2 * d["f0"] - b1, 2 * d["f0"] - a1
+        Lt = min(ind.values, key=lambda x: abs(math.log(x / d.get("Lt", 10e-9))))
         lad0 = add_traps(lad0, 0.5 * (a1 + b1), 0.5 * (a2 + b2), Lt)
     it = 60 if QUICK else 200
     lad = optimise_de_all(lad0, d["mask"], env, d["ilmax"], it)
@@ -1065,9 +1295,10 @@ def score(rep, ilmax):
     return img - 3 * max(rep["il_mc"] - (ilmax + 3), 0) - 2 * max(8 - rep["rl_mc"], 0)
 
 
-def design_all(nmc):
+def design_all(nmc, only=None):
     from concurrent.futures import ProcessPoolExecutor, as_completed
-    jobs = [(n, c, 80) for n in LC_DESIGNS for c in CANDIDATES[n]]
+    names = [n for n in LC_DESIGNS if only is None or n in only]
+    jobs = [(n, c, 80) for n in names for c in CANDIDATES[n]]
     best, allc = {}, []
     with ProcessPoolExecutor(max_workers=WORKERS) as ex:
         futs = [ex.submit(design_one, j) for j in jobs]
@@ -1077,7 +1308,9 @@ def design_all(nmc):
             r = dd["report"]
             allc.append({"name": name, "cand": cand, "score": sc, "ladder": dd["lad"],
                          "report": r})
-            json.dump(allc, open(os.path.join(HERE, "wb_filters_candidates.json"), "w"),
+            json.dump(allc, open(os.path.join(HERE, "wb_filters_candidates%s.json"
+                                              % ("_" + "_".join(sorted(names))
+                                                 if only else "")), "w"),
                       indent=1, default=float)
             print(f"  cand {name} n{cand[0]} L{cand[1]*1e9:.1f} trap{cand[2]} bw{cand[3]}: "
                   f"score {sc:.1f} IL {r['il_nom']:.1f}/{r['il_mc']:.1f} RL {r['rl_nom']:.1f}/"
@@ -1086,7 +1319,7 @@ def design_all(nmc):
             if name not in best or sc > best[name][0]:
                 best[name] = (sc, cand, dd)
     out = {}
-    for name in LC_DESIGNS:
+    for name in names:
         sc, cand, dd = best[name]
         ind = IND[dd["ind"]]
         dd["report"] = report(dd["lad"], LC_DESIGNS[name]["mask"], ind, nmc)
@@ -1133,13 +1366,17 @@ def report(lad, mask, ind, nmc):
 
 def main():
     nmc = 60 if QUICK else 200
-    if "--bank-only" in sys.argv:       # keep the LC designs of wb_filters.json
+    only = None
+    if "--only" in sys.argv:            # redesign only these, keep the others
+        only = sys.argv[sys.argv.index("--only") + 1].split(",")
+    designs = {}
+    if "--bank-only" in sys.argv or only:       # keep the LC designs of wb_filters.json
         old = json.load(open(os.path.join(HERE, "wb_filters.json")))["lc"]
         designs = {n: dict(ind=d["inductor_family"], lad=[tuple(a) for a in d["ladder"]],
                            report=d["report"], candidate=d.get("candidate"))
-                   for n, d in old.items()}
-    else:
-        designs = design_all(nmc)
+                   for n, d in old.items() if n in LC_DESIGNS}
+    if "--bank-only" not in sys.argv:
+        designs.update(design_all(nmc, only))
     sw = Switch()
     result = {"generated_by": "calc/wb_filters.py", "if_MHz": IF0 / M,
               "lc": {}, "saw": {}, "rx_bank": {}, "tx_bank": {}}
@@ -1160,12 +1397,40 @@ def main():
                 ent["bank_il_dB"] = (round(float(-db(m + l).max()), 2),
                                      round(float(-db(m + l).min()), 2))
                 n_lna = (2 if lo > 1e9 else 1) if lna2_ghz else 0
-                ent["image"] = image_table(arms, sw, port, designs, n_lna=n_lna)
+                if bank == "tx_bank" and a.get("src") == "iq":
+                    ent["tx_iq"] = tx_iq(arms, sw, port, designs)
+                    best = min(ent["tx_iq"], key=lambda r: max(r["sideband_cal_dBc"],
+                                                               r["lo_cal_dBc"]))
+                    ent["tx_iq_best_offset_MHz"] = best["f_bb_MHz"]
+                    print(f"{bank} {port} {lo/M:.0f}-{hi/M:.0f} IQ: bank IL {ent['bank_il_dB']}"
+                          + "".join(f"\n    f_bb {r['f_bb_MHz']:4.0f}: SB {r['sideband_uncal_dBc']}"
+                                    f"/{r['sideband_cal_dBc']} LO {r['lo_uncal_dBc']}/"
+                                    f"{r['lo_cal_dBc']} dBc (uncal/cal) Pout "
+                                    f"{r['pout_dBm_min_max']} dBm" for r in ent["tx_iq"]))
+                    result[bank][port] = ent
+                    continue
+                ifm = a.get("if_mhz", 60) if bank == "rx_bank" else 60
+                ent["if_MHz"] = ifm
+                ent["image"] = image_table(arms, sw, port, designs, n_lna=n_lna, ifs=IFS[ifm])
                 print(f"{bank} {port} {lo/M:.0f}-{hi/M:.0f}: bank IL {ent['bank_il_dB']} dB, "
                       "image worst " + ", ".join(
                           f"IF{r['if_MHz']:.0f}: {r['worst_dB']} dB @{r['worst_at_MHz']}"
                           f" (LO {r['lo_rej_worst_dB']})"
                           for r in ent["image"]))
+                if bank == "rx_bank":
+                    lna2 = lo > 1e9
+                    ent["cascade"] = [rx_cascade(arms, sw, port, designs, ff, lna2, ifm)
+                                      for ff in (lo, 0.5 * (lo + hi), hi)]
+                    fc = 0.5 * (lo + hi)
+                    pf = ent["image"][1]["per_freq"]
+                    side = min(pf, key=lambda x: abs(x[0] * M - fc))[1]
+                    ent["lo_side_centre"] = side
+                    ent["spurs"] = rx_spurs(arms, sw, port, designs, fc, side,
+                                            IF1 if ifm == 140 else IF0)
+                    c = ent["cascade"][1]
+                    print(f"    NF {c['nf_total_dB']} dB (front end {c['nf_frontend_dB']}), "
+                          f"gain {c['gain_dB']} dB, ADC clip {c['adc_clip_input_dBm']} dBm, "
+                          f"SNR {c['adc_snr_dBFS']} dBFS; worst spur {ent['spurs'][0]}")
             result[bank][port] = ent
     json.dump(result, open(os.path.join(HERE, "wb_filters.json"), "w"), indent=1,
               default=float)

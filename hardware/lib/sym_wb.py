@@ -55,4 +55,41 @@ def tcm1_83x():
                  "1:1 balun 10-8000 MHz, DC 30 mA max, case DB1627", "TCM1-83X+", P)
 
 
-SYMBOLS = [saw5, tcm1_83x]
+# ====================================================================
+# ADL5375-05 - 400 MHz to 6 GHz IQ modulator (Analog Devices data sheet
+# Rev. D, 6/14): page 8 Table 3 and Figure 2 (pin configuration), page 35
+# Figure 81 (CP-24-7, 4 x 4 mm LFCSP_WQ, exposed pad 2.50 mm nominal).
+# KiCad footprint Package_CSP:LFCSP-24-1EP_4x4mm_P0.5mm_EP2.5x2.5mm,
+# EP = pad 25.
+# ELECTRICAL FACTS:
+# - VPS1 (18), VPS2 (24): 4.75-5.25 V, 194 mA (DSOP low), 126 mA (DSOP
+#   high). 0.1 uF and 100 pF at each pin.
+# - IBBP (21), IBBN (22), QBBP (10), QBBN (9): high impedance, not self
+#   biased: ADL5375-05 needs 500 mV DC bias; 1 V p-p differential nominal;
+#   abs max 0 V to 2 V; bias current 41 uA out of each pin. TxDAC
+#   interface (p.24): 50 ohm from each DAC output to GND gives the bias at
+#   10 mA mid-scale; a shunt resistor across the pair sets the swing.
+# - LOIP (3), LOIN (4): single-ended drive into LOIP through a coupling
+#   capacitor, LOIN to GND through a capacitor. LO -6 to +6 dBm.
+# - RFOUT (16): 50 ohm, internally biased: AC-couple it.
+# - DSOP (1): high = output off; GND or open = on.
+# - COMM 2, 5, 8, 11, 12, 14, 17, 19, 20, 23 and EP: ground.
+#   NC 6, 7, 13, 15: open or GND.
+# ====================================================================
+def adl5375():
+    P = [pin("21", "IBBP", "input", "L", 0, 1), pin("22", "IBBN", "input", "L", 1, 1),
+         pin("10", "QBBP", "input", "L", 3, 1), pin("9", "QBBN", "input", "L", 4, 1),
+         pin("3", "LOIP", "passive", "L", 6, 1), pin("4", "LOIN", "passive", "L", 7, 1),
+         pin("1", "DSOP", "input", "L", 9, 1),
+         pin("16", "RFOUT", "passive", "R", 0, 1),
+         pin("6", "NC", "no_connect", "R", 2, 1), pin("7", "NC", "no_connect", "R", 3, 1),
+         pin("13", "NC", "no_connect", "R", 4, 1), pin("15", "NC", "no_connect", "R", 5, 1),
+         pin("18", "VPS1", "power_in", "T", 0, 1), pin("24", "VPS2", "power_in", "T", 1, 1)]
+    for i, n in enumerate(["2", "5", "8", "11", "12", "14", "17", "19", "20", "23", "25"]):
+        P.append(pin(n, "COMM", "power_in", "B", i, 1))
+    return build("ADL5375", "U", "Package_CSP:LFCSP-24-1EP_4x4mm_P0.5mm_EP2.5x2.5mm",
+                 "IQ modulator 400-6000 MHz, 500 mV baseband bias (-05), LFCSP-24",
+                 "ADL5375-05ACPZ-R7", P)
+
+
+SYMBOLS = [saw5, tcm1_83x, adl5375]

@@ -297,3 +297,38 @@ Lb int_a 2 0.9u
 Rb int_a 2 900
 Cb 1 2 0.3p
 .ends FB600
+
+* ---------------------------------------------------------------------------
+* ADL5375-05 IQ modulator (Analog Devices data sheet Rev. D, 6/14):
+*   VPS 4.75-5.25 V; supply 194 mA (DSOP low), 126 mA (DSOP high) (Table 1).
+*   Baseband inputs: high impedance, not self-biased, 41 uA out of each
+*   pin (Table 1), 1 pF (estimate). LO inputs 50 ohm single-ended
+*   (return loss <= -10 dB, Table 1), internal bias 1 V (estimate).
+*   RFOUT: 50 ohm, internally biased (2.5 V estimate: the pin must be AC
+*   coupled). This is a linear load model: .ac does not modulate; the
+*   output level per band is in calc/wb_filters.py (tx_iq).
+*   DSOP: logic high > 2.0 V disables the output (supply current only).
+* Pins: IBBP IBBN QBBP QBBN LOIP LOIN DSOP RFOUT VPS1 VPS2 COMM
+.subckt ADL5375 IBBP IBBN QBBP QBBN LOIP LOIN DSOP RFOUT VPS1 VPS2 COMM
+Bok int_ok COMM V = V(VPS1,COMM) > 4.0 ? 1 : 0
+Bi1 COMM IBBP I = 41e-6 * V(int_ok)
+Bi2 COMM IBBN I = 41e-6 * V(int_ok)
+Bi3 COMM QBBP I = 41e-6 * V(int_ok)
+Bi4 COMM QBBN I = 41e-6 * V(int_ok)
+Ri1 IBBP COMM 1e7
+Ri2 IBBN COMM 1e7
+Ri3 QBBP COMM 1e7
+Ri4 QBBN COMM 1e7
+Ci1 IBBP COMM 1p
+Ci2 IBBN COMM 1p
+Ci3 QBBP COMM 1p
+Ci4 QBBN COMM 1p
+Vlb int_lb COMM 1.0
+Glp LOIP int_lb LOIP int_lb 0.02
+Gln LOIN int_lb LOIN int_lb 0.02
+Bob int_ob COMM V = 2.5 * V(int_ok)
+Gro RFOUT int_ob RFOUT int_ob 0.02
+Bvs VPS1 COMM I = (V(VPS1,COMM) > 1 ? 1 : 0) * (V(DSOP,COMM) > 2.0 ? 0.063 : 0.097)
+Bvs2 VPS2 COMM I = (V(VPS2,COMM) > 1 ? 1 : 0) * (V(DSOP,COMM) > 2.0 ? 0.063 : 0.097)
+Rds DSOP COMM 1e6
+.ends ADL5375

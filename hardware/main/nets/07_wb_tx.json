@@ -1,6 +1,142 @@
 {
  "nets": [
   {
+   "net": "TXQ_D0",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB0, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D1",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB1, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D2",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB2, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D3",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB3, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D4",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB4, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D5",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB5, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D6",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB6, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D7",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB7, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D8",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB8, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D9",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB9, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D10",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB10, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D11",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB11, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D12",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB12, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "TXQ_D13",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "dacq",
+   "note": "AD9744 #2 (Q channel, sheet 07) DB13, 22 ohm at the DAC sheet"
+  },
+  {
+   "net": "WBTX_MOD_SEL",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "wb_sw",
+   "note": "PE42420 TX source select: high = ADL5375, low = LTC5510 (100 kohm pull-down)"
+  },
+  {
+   "net": "WBTX_PRE_SEL",
+   "dir": "out",
+   "bank_v": 1.8,
+   "clock": false,
+   "group": "wb_sw",
+   "note": "TX pre-driver: high = PGA-103+ in the path, low = bypass (100 kohm pull-down)"
+  },
+  {
+   "net": "EN_5V0_IQ",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "power",
+   "note": "TPS7A2050 enable of 5V0_IQ (ADL5375), 10 kohm pull-down"
+  },
+  {
    "net": "WBTX_SB_V1",
    "dir": "out",
    "bank_v": 1.8,

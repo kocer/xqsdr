@@ -162,10 +162,25 @@ def main():
                                    G_at_fpfd_dB=round(spur, 1)))
     for c in checks:
         print(c)
-    bands = {"rx_145": (135e6, 148e6), "rx_435": (430e6, 440e6), "rx_1270": (1240e6, 1300e6),
-             "rx_1580": (1525e6, 1635e6), "rx_1690": (1670e6, 1710e6),
-             "rx_2355": (2300e6, 2410e6), "rx_2441": (2400e6, 2483.5e6)}
-    plan = freq_plan(bands)
+    # IF windows (DECISIONS.md 14): IF 60 bands 50-70 MHz, IF 140 bands
+    # 130-150 MHz (5 MHz inside the band-pass edges for a 10 MHz channel);
+    # TX IQ bands: LO 5-50 MHz from the carrier (baseband offset);
+    # TX 144-146 MHz: IF_TX 50-70 MHz.
+    plan = {}
+    for name, band, win in (
+            ("rx_145", (135e6, 148e6), (50e6, 70e6)), ("rx_435", (430e6, 440e6), (50e6, 70e6)),
+            ("rx_gnss", (1559e6, 1606e6), (50e6, 70e6)),
+            ("rx_2355", (2300e6, 2400e6), (50e6, 70e6)),
+            ("rx_2441", (2400e6, 2483.5e6), (50e6, 70e6)),
+            ("rx_1270_if140", (1240e6, 1300e6), (130e6, 150e6)),
+            ("rx_1580_if140", (1525e6, 1635e6), (130e6, 150e6)),
+            ("rx_1690_if140", (1670e6, 1710e6), (130e6, 150e6)),
+            ("tx_145", (144e6, 146e6), (50e6, 70e6)),
+            ("tx_435_iq", (430e6, 440e6), (5e6, 50e6)),
+            ("tx_1270_iq", (1240e6, 1300e6), (5e6, 50e6)),
+            ("tx_2400_iq", (2300e6, 2450e6), (5e6, 50e6))):
+        plan.update(freq_plan({name: band}, if_lo=win[0], if_hi=win[1]))
+        plan[name]["window_MHz"] = (win[0] / 1e6, win[1] / 1e6)
     for k, x in plan.items():
         print("frequency plan", k, x)
     out = {"generated_by": "calc/lo_loop.py", "f_pfd_MHz": F_PFD / 1e6, "rset_ohm": RSET,

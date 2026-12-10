@@ -71,6 +71,36 @@
    "group": "power",
    "source": "01_power.json"
   },
+  "A11": {
+   "net": "TXQ_D4",
+   "bank": 1,
+   "pio": "PT53A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "A12": {
+   "net": "TXQ_D5",
+   "bank": 1,
+   "pio": "PT53B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "A13": {
+   "net": "EN_5V0_IQ",
+   "bank": 1,
+   "pio": "PT65A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "power",
+   "source": "07_wb_tx.json"
+  },
   "B1": {
    "net": "GPIF_DQ0",
    "bank": 7,
@@ -140,6 +170,36 @@
    "io_type": "LVCMOS33",
    "group": "power",
    "source": "01_power.json"
+  },
+  "B11": {
+   "net": "TXQ_D0",
+   "bank": 1,
+   "pio": "PT49A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "B12": {
+   "net": "TXQ_D6",
+   "bank": 1,
+   "pio": "PT56A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "B13": {
+   "net": "TXQ_D10",
+   "bank": 1,
+   "pio": "PT60A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
   },
   "B15": {
    "net": "LO_SPI_DATA",
@@ -241,6 +301,36 @@
    "group": "usbc",
    "source": "10_usb.json"
   },
+  "C11": {
+   "net": "TXQ_D1",
+   "bank": 1,
+   "pio": "PT49B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "C12": {
+   "net": "TXQ_D7",
+   "bank": 1,
+   "pio": "PT56B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "C13": {
+   "net": "TXQ_D11",
+   "bank": 1,
+   "pio": "PT60B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
   "C14": {
    "net": "LO1_LE",
    "bank": 2,
@@ -341,6 +431,36 @@
    "group": "usbc",
    "source": "10_usb.json"
   },
+  "D11": {
+   "net": "TXQ_D2",
+   "bank": 1,
+   "pio": "PT51A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "D12": {
+   "net": "TXQ_D8",
+   "bank": 1,
+   "pio": "PT58A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "D13": {
+   "net": "TXQ_D12",
+   "bank": 1,
+   "pio": "PT62A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
   "D14": {
    "net": "LO1_CE",
    "bank": 2,
@@ -440,6 +560,36 @@
    "io_type": "LVCMOS33",
    "group": "usbc",
    "source": "10_usb.json"
+  },
+  "E11": {
+   "net": "TXQ_D3",
+   "bank": 1,
+   "pio": "PT51B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "E12": {
+   "net": "TXQ_D9",
+   "bank": 1,
+   "pio": "PT58B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
+  },
+  "E13": {
+   "net": "TXQ_D13",
+   "bank": 1,
+   "pio": "PT62B",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "dacq",
+   "source": "07_wb_tx.json"
   },
   "E14": {
    "net": "LO1_LD",
@@ -981,6 +1131,26 @@
    "group": "ref_clock",
    "source": "02_clock.json"
   },
+  "M1": {
+   "net": "WBRX_IF_SEL",
+   "bank": 6,
+   "pio": "PL26C",
+   "dual": "PCLKT6_0",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "wb_sw",
+   "source": "06_wb_rx.json"
+  },
+  "M2": {
+   "net": "WBTX_MOD_SEL",
+   "bank": 6,
+   "pio": "PL26D",
+   "dual": "PCLKC6_0",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "wb_sw",
+   "source": "07_wb_tx.json"
+  },
   "M3": {
    "net": "ADC_D7",
    "bank": 6,
@@ -1020,6 +1190,16 @@
    "io_type": "LVCMOS18",
    "group": "wb_sw",
    "source": "07_wb_tx.json"
+  },
+  "M11": {
+   "net": "DAC_IQ_SEL",
+   "bank": 3,
+   "pio": "PR47A",
+   "dual": "",
+   "dir": "out",
+   "io_type": "LVCMOS33",
+   "group": "wbtx_ctrl",
+   "source": "05_dac.json"
   },
   "M12": {
    "net": "WBRX_BT_EN",
@@ -1231,6 +1411,16 @@
    "group": "gps",
    "source": "02_clock.json"
   },
+  "R1": {
+   "net": "WBTX_PRE_SEL",
+   "bank": 6,
+   "pio": "PL35B",
+   "dual": "VREF1_6",
+   "dir": "out",
+   "io_type": "LVCMOS18",
+   "group": "wb_sw",
+   "source": "07_wb_tx.json"
+  },
   "R2": {
    "net": "ADC_D13",
    "bank": 6,
@@ -1417,6 +1607,22 @@
   "DAC_IF_SEL": "G14",
   "DAC_SLEEP": "K14"
  },
+ "dacq": {
+  "TXQ_D0": "B11",
+  "TXQ_D1": "C11",
+  "TXQ_D10": "B13",
+  "TXQ_D11": "C13",
+  "TXQ_D12": "D13",
+  "TXQ_D13": "E13",
+  "TXQ_D2": "D11",
+  "TXQ_D3": "E11",
+  "TXQ_D4": "A11",
+  "TXQ_D5": "A12",
+  "TXQ_D6": "B12",
+  "TXQ_D7": "C12",
+  "TXQ_D8": "D12",
+  "TXQ_D9": "E12"
+ },
  "dbg_uart": {
   "DBG_UART_RX": "D6",
   "DBG_UART_TX": "E6"
@@ -1504,6 +1710,7 @@
  "power": {
   "EN_5V0_HF": "A10",
   "EN_5V0_IF": "A9",
+  "EN_5V0_IQ": "A13",
   "EN_5V0_LNA": "E9",
   "EN_5V0_TX": "B10",
   "PG_3V3_A": "C9",
@@ -1540,13 +1747,19 @@
   "USBC_SDA": "E10"
  },
  "wb_sw": {
+  "WBRX_IF_SEL": "M1",
   "WBRX_L1_SEL": "M5",
   "WBRX_L2_SEL": "N5",
   "WBRX_SB_V1": "T3",
   "WBRX_SB_V2": "R5",
   "WBRX_SB_V3": "T4",
+  "WBTX_MOD_SEL": "M2",
+  "WBTX_PRE_SEL": "R1",
   "WBTX_SB_V1": "M6",
   "WBTX_SB_V2": "N6",
   "WBTX_SB_V3": "L2"
+ },
+ "wbtx_ctrl": {
+  "DAC_IQ_SEL": "M11"
  }
 }

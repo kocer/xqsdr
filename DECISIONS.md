@@ -261,6 +261,40 @@ are replaced by the decision above.
 - There is no second source. The PD55025-E uses the same footprint (JLC stock 5,
   29 USD).
 
+### 6.2 PA board design (2026-12-10, hardware/pa)
+
+The generator docstrings (`hardware/pa/gen_0N_*.py`) have the values and
+sources; the benches are `hardware/sim/bench_pa_*.py`.
+
+- R_PA stays 4.5 ohm. At 15 W the drain swings 11.6 V peak (VDS min
+  1.4 V); 1 dB compression is near 17 W at the drain. The antenna power is
+  15 W minus the filter loss (0.2-0.9 dB). A lower R_PA needs a new filter
+  synthesis.
+- Gate drive: PHA-13HLN+ (8 V) through a stocked SMD transformer
+  ADT4-6T+ (50 to 12.5 ohm, 0.03 W). This is not a hand-wound part.
+  Gate network per device: 2.2 ohm series, 22 ohm swamping, drain-gate
+  feedback 280 ohm + 560 nH. Small-signal gain from the input SMA to the
+  antenna: about 44 dB, flat within 1 dB from 1.8 to 54 MHz.
+- One drain choke (SRP1265A-150M) and one shunt per device: separate
+  current sense and servo per device. The DC block is split, two
+  100 nF per drain.
+- Drain clamp: a fast diode from each drain to one SMBJ28A. A TVS
+  directly at the drain adds too much voltage-dependent capacitance.
+- Bias: integrator servo per device (crossover about 100 Hz), PWM
+  setpoint with a hardware limit of 1.96 A per device. Hardware gate:
+  PTT AND interlock contact AND MCU enable AND no fault; bias only after
+  the drain switch is on and the T/R relay has closed.
+- Coupler: the current shunt is in the return conductor (the antenna SMA
+  shell is a copper island, 0.4 ohm to GND). A shunt in the centre
+  conductor would need about 70 dB CMRR at 54 MHz.
+- Filter relays: G6S-2F (2 A carry per pole), two per band, poles in
+  parallel at the 4.5 ohm side. G6K (1 A) is not sufficient.
+- Filter Monte Carlo misses (80 m and 30-20 m A2, 6 m RL): accepted with
+  trim positions for a measurement-based adjustment (reason in
+  `pa/gen_05_lpf.py`).
+- Over-temperature trip at 60 C on the device copper (Tj 154 C at 15 V
+  idle with 3.8 K/W, Tj max 165 C).
+
 ## 7. Digital and software
 
 - FPGA: raw mode (full 40 MHz band, 160 MB/s) or DDC/DUC mode. In full duplex

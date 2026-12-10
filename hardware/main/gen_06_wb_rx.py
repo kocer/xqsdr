@@ -9,7 +9,8 @@ Signal path (CONNECTIONS.md section 5):
   - RF_WB_SB_IN - SKY13418 - 8 arms - SKY13418 - RF_WB_SB_OUT
   - LNA2 PGA-103+ with PE42420 bypass pair - RF_WB_LNA2_OUT
   - pi-pad position - RF_WB_MIX_RF - TCM1-83X+ balun - LTC5510 (LO from RF_LO1)
-  - TCM1-83X+ - IF_RX - IF band-pass 45-75 MHz - IF_RX_BPF
+  - TCM1-83X+ - IF_RX - PE42420 - IF band-pass 45-75 MHz (IF 60) or
+    125-155 MHz (IF 140, DECISIONS.md 14) - PE42420 - IF_RX_BPF
   - IF amplifier PGA-103+ - pi-pad position - IF_RX_AMP
 
 Interface to sheet 04 (ADC): IF_RX_AMP is a 50 ohm single-ended source
@@ -58,7 +59,13 @@ Sources and values:
     EN to 5V0_IF through 10 kohm: the 5V0_IF LDO enable switches the mixer
     (CONNECTIONS.md 3.2; the FPGA never drives EN). LO: single-ended,
     RF_LO1 through 1 nF to LO+, LO- to GND through 1 nF.
-  - IF band-pass: calc/filters_final.json key "if_rx_bpf" (calc/final.py).
+  - IF band-pass: calc/filters_final.json key "if_rx_bpf" (calc/final.py)
+    for IF 60 MHz; calc/wb_filters.json "if_rx_bpf140" for IF 140 MHz (the
+    bands 1240-1300, 1525-1635, 1670-1710 MHz). PE42420 (20 MHz-6 GHz) pair,
+    one FPGA line WBRX_IF_SEL (bank 6) + 74LVC1G04. Note: the PE42420
+    negative-voltage generator spurs are <= -110 dBm in 20-100 MHz (data
+    sheet p.7); at the IF they are 26 dB of IF gain below the ADC full
+    scale minus 110 dB, i.e. about -94 dBFS.
   - IF amplifier: PGA-103+ (26.5 dB, NF 0.5 dB, OIP3 +36.7 dBm at 50 MHz)
     with the TB-761 network; bias 1 uH LQW2UAS + bead from 5V0_IF.
 """
@@ -83,11 +90,12 @@ def pe42420(rfc, rf1, rf2, c1, c2):
     W.c(b, "22pF", "3V3_A", "GND")
 
 
-def bypass_pair(tag, rf_in, rf_out, sel, amp_in, amp_out):
-    """Two PE42420: RF1 = amplifier path, RF2 = bypass line."""
+def bypass_pair(tag, rf_in, rf_out, sel, amp_in, amp_out, rf2_in=None, rf2_out=None):
+    """Two PE42420: RF1 = amplifier path, RF2 = bypass line (or a second
+    path rf2_in -> rf2_out)."""
     byp = f"{tag}_BYP"
-    pe42420(rf_in, amp_in, byp, f"{tag}_C1A", f"{tag}_C2A")
-    pe42420(rf_out, amp_out, byp, f"{tag}_C1B", f"{tag}_C2B")
+    pe42420(rf_in, amp_in, rf2_in or byp, f"{tag}_C1A", f"{tag}_C2A")
+    pe42420(rf_out, amp_out, rf2_out or byp, f"{tag}_C1B", f"{tag}_C2B")
     W.ic(b, "INV", {"1": "NC", "2": sel, "3": "GND", "4": f"{tag}_SELN", "5": "1V8_D"})
     W.c(b, "100nF", "1V8_D", "GND")
     W.r(b, "100k", sel, "1V8_D")
@@ -240,10 +248,21 @@ for x in ("P", "N"):
 W.ic(b, "TCM1", {"5": "WBRX_IF_SP", "4": "WBRX_IF_SN", "3": "IF_RX", "2": "GND",
                  "1": "NC", "6": "NC"})
 
-# ---------------------------------------------------------------- IF band-pass
+# ---------------------------------------------------------------- IF band-pass x 2
+# DECISIONS.md 14: IF 60 MHz (45-75 MHz band-pass, filters_final.json
+# "if_rx_bpf") or IF 140 MHz (125-155 MHz band-pass, wb_filters.json
+# "if_rx_bpf140"). A PE42420 pair selects the path: WBRX_IF_SEL high =
+# IF 60 (RF1), low = IF 140 (RF2). Default (pull-up) = IF 60.
+bypass_pair("WBRX_IFS", "IF_RX", "IF_RX_BPF", "WBRX_IF_SEL", "WBRX_IF60_I", "WBRX_IF60_O",
+            "WBRX_IF140_I", "WBRX_IF140_O")
 ent, draft = W.load_if_bpf("if_rx_bpf")
 lp, cp = W.if_pickers(ent, draft)
-W.place_ladder(b, [tuple(x) for x in ent["ladder"]], "IF_RX", "IF_RX_BPF", "WBRX_IFB", lp, cp)
+W.place_ladder(b, [tuple(x) for x in ent["ladder"]], "WBRX_IF60_I", "WBRX_IF60_O",
+               "WBRX_IFB", lp, cp)
+d140 = WB["lc"]["if_rx_bpf140"]
+lp, cp = W.wb_pickers(d140)
+W.place_ladder(b, [tuple(x) for x in d140["ladder"]], "WBRX_IF140_I", "WBRX_IF140_O",
+               "WBRX_IFC", lp, cp)
 
 # ---------------------------------------------------------------- IF amplifier
 pga103_stage("WBRX_IFA", "IF_RX_BPF", "WBRX_IFA_O", "5V0_IF", "1uH_1008")
@@ -263,6 +282,8 @@ NETS = [
      "note": "LNA1 path select: high = PGA-103+, low = bypass; 100 kohm pull-up"},
     {"net": "WBRX_L2_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
      "note": "LNA2 path select: high = PGA-103+, low = bypass (VHF/UHF); 100 kohm pull-up"},
+    {"net": "WBRX_IF_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
+     "note": "IF path select: high = IF 60 MHz band-pass, low = IF 140 MHz; 100 kohm pull-up"},
     {"net": "WBRX_BT_EN", "dir": "out", "bank_v": 3.3, "clock": False, "group": "biastee",
      "note": "TPS2553 EN, active high, 100 kohm pull-down; must be low during WB TX"},
     {"net": "WBRX_BT_FAULT_N", "dir": "in", "bank_v": 3.3, "clock": False, "group": "biastee",

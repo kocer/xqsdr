@@ -3,6 +3,20 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 """Sheet 07: wideband transmit converter.
 
+Two sources (DECISIONS.md 14), selected by a PE42420 (WBTX_MOD_SEL):
+  - 430-440, 1240-1300 and 2300-2450 MHz: ADL5375-05 IQ modulator. I from
+    the sheet 05 AD9744 (relay K502 on sheet 05, nets TXI_P / TXI_N), Q from
+    a second AD9744 on this sheet (TXQ_D0-13). LO from RF_LO2B (MAX2871 #2
+    output B). Baseband: 50 ohm to GND per DAC output (500 mV bias),
+    dac_lpf_54m per leg, 100 ohm across the modulator inputs.
+  - 144-146 MHz: LTC5510 mixer from IF_TX (unchanged).
+Then RF_WB_TX_SB_IN - SKY13418 - sub-band arms - SKY13418 - PHA-1+ -
+RF_WB_TX_OUT. Levels, sideband and LO suppression: calc/wb_filters.py
+(tx_iq) and sim/bench_wb_tx.py.
+
+Previous description (mixer path):
+Sheet 07: wideband transmit converter.
+
 Signal path (CONNECTIONS.md section 5):
   IF_TX (50-70 MHz from sheet 05) - pi-pad position - TCM1-83X+ - LTC5510
   (LO from RF_LO2) - TCM1-83X+ - RF_WB_TX_MIX - RF_WB_TX_SB_IN - SKY13418
@@ -45,6 +59,7 @@ import os
 from board import sheet, write, HERE
 from blocks import FP_C
 import wb_common as W
+import conv_common as V
 
 s, b = sheet("07_wb_tx")
 W.wide_refs(b)
@@ -81,7 +96,130 @@ for x in ("P", "N"):
     W.c(b, "1nF", f"WBTX_MIX_O{x}", f"WBTX_OB_{x}")
 W.ic(b, "TCM1", {"5": "WBTX_OB_P", "4": "WBTX_OB_N", "3": "RF_WB_TX_MIX", "2": "GND",
                  "1": "NC", "6": "NC"})
-W.r(b, "0", "RF_WB_TX_MIX", "RF_WB_TX_SB_IN")
+
+# ---------------------------------------------------------------- modulator / mixer select
+def pe42420(rfc, rf1, rf2, c1, c2):
+    W.ic(b, "PE42420", {"8": rfc, "3": rf1, "13": rf2, "17": c1, "16": c2, "20": "3V3_A",
+                        **{p: "GND" for p in ("18", "19", "11", "12", "14", "15", "1", "2",
+                                              "4", "5", "6", "7", "9", "10", "21")}})
+    W.c(b, "100nF", "3V3_A", "GND")
+    W.c(b, "22pF", "3V3_A", "GND")
+
+
+# WBTX_MOD_SEL high = ADL5375 (RF1), low (100 kohm pull-down) = LTC5510 (RF2).
+pe42420("RF_WB_TX_SB_IN", "WBTX_MOD_O", "RF_WB_TX_MIX", "WBTX_MS_C1", "WBTX_MS_C2")
+W.ic(b, "INV", {"1": "NC", "2": "WBTX_MOD_SEL", "3": "GND", "4": "WBTX_MOD_SELN", "5": "1V8_D"})
+W.c(b, "100nF", "1V8_D", "GND")
+W.r(b, "100k", "WBTX_MOD_SEL", "GND")
+W.r(b, "1k", "WBTX_MOD_SEL", "WBTX_MS_C1")
+W.r(b, "1k", "WBTX_MOD_SELN", "WBTX_MS_C2")
+
+# ---------------------------------------------------------------- Q DAC (second AD9744)
+m = {str(1 + k): f"TXQ_D{13 - k}_P" for k in range(14)}     # pin 1 = D13 ... pin 14 = D0
+m.update({"15": "DAC_SLEEP", "16": "GND", "17": "TXQ_REFIO", "18": "TXQ_FSADJ",
+          "20": "GND", "21": "TXQ_IOUTB", "22": "TXQ_IOUTA", "24": "TXQ_AVDD",
+          "25": "TXQ_DVDD", "26": "GND", "27": "TXQ_DVDD", "28": "TXQ_CLK"})
+pins = " ".join(f"{1 + k}=D{13 - k}" for k in range(14))
+b.ic("Analog_DAC:AD9744", "AD9744ARUZRL7", m, fp="Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm",
+     fields={"LCSC": "C461519", "MPN": "AD9744ARUZRL7", "Sim.Device": "SUBCKT",
+             "Sim.Library": V.LIB, "Sim.Name": "AD9744",
+             "Sim.Pins": pins + " 15=SLEEP 16=REFLO 17=REFIO 18=FSADJ 20=ACOM 21=IOUTB "
+                                "22=IOUTA 24=AVDD 25=MODE 26=DCOM 27=DVDD 28=CLOCK"})
+for i in range(14):
+    V.r(b, "22", f"TXQ_D{i}", f"TXQ_D{i}_P")
+W.r(b, "33", "CLK_DAC", "TXQ_CLK")
+V.c(b, "100nF", "TXQ_REFIO", "GND")
+V.r(b, "2k", "TXQ_FSADJ", "GND")
+V.fb(b, "3V3_A", "TXQ_AVDD")
+V.dec(b, "TXQ_AVDD", ["100nF", "10uF"])
+V.fb(b, "3V3_A", "TXQ_DVDD")
+V.dec(b, "TXQ_DVDD", ["100nF", "10uF"])
+V.pwr_flag(b, "TXQ_AVDD")
+V.pwr_flag(b, "TXQ_DVDD")
+
+# ---------------------------------------------------------------- baseband I and Q
+# ADL5375 data sheet Rev. D p.24 (TxDAC interface): 50 ohm from each DAC
+# output to GND gives the 500 mV bias at mid-scale (9.6 mA x 50 ohm = 0.48 V
+# with IOUTFS 19.2 mA). The filter is the DAC reconstruction LPF of sheet 05
+# (filters_final.json "dac_lpf_54m": 50 ohm doubly terminated, pass to 54
+# MHz, >= 50 dB from 106 MHz), one per leg; 100 ohm across the modulator
+# inputs is the differential load (50 ohm per leg to the virtual ground)
+# and halves the swing to 0.96 V p-p differential (data sheet nominal 1 V).
+for ch, src in (("I", ("TXI_P", "TXI_N")), ("Q", ("TXQ_IOUTA", "TXQ_IOUTB"))):
+    outs = (f"TX{ch}_BBP", f"TX{ch}_BBN")
+    for leg, n_in, n_out in zip("PN", src, outs):
+        W.r(b, "49.9", n_in, "GND")
+        V.place_filter(b, "dac_lpf_54m", n_in, n_out, f"TX{ch}_LPF{leg}")
+    W.r(b, "100", outs[0], outs[1])
+
+# ---------------------------------------------------------------- ADL5375-05
+W.ic(b, "ADL5375", {"21": "TXI_BBP", "22": "TXI_BBN", "10": "TXQ_BBP", "9": "TXQ_BBN",
+                    "3": "WBTX_MOD_LOP", "4": "WBTX_MOD_LON", "1": "WBTX_MOD_DSOP",
+                    "16": "WBTX_MOD_RF", "6": "NC", "7": "NC", "13": "NC", "15": "NC",
+                    "18": "5V0_IQ", "24": "5V0_IQ",
+                    **{p: "GND" for p in ("2", "5", "8", "11", "12", "14", "17", "19", "20",
+                                          "23", "25")}})
+W.r(b, "0", "WBTX_MOD_DSOP", "GND")
+for _ in range(2):
+    W.c(b, "100nF", "5V0_IQ", "GND")
+    W.c(b, "100pF", "5V0_IQ", "GND")
+W.c(b, "1nF", "RF_LO2B", "WBTX_MOD_LOP")
+W.c(b, "1nF", "WBTX_MOD_LON", "GND")
+# Pre-driver (IQ path only): ADL5375 Pout is about +0.5 dBm at 0.96 V p-p
+# baseband (Rev. D Table 1); after the bank (3.5-8.6 dB at 2.3-2.45 GHz
+# worst case) the PHA-1+ (12.8 dB at 2.4 GHz) gives only +7 to +8.5 dBm.
+# PGA-103+ (10.5-22 dB) + 6 dB pi pad (150 / 36 / 150 ohm) gives about
+# 4.5 dB net at 2.4 GHz and more at UHF (the DAC level is backed off there).
+# Supply 5V0_IQ2 (own LDO, see below). TB-761 low-frequency stabilisation
+# network at pin 1.
+# Pre-driver bypass (PE42420 pair, WBTX_PRE_SEL high = amplifier, low =
+# bypass, 100 kohm pull-down): the PGA-103+ gain is 22 dB at 435 MHz and
+# 10.5 dB at 2.4 GHz; at 430-440 MHz the chain without it gives +11.4 dBm.
+W.c(b, "1nF", "WBTX_MOD_RF", "WBTX_MOD_AC")
+pe42420("WBTX_MOD_AC", "WBTX_PRE_IN", "WBTX_PRE_BYP", "WBTX_PS_C1A", "WBTX_PS_C2A")
+pe42420("WBTX_MOD_O", "WBTX_PRE_PAD", "WBTX_PRE_BYP", "WBTX_PS_C1B", "WBTX_PS_C2B")
+W.ic(b, "INV", {"1": "NC", "2": "WBTX_PRE_SEL", "3": "GND", "4": "WBTX_PRE_SELN", "5": "1V8_D"})
+W.c(b, "100nF", "1V8_D", "GND")
+W.r(b, "100k", "WBTX_PRE_SEL", "GND")
+for x in ("A", "B"):
+    W.r(b, "1k", "WBTX_PRE_SEL", f"WBTX_PS_C1{x}")
+    W.r(b, "1k", "WBTX_PRE_SELN", f"WBTX_PS_C2{x}")
+W.c(b, "1nF", "WBTX_PRE_IN", "WBTX_PRE_G")
+W.ic(b, "PGA103", {"1": "WBTX_PRE_G", "3": "WBTX_PRE_D", "2": "GND"})
+W.lpart(b, "560nH_1008", "WBTX_PRE_G", "WBTX_PRE_S1", value="560nH")
+W.r(b, "150", "WBTX_PRE_S1", "WBTX_PRE_S2")
+W.c(b, "330pF", "WBTX_PRE_S2", "GND")
+W.lpart(b, "68nH_0603", "WBTX_PRE_D", "WBTX_PRE_B")
+W.fb(b, "WBTX_PRE_B", "WBTX_PRE_V")
+W.c(b, "100pF", "WBTX_PRE_B", "GND")
+W.dec(b, "WBTX_PRE_V", ["100nF", "1uF"])
+W.r(b, "0", "WBTX_PRE_V", "5V0_IQ2")
+W.c(b, "1nF", "WBTX_PRE_D", "WBTX_PRE_O")
+W.r(b, "150", "WBTX_PRE_O", "GND")
+W.r(b, "36", "WBTX_PRE_O", "WBTX_PRE_PAD")
+W.r(b, "150", "WBTX_PRE_PAD", "GND")
+
+# 5V0_IQ and 5V0_IQ2: two TPS7A2050 (the part of the 5 V RF rails on sheet
+# 01, rated 300 mA). 5V0_TX already carries 293 mA max (PHA-1+, LTC5510).
+# 5V0_IQ: ADL5375 203 mA max (Rev. D Table 1). 5V0_IQ2: pre-driver
+# PGA-103+ 120 mA max. One enable (EN_5V0_IQ from the FPGA, 10 kohm
+# pull-down: off at power-up). V5P6 min 5.46 V: dropout margin 0.24 V.
+b.ic("Regulator_Linear:TPS7A20xxxDQN", "TPS7A2050PDQNR",
+     {"4": "V5P6", "3": "EN_5V0_IQ", "1": "5V0_IQ", "2": "GND", "5": "GND"},
+     fp="Package_SON:Texas_X2SON-4_1x1mm_P0.65mm",
+     fields={"LCSC": "C2866499", "MPN": "TPS7A2050PDQNR", "Sim.Device": "SUBCKT",
+             "Sim.Library": "../sim/models/power.lib", "Sim.Name": "TPS7A20",
+             "Sim.Pins": "4=IN 3=EN 1=OUT 2=GND", "Sim.Params": "VOUT=5.0"})
+b.ic("Regulator_Linear:TPS7A20xxxDQN", "TPS7A2050PDQNR",
+     {"4": "V5P6", "3": "EN_5V0_IQ", "1": "5V0_IQ2", "2": "GND", "5": "GND"},
+     fp="Package_SON:Texas_X2SON-4_1x1mm_P0.65mm",
+     fields={"LCSC": "C2866499", "MPN": "TPS7A2050PDQNR", "Sim.Device": "SUBCKT",
+             "Sim.Library": "../sim/models/power.lib", "Sim.Name": "TPS7A20",
+             "Sim.Pins": "4=IN 3=EN 1=OUT 2=GND", "Sim.Params": "VOUT=5.0"})
+W.r(b, "10k", "EN_5V0_IQ", "GND")
+W.dec(b, "V5P6", ["1uF", "1uF"])
+W.dec(b, "5V0_IQ", ["10uF", "10uF"])
+W.dec(b, "5V0_IQ2", ["10uF"])
 
 # ---------------------------------------------------------------- sub-band bank
 ports = ["RF1", "RF2", "RF3", "RF4", "RF5", "RF6", "RF7", "RF8"]
@@ -144,6 +282,15 @@ b.ic("Connector:Conn_Coaxial", "SMA", {"1": "RF_WB_TX_OUT", "2": "GND"},
 write(s)
 
 NETS = [
+    {"net": f"TXQ_D{i}", "dir": "out", "bank_v": 3.3, "clock": False, "group": "dacq",
+     "note": f"AD9744 #2 (Q channel, sheet 07) DB{i}, 22 ohm at the DAC sheet"}
+    for i in range(14)] + [
+    {"net": "WBTX_MOD_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
+     "note": "PE42420 TX source select: high = ADL5375, low = LTC5510 (100 kohm pull-down)"},
+    {"net": "WBTX_PRE_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
+     "note": "TX pre-driver: high = PGA-103+ in the path, low = bypass (100 kohm pull-down)"},
+    {"net": "EN_5V0_IQ", "dir": "out", "bank_v": 3.3, "clock": False, "group": "power",
+     "note": "TPS7A2050 enable of 5V0_IQ (ADL5375), 10 kohm pull-down"},
     {"net": "WBTX_SB_V1", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
      "note": "SKY13418 V1 (TX pair), MSB; 1 kohm at each switch, 100 kohm pull-down"},
     {"net": "WBTX_SB_V2", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",

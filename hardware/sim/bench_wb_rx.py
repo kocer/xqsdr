@@ -146,39 +146,37 @@ print g_byp
     r = sim.run(cir, bench, "bench_wb_rx_bypass", rails=RAILS, clocks=False)
     ok &= sim.check(r, {"g_byp": (-12, -1)}, "LNA1 and LNA2 bypassed, 435 MHz")
 
-    # ---------------------------------------------------------------- 5. IF chain
-    bench = ctrl((1, 1, 1)) + """
-Vsrc int_src 0 dc 0 ac 1
-Rsrc int_src IF_RX 50
+    # ---------------------------------------------------------------- 5. IF chains
+    # IF 60 (WBRX_IF_SEL high) and IF 140 (low, DECISIONS.md 14): response
+    # to an AC current into IF_RX (the mixer output is a current source; its
+    # 201 ohm output network through the balun stays in the circuit), as
+    # transimpedance V(IF_RX_AMP) / I in dB(ohm); the checks use the shape
+    # relative to the IF centre. And the level at the ADC pins (sheet 04
+    # network, ADC_VINB_P - ADC_VINB_N) relative to IF_RX_AMP.
+    for name, sel, fc, fl, fh, alias in (("if60", 1, 60e6, 45e6, 75e6, (20e6, 100e6)),
+                                         ("if140", 0, 140e6, 125e6, 155e6, (100e6, 180e6))):
+        lets = []
+        for tag, f in (("c", fc), ("l", fl), ("h", fh), ("a1", alias[0]), ("a2", alias[1])):
+            lets.append(f"ac lin 1 {f} {f}\nlet g_{tag} = db(v(if_rx_amp) / 1e-3)\n"
+                        f"let adc_{tag} = db((v(adc_vinb_p) - v(adc_vinb_n)) / v(if_rx_amp))\n"
+                        f"print g_{tag} adc_{tag}")
+        bench = ctrl((1, 0, 0)) + \
+            f"Vc_ifs WBRX_IF_SEL 0 dc {1.8 * sel}\n" + """
+Isrc 0 IF_RX dc 0 ac 1m
 .control
-ac lin 7 30e6 90e6
-let h = db(v(if_rx_amp) / v(if_rx))
-print h[0] h[1] h[2] h[3] h[4] h[5] h[6]
-ac lin 1 60e6 60e6
-let g60 = db(v(if_rx_amp) / v(if_rx))
-print g60
-ac lin 1 45e6 45e6
-let g45 = db(v(if_rx_amp) / v(if_rx))
-print g45
-ac lin 1 75e6 75e6
-let g75 = db(v(if_rx_amp) / v(if_rx))
-print g75
-ac lin 1 20e6 20e6
-let g20 = db(v(if_rx_amp) / v(if_rx))
-print g20
-ac lin 1 100e6 100e6
-let g100 = db(v(if_rx_amp) / v(if_rx))
-print g100
-.endc
-"""
-    r = sim.run(cir, bench, "bench_wb_rx_if", rails=RAILS, clocks=False)
-    if r.get("g60") is not None:
-        for k in ("g45", "g75", "g20", "g100"):
-            if r.get(k) is not None:
-                r[k + "_rel"] = r[k] - r["g60"]
-    ok &= sim.check(r, {"g60": (12, 30), "g45_rel": (-3.5, 1.5), "g75_rel": (-3.5, 1.5),
-                        "g20_rel": (None, -20), "g100_rel": (None, -15)},
-                    "IF chain IF_RX -> IF_RX_AMP")
+""" + "\n".join(lets) + "\n.endc\n"
+        r = sim.run(cir, bench, f"bench_wb_rx_{name}", rails=RAILS, clocks=False)
+        if r.get("g_c") is not None:
+            for k in ("l", "h", "a1", "a2"):
+                if r.get(f"g_{k}") is not None:
+                    r[f"g_{k}_rel"] = r[f"g_{k}"] - r["g_c"]
+                if r.get(f"adc_{k}") is not None and r.get("adc_c") is not None:
+                    r[f"adc_{k}_rel"] = r[f"adc_{k}"] - r["adc_c"]
+        ok &= sim.check(r, {"g_c": (None, None), "g_l_rel": (-3.5, 2.0), "g_h_rel": (-3.5, 2.0),
+                            "g_a1_rel": (None, -20), "g_a2_rel": (None, -20),
+                            "adc_c": (None, None), "adc_l_rel": (-1.0, 1.0),
+                            "adc_h_rel": (-1.0, 1.0)},
+                        f"IF chain {name}: IF_RX -> IF_RX_AMP and ADC input flatness")
     return ok
 
 

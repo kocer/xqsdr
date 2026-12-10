@@ -28,7 +28,9 @@ RF output:
   p.3) gives -7 to +2 dBm at the mixer. The pad also isolates the mixer LO
   port from the open-collector output.
   RFOUTA- : same pull-up, 1 nF, 49.9 ohm to GND (equal load, sym_rf.py).
-  RFOUTB pair not used: both pins to VCC_RF (data sheet).
+  RFOUTB: LO1 not used (both pins to VCC_RF, data sheet). LO2 output B
+  drives the ADL5375 IQ modulator (RF_LO2B, same network as output A;
+  ADL5375 LO -6 to +6 dBm). The software enables one TX output at a time.
 
 Supplies (data sheet: separate rails for RF, DIG, PLL; one capacitor per pin):
   3V3_LOx -> 0 ohm -> LOx_VRF (VCC_RF 16, VCC_VCO 17, output pull-ups)
@@ -86,7 +88,8 @@ def lo(k):
     W.c(b, "1nF", f"{t}_REF_A", f"{t}_REF")
     nm = {"29": f"{t}_REF", "1": f"{t}_CLK", "2": f"{t}_DATA", "3": f"{t}_LE_P",
           "4": f"{t}_CE_P", "26": f"{t}_RFEN_P", "30": f"{t}_MUX_P", "25": f"{t}_LD_P",
-          "12": f"{t}_OA_P", "13": f"{t}_OA_N", "14": vrf, "15": vrf,
+          "12": f"{t}_OA_P", "13": f"{t}_OA_N",
+          "14": f"{t}_OB_P" if k == 2 else vrf, "15": f"{t}_OB_N" if k == 2 else vrf,
           "7": f"{t}_CP", "5": "NC", "20": f"{t}_TUNE", "22": f"{t}_RSET",
           "24": f"{t}_REG", "23": f"{t}_BIAS", "19": f"{t}_NOISE",
           "6": vpll, "10": vpll, "16": vrf, "17": vrf, "28": vdig, "32": vdig,
@@ -123,6 +126,17 @@ def lo(k):
     W.r(b, "300", f"RF_LO{k}", "GND")
     W.c(b, "1nF", f"{t}_OA_N", f"{t}_DUMMY")
     W.r(b, "49.9", f"{t}_DUMMY", "GND")
+    if k == 2:
+        # RFOUTB of LO2 drives the ADL5375 IQ modulator (sheet 07, RF_LO2B),
+        # RFOUTA the LTC5510 TX mixer: the same network as output A.
+        W.r(b, "49.9", f"{t}_OB_P", vrf)
+        W.r(b, "49.9", f"{t}_OB_N", vrf)
+        W.c(b, "1nF", f"{t}_OB_P", f"{t}_PADB")
+        W.r(b, "300", f"{t}_PADB", "GND")
+        W.r(b, "18", f"{t}_PADB", "RF_LO2B")
+        W.r(b, "300", "RF_LO2B", "GND")
+        W.c(b, "1nF", f"{t}_OB_N", f"{t}_DUMMYB")
+        W.r(b, "49.9", f"{t}_DUMMYB", "GND")
     # logic, 1 kohm at each pin
     W.r(b, "1k", "LO_SPI_CLK", f"{t}_CLK")
     W.r(b, "1k", "LO_SPI_DATA", f"{t}_DATA")
