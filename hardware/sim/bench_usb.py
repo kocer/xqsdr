@@ -41,14 +41,15 @@ def main():
     lim = {f"v_{n.lower()}": TOL[n] for n in TOL}
     lim.update({f"drop_{n.lower()}": (None, 0.010) for n in ("USB_AVDD", "USB_U3TX", "USB_U3RX")})
     lim.update({"v_vbus_fx3": (4.1, 6.0), "v_reset": (3.0, None)})
-    res = sim.run(cir, "\n".join(["Vbus VBUS 0 pwl(0 0 0.2m 0 1.2m 5.0)"] + base + m), "bench_usb_5v")
+    res = sim.run(cir, "\n".join(["Vbus VBUS 0 pwl(0 0 0.2m 0 1.2m 5.0)"] + base + m),
+                  "bench_usb_5v", clocks=False)
     ok &= sim.check(res, lim, "USB sheet supplies, VBUS 5.0 V, DC 12 V")
     if "i_vbus" in res:
         print(f"   current from VBUS (NCP360 + FX3 VBUS + dividers): {-res['i_vbus'] * 1e3:.1f} mA")
 
     res = sim.run(cir, "\n".join(["Vbus VBUS 0 pwl(0 0 0.2m 0 1.2m 6.5)"] + base +
                                  [".meas tran v_vbus_fx3 avg v(usb_vbus_fx3) from=95m to=100m"]),
-                  "bench_usb_ovp")
+                  "bench_usb_ovp", clocks=False)
     ok &= sim.check(res, {"v_vbus_fx3": (None, 1.0)}, "VBUS 6.5 V: NCP360 turns the FX3 VBUS off")
 
     print("RESULT:", "PASS" if ok else "FAIL")

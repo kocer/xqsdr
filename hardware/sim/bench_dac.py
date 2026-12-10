@@ -65,7 +65,7 @@ let v_coil = v(dacs_k_h) - v(dacs_k_l)
 print vrefio ifs v_ioa v_iob v_coil
 .endc
 """
-    r = sim.run(text, bench, "bench_dac_dc", rails=C.RAILS)
+    r = sim.run(text, bench, "bench_dac_dc", rails=C.RAILS, clocks=False)
     ok &= C.check(r, {"vrefio": (1.15, 1.25), "ifs": (0.0187, 0.0197),
                         "v_ioa": (-0.05, 0.05), "v_iob": (-0.05, 0.05),
                         "v_coil": (-0.01, 0.01)},
@@ -82,7 +82,7 @@ let ioa{k} = mag(v(dac_iouta))
 print hf{k} iff{k} ioa{k}
 """
         bench += ".endc\n"
-        r = sim.run(text, bench, name, rails=C.RAILS)
+        r = sim.run(text, bench, name, rails=C.RAILS, clocks=False)
         if r.get("_errors"):
             print("   ngspice errors:", *r["_errors"][:5], sep="\n     ")
             return None

@@ -51,8 +51,10 @@ C = {  # value -> (MPN, LCSC, footprint)
     "100pF": ("0402CG101J500NT", "C1546", FP_C),
     "22pF": ("0402CG220J500NT", "C1555", FP_C),
     "330pF": ("CC0402FRNPO9BN331", "C541473", FP_C),
-    "470pF": ("CC0402JRNPO9BN471", "C106259", FP_C),
-    "1nF": ("GRM1555C1H102JA01D", "C76947", FP_C),         # C0G, RF DC blocks
+    # 470 pF (loop filter C3): the 1 % part of the HF filters (one code).
+    "470pF": ("CC0402FRNPO9BN471", "C513551", FP_C),
+    # 1 nF C0G 1 % 50 V: the same code as the HF filters (one code).
+    "1nF": ("CC0402FRNPO9BN102", "C5182455", FP_C),        # C0G, RF DC blocks
     "1.2nF": ("GRM1555C1H122JA01D", "C3010430", FP_C),     # C0G
     "10nF": ("CL05B103KB5NNNC", "C15195", FP_C),           # X7R, supply only
     "27nF": ("C0805C273F3GAC7800", "C2168268", FP_C0805),  # C0G 1 %, loop filter

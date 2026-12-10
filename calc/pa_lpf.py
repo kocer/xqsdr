@@ -547,6 +547,13 @@ if __name__ == "__main__":
     old = {}
     if argv and os.path.exists(path):
         old = {q["name"]: q for q in json.load(open(path)) if q.get("R_PA_ohm") == R_PA}
+    # part merges of merge.py (PLAN.md S8, part_merges.json)
+    import merge
     for q in out:
+        try:
+            q = merge.pa_apply(q)
+        except SystemExit as e:
+            print(f"WARNING {q['name']}: part merges not applied ({e}); "
+                  "run merge.py --search-pa again", flush=True)
         old[q["name"]] = q
     json.dump([old[b[0]] for b in BANDS if b[0] in old], open(path, "w"), indent=1, default=float)

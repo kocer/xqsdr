@@ -19,7 +19,8 @@ CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".jlc_cache.jso
 
 def query(code):
     cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
-    if code in cache and time.time() - cache[code]["t"] < 86400:
+    if (code in cache and time.time() - cache[code]["t"] < 86400
+            and all("lib" in x for x in cache[code]["rows"])):
         return cache[code]["rows"]
     body = json.dumps({"keyword": code, "currentPage": 1, "pageSize": 10}).encode()
     req = urllib.request.Request(URL, data=body, headers={
@@ -27,7 +28,11 @@ def query(code):
     with urllib.request.urlopen(req, timeout=30) as r:
         rows = json.load(r).get("data", {}).get("componentPageInfo", {}).get("list", []) or []
     rows = [{"code": x.get("componentCode"), "model": x.get("componentModelEn") or "",
-             "stock": x.get("stockCount") or 0, "pkg": x.get("componentSpecificationEn") or ""}
+             "stock": x.get("stockCount") or 0, "pkg": x.get("componentSpecificationEn") or "",
+             # "base" = JLC basic part, "expand" = extended part (setup fee)
+             "lib": x.get("componentLibraryType") or "",
+             "pref": str(x.get("preferredComponentFlag")) == "True",
+             "desc": x.get("describe") or "", "type": x.get("componentTypeEn") or ""}
             for x in rows]
     cache[code] = {"t": time.time(), "rows": rows}
     json.dump(cache, open(CACHE, "w"))

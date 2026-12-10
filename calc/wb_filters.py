@@ -1410,6 +1410,17 @@ def main():
                    for n, d in old.items() if n in LC_DESIGNS}
     if "--bank-only" not in sys.argv:
         designs.update(design_all(nmc, only))
+    # Part merges of merge.py (PLAN.md S8, part_merges.json): values already
+    # on the board, checked with the same Monte Carlo. With --bank-only the
+    # reports are computed again: the part table (GJM, tolerances) can have
+    # changed since the design run.
+    import merge
+    for name, d in designs.items():
+        lad = merge.wb_ladder(name, d["lad"])
+        if lad != [tuple(a) for a in d["lad"]] or "--bank-only" in sys.argv:
+            d["lad"] = lad
+            d["report"] = report(lad, LC_DESIGNS[name]["mask"], IND[d["ind"]], nmc)
+            print(f"{name}: report computed again", flush=True)
     sw = Switch()
     result = {"generated_by": "calc/wb_filters.py", "if_MHz": IF0 / M,
               "lc": {}, "saw": {}, "rx_bank": {}, "tx_bank": {}}

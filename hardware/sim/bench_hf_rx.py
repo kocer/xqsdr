@@ -58,7 +58,7 @@ let ht = mag(v(rf_hf_aaf_out) / 0.5)
 wrdata {data} h ht
 .endc
 """
-    r = sim.run(text, bench, name, rails=C.RAILS)
+    r = sim.run(text, bench, name, rails=C.RAILS, clocks=False)
     if r.get("_errors"):
         print("   ngspice errors:", *r["_errors"][:5], sep="\n     ")
         return None
@@ -101,7 +101,7 @@ let v_att_in = v(rf_hf_bpf_out)
 print vd i_hf v_coil v_coil_off i_v5p6 v_bpf_in v_att_in
 .endc
 """
-    r = sim.run(t0, bench, "bench_hf_rx_dc", rails=C.RAILS)
+    r = sim.run(t0, bench, "bench_hf_rx_dc", rails=C.RAILS, clocks=False)
     ok &= C.check(r, {
         "vd": (4.80, 5.0), "i_hf": (0.120, 0.165),
         "v_coil": (4.75, 5.3), "v_coil_off": (-0.01, 0.01),
@@ -190,7 +190,8 @@ Rsrc int_src RF_HF_RX_IN 50
 .meas tran i_pin_max max par('abs(v(adca_tp)-v(adc_vina_p))/33')
 """
             tag = f"{f0 / 1e6:g}MHz_{pin:g}dBm"
-            r = sim.run(C.set_att(text, 0), bench, f"bench_hf_rx_lim_{tag}", rails=C.RAILS)
+            r = sim.run(C.set_att(text, 0), bench, f"bench_hf_rx_lim_{tag}", rails=C.RAILS,
+                        clocks=False)
             if r.get("_errors"):
                 print("   ngspice errors:", *r["_errors"][:5], sep="\n     ")
                 ok = False

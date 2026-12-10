@@ -34,11 +34,13 @@ Air-core strings: the string parts sit end to end on one axis
   (T50-2, DNP) in parallel, with a 0 ohm link (DNP) in series with it. To
   use the toroid: remove the string, fit the toroid and the link.
 
-MONTE CARLO MISSES (calc/pa_lpf_real.json, FILTERS.md 5.4/5.5), decision:
-  80 m A2 39.45-40.70 dB (limit 40), 30-20 m A2 37.92-39.17 dB (limit 40),
-  6 m RL 15.9-16.3 dB (limit 17). Nominal values meet all targets with
-  6-10 dB margin (A2 47.7 / 46.1 / 54.5 dB). Decision: accept, with
-  measured trim. Reasons:
+MONTE CARLO MISSES (calc/pa_lpf_real.json, FILTERS.md 5.4/5.5; values
+  after the part merges of calc/merge.py, 600 / 1000 samples), decision:
+  80 m A2 40.49 / 39.67 dB (limit 40), 6 m A2 45.56 / 44.31 dB (limit 45)
+  and RL 16.4 / 15.97 dB (limit 17). 30-20 m passes after the merges (A2
+  40.56 / 40.29 dB; before: 37.92 / 39.17 dB). Nominal values meet all
+  targets (A2 48.7 / 54.6 dB). Decision: accept, with measured trim.
+  Reasons:
   1. The misses are the worst case of 1000 samples with 5 % tank
      capacitors and 2-5 % inductors; the notch frequencies move with both.
      Replacing only the 5 % capacitors (series pairs of 1 % parts) does

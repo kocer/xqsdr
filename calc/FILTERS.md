@@ -20,6 +20,8 @@ The tools are in `calc/`.
 | `pa_lpf.py` | PA low-pass filters with air-core inductor strings. Capacitor stress. |
 | `spicecheck.py` | ngspice cross-check. |
 | `final.py` | Capacitor part search, final Monte Carlo, ngspice check, `filters_final.json`. |
+| `merge.py` | Part merges for the part census (section 7 item 7), `part_merges.json`. |
+| `filters_md.py` | Writes the result tables of this file from `filters_final.json`. |
 
 The steps for each filter are:
 
@@ -150,16 +152,16 @@ minimum from 60 to 400 MHz.
 
 | Filter | Topology | Inductors | IL nom / MC worst (limit) | RL nom / MC worst (limit) | Attenuation nom / MC worst (limit) | MC | ngspice max ΔS21, pass band |
 |---|---|---|---|---|---|---|---|
-| bpf_160m | HP5e+LP5e rs40 x0.85 | 4 | 2.74 / 3.46 dB (≤ 4) | 17.1 / 13.6 dB (≥ 10) | 0.1-1 MHz: 35.4 / 30.5 dB (≥ 30)<br>4-60 MHz: 35.7 / 30.9 dB (≥ 30) | PASS | 0.0000 dB |
-| bpf_80m | HP3e+LP5e rs40 x0.92 | 3 | 2.35 / 2.96 dB (≤ 3.5) | 14.4 / 11.1 dB (≥ 10) | 0.1-1.8 MHz: 33.8 / 31.5 dB (≥ 30)<br>7.5-60 MHz: 34.1 / 30.9 dB (≥ 30) | PASS | 0.0000 dB |
-| bpf_60_40m | HP5e+LP3e rs30 x0.85 | 3 | 1.62 / 2.0 dB (≤ 2.5) | 15.7 / 13.4 dB (≥ 12) | 0.1-2.6 MHz: 34.4 / 30.1 dB (≥ 30)<br>14.6-60 MHz: 33.2 / 31.1 dB (≥ 30) | PASS | 0.0000 dB |
-| bpf_30_20m | HP5e+LP3e rs30 x0.85 | 3 | 1.42 / 1.74 dB (≤ 2.5) | 15.9 / 12.5 dB (≥ 12) | 0.1-5 MHz: 34.2 / 32.5 dB (≥ 30)<br>28.7-60 MHz: 34.3 / 33.2 dB (≥ 30) | PASS | 0.0000 dB |
-| bpf_17_10m | HP3e+LP5e rs30 x0.92 | 3 | 1.17 / 1.45 dB (≤ 2.5) | 15.7 / 13.0 dB (≥ 12) | 0.1-9 MHz: 33.4 / 32.9 dB (≥ 30)<br>59-120 MHz: 35.4 / 35.1 dB (≥ 30) | PASS | 0.0000 dB |
-| bpf_6m | HP5e+LP3e rs30 x0.85 | 3 | 1.59 / 1.97 dB (≤ 3) | 17.9 / 13.8 dB (≥ 10) | 0.1-30 MHz: 49.3 / 47.4 dB (≥ 45)<br>106-110 MHz: 51.6 / 50.1 dB (≥ 45)<br>80-400 MHz: 33.9 / 32.5 dB (≥ 30) | PASS | 0.0000 dB |
-| aaf_54m | LP7e rp0.02 rs70 x1.02 | 3 | 1.0 / 1.21 dB (≤ 1.5) | 21.0 / 18.6 dB (≥ 15) | 80-400 MHz: 53.7 / 51.6 dB (≥ 50) | PASS | 0.0000 dB |
+| bpf_160m | HP5e+LP5e rs40 x0.85 | 4 | 2.75 / 3.47 dB (≤ 4) | 16.9 / 13.5 dB (≥ 10) | 0.1-1 MHz: 35.4 / 30.5 dB (≥ 30)<br>4-60 MHz: 35.3 / 31.7 dB (≥ 30) | PASS | 0.0000 dB |
+| bpf_80m | HP3e+LP5e rs40 x0.92 | 3 | 2.39 / 2.93 dB (≤ 3.5) | 13.7 / 10.4 dB (≥ 10) | 0.1-1.8 MHz: 33.2 / 30.4 dB (≥ 30)<br>7.5-60 MHz: 33.5 / 31.8 dB (≥ 30) | PASS | 0.0000 dB |
+| bpf_60_40m | HP5e+LP3e rs30 x0.85 | 3 | 1.62 / 2.0 dB (≤ 2.5) | 14.7 / 12.5 dB (≥ 12) | 0.1-2.6 MHz: 34.9 / 30.5 dB (≥ 30)<br>14.6-60 MHz: 33.3 / 31.3 dB (≥ 30) | PASS | 0.0000 dB |
+| bpf_30_20m | HP5e+LP3e rs30 x0.85 | 3 | 1.45 / 1.77 dB (≤ 2.5) | 15.1 / 13.2 dB (≥ 12) | 0.1-5 MHz: 34.3 / 32.3 dB (≥ 30)<br>28.7-60 MHz: 34.0 / 33.6 dB (≥ 30) | PASS | 0.0000 dB |
+| bpf_17_10m | HP3e+LP5e rs30 x0.92 | 3 | 0.94 / 1.19 dB (≤ 2.5) | 15.0 / 13.2 dB (≥ 12) | 0.1-9 MHz: 31.9 / 31.4 dB (≥ 30)<br>59-120 MHz: 36.6 / 36.0 dB (≥ 30) | PASS | 0.0000 dB |
+| bpf_6m | HP5e+LP3e rs30 x0.85 | 3 | 1.59 / 2.11 dB (≤ 3) | 17.9 / 11.4 dB (≥ 10) | 0.1-30 MHz: 49.3 / 47.1 dB (≥ 45)<br>106-110 MHz: 51.6 / 48.6 dB (≥ 45)<br>80-400 MHz: 33.9 / 31.9 dB (≥ 30) | PASS | 0.0000 dB |
+| aaf_54m | LP7e rp0.02 rs70 x1.02 | 3 | 1.02 / 1.24 dB (≤ 1.5) | 20.5 / 17.7 dB (≥ 15) | 80-400 MHz: 53.8 / 52.1 dB (≥ 50) | PASS | 0.0000 dB |
 | dac_lpf_54m | LP7e rp0.02 rs50 x1.06 | 3 | 0.43 / 0.53 dB (≤ 1.2) | 26.0 / 23.3 dB (≥ 15) | 106-400 MHz: 53.8 / 50.2 dB (≥ 50) | PASS | 0.0000 dB |
-| if_rx_bpf | HP5e+LP5e rs35 x0.9 | 4 | 1.67 / 2.34 dB (≤ 3) | 16.8 / 13.1 dB (≥ 12) | 1-33 MHz: 29.6 / 25.6 dB (≥ 25)<br>88-400 MHz: 29.6 / 28.1 dB (≥ 25) | PASS | 0.0000 dB |
-| if_tx_bpf | HP5e+LP5e rs45 x0.9 | 4 | 1.78 / 2.33 dB (≤ 3) | 16.5 / 13.1 dB (≥ 12) | 1-30 MHz: 34.6 / 33.2 dB (≥ 30)<br>90-400 MHz: 44.7 / 40.9 dB (≥ 40) | PASS | 0.0000 dB |
+| if_rx_bpf | HP5e+LP5e rs35 x0.9 | 4 | 1.67 / 2.35 dB (≤ 3) | 17.2 / 12.8 dB (≥ 12) | 1-33 MHz: 29.2 / 25.2 dB (≥ 25)<br>88-400 MHz: 29.7 / 28.2 dB (≥ 25) | PASS | 0.0000 dB |
+| if_tx_bpf | HP5e+LP5e rs45 x0.9 | 4 | 1.79 / 2.48 dB (≤ 3) | 16.7 / 13.2 dB (≥ 12) | 1-30 MHz: 36.8 / 35.4 dB (≥ 30)<br>90-400 MHz: 44.7 / 40.4 dB (≥ 40) | PASS | 0.0000 dB |
 
 Total inductors on the main board: 33.
 
@@ -184,30 +186,30 @@ pLC shunt arm L in series with C; pLpC shunt arm L parallel C.
 | 6 | sLC | C | 680 pF | CC0402FRNPO9BN681 | C5182457 |
 | 7 | pC | C | 1.5 nF | CC0805FRNPO9BN152 | C541572 |
 | 8 | sLC | L | 3.3 µH | LQW2UAS3R3J0CL | C5788453 |
-| 8 | sLC | C | 220 pF | CC0402FRNPO9BN221 | C326765 |
+| 8 | sLC | C | 240 pF | CC0603GRNPO9BN241 | C7500404 |
 | 9 | pC | C | 1.2 nF | CC0603GRNPO9BN122 | C576796 |
 
 **bpf_80m** (LQW2UAS):
 
 | Arm | Position | Part | Value | MPN | JLC |
 |---|---|---|---|---|---|
-| 0 | sC | C | 430 pF | CC0603JRNPO9BN431 | C309472 |
+| 0 | sC | C | 470 pF | CC0402FRNPO9BN471 | C513551 |
 | 1 | pLC | L | 4.7 µH | LQW2UAS4R7J00L | C703710 |
-| 1 | pLC | C | 2.2 nF | CC0603FRNPO9BN222 | C576780 |
+| 1 | pLC | C | 2.2 nF | CL21C222JBFNNNE | C28260 |
 | 2 | sC | C | 240 pF | CC0603GRNPO9BN241 | C7500404 |
-| 3 | pC | C | 200 pF | CC0603FRNPO9BN201 | C519569 |
+| 3 | pC | C | 180 pF | CC0402FRNPO9BN181 | C541470 |
 | 4 | sLC | L | 1.5 µH | LQW2UAS1R5G0CL | C2044316 |
 | 4 | sLC | C | 300 pF | CC0402JRNPO9BN301 | C5182429 |
 | 5 | pC | C | 330 pF | CC0402FRNPO9BN331 | C541473 |
 | 6 | sLC | L | 2.2 µH | LQW2UAS2R2J00L | C703712 |
-| 6 | sLC | C | 91 pF | CC0402FRNPO9BN910 | C541440 |
-| 7 | pC | C | 620 pF | CC0603FRNPO9BN621 | C5185462 |
+| 6 | sLC | C | 100 pF | 0402CG101J500NT | C1546 |
+| 7 | pC | C | 680 pF | CC0402FRNPO9BN681 | C5182457 |
 
 **bpf_60_40m** (LQW2UAS):
 
 | Arm | Position | Part | Value | MPN | JLC |
 |---|---|---|---|---|---|
-| 0 | sC | C | 820 pF | CC0805FRNPO9BN821 | C527190 |
+| 0 | sC | C | 750 pF | CC0603JRNPO9BN751 | C113798 |
 | 1 | pLC | L | 2.2 µH | LQW2UAS2R2J00L | C703712 |
 | 1 | pLC | C | 1.8 nF | CC0603FRNPO9BN182 | C5182459 |
 | 2 | sC | C | 1 nF | CC0402FRNPO9BN102 | C5182455 |
@@ -228,12 +230,12 @@ pLC shunt arm L in series with C; pLpC shunt arm L parallel C.
 | 1 | pLC | C | 680 pF | CC0402FRNPO9BN681 | C5182457 |
 | 2 | sC | C | 680 pF | CC0402FRNPO9BN681 | C5182457 |
 | 3 | pLC | L | 560 nH | LQW2UASR56G00L | C1333056 |
-| 3 | pLC | C | 4.4 nF (2 x 2200 pF) | CC0603FRNPO9BN222 | C576780 |
+| 3 | pLC | C | 4.4 nF (2 x 2200 pF) | CL21C222JBFNNNE | C28260 |
 | 4 | sC | C | 750 pF | CC0603JRNPO9BN751 | C113798 |
 | 5 | pC | C | 560 pF | CC0402FRNPO9BN561 | C5182456 |
 | 6 | sLC | L | 330 nH | LQW2UASR33G0CL | C6584871 |
-| 6 | sLC | C | 75 pF | CC0402FRNPO9BN750 | C541439 |
-| 7 | pC | C | 430 pF | CC0603JRNPO9BN431 | C309472 |
+| 6 | sLC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
+| 7 | pC | C | 470 pF | CC0402FRNPO9BN471 | C513551 |
 
 **bpf_17_10m** (LQW2UAS):
 
@@ -242,41 +244,41 @@ pLC shunt arm L in series with C; pLpC shunt arm L parallel C.
 | 0 | sC | C | 130 pF | CC0402JRNPO9BN131 | C576705 |
 | 1 | pLC | L | 560 nH | LQW2UASR56G00L | C1333056 |
 | 1 | pLC | C | 680 pF | CC0402FRNPO9BN681 | C5182457 |
-| 2 | sC | C | 68 pF | CC0402FRNPO9BN680 | C389103 |
-| 3 | pC | C | 3.6 pF | CC0402BRNPO9BN3R6 | C541336 |
+| 2 | sC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
+| 3 | pC | C | 3.7 pF | GJM1555C1H3R7WB01D | C2220873 |
 | 4 | sLC | L | 330 nH | LQW2UASR33G0CL | C6584871 |
-| 4 | sLC | C | 20 pF | CC0402FRNPO9BN200 | C327010 |
-| 5 | pC | C | 68 pF | CC0402FRNPO9BN680 | C389103 |
+| 4 | sLC | C | 20 pF | 0402CG200J500NT | C1554 |
+| 5 | pC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
 | 6 | sLC | L | 330 nH | LQW2UASR33G0CL | C6584871 |
-| 6 | sLC | C | 12 pF | CC0402FRNPO9BN120 | C326662 |
+| 6 | sLC | C | 12 pF | GJM1555C1H120FB01D | C161304 |
 | 7 | pC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
 
 **bpf_6m** (LQW2UAS):
 
 | Arm | Position | Part | Value | MPN | JLC |
 |---|---|---|---|---|---|
-| 0 | sC | C | 22 pF | CC0402FRNPO9BN220 | C277482 |
+| 0 | sC | C | 22 pF | 0402CG220J500NT | C1555 |
 | 1 | pLC | L | 560 nH | LQW2UASR56G00L | C1333056 |
 | 1 | pLC | C | 62 pF | CC0402FRNPO9BN620 | C541438 |
-| 2 | sC | C | 9.1 pF | CC0402BRNPO9BN9R1 | C526972 |
+| 2 | sC | C | 9.1 pF | GJM1555C1H9R1BB01D | C497527 |
 | 3 | pLC | L | 330 nH | LQW2UASR33G0CL | C6584871 |
 | 3 | pLC | C | 470 pF | CC0402FRNPO9BN471 | C513551 |
-| 4 | sC | C | 33 pF | CC0402FRNPO9BN330 | C327064 |
+| 4 | sC | C | 33 pF | 0402CG330J500NT | C1562 |
 | 5 | pC | C | 180 pF | CC0402FRNPO9BN181 | C541470 |
 | 6 | sLC | L | 82 nH | LQW2UAS82NG00L | C703708 |
-| 6 | sLC | C | 30 pF | CC0402FRNPO9BN300 | C526980 |
+| 6 | sLC | C | 30 pF | 0603CG300J500NT | C1658 |
 | 7 | pC | C | 130 pF | CC0402JRNPO9BN131 | C576705 |
 
 **aaf_54m** (LQW2UAS):
 
 | Arm | Position | Part | Value | MPN | JLC |
 |---|---|---|---|---|---|
-| 0 | pC | C | 22 pF | CC0402FRNPO9BN220 | C277482 |
+| 0 | pC | C | 22 pF | 0402CG220J500NT | C1555 |
 | 1 | sLC | L | 100 nH | LQW2UASR10G0CL | C1330579 |
 | 1 | sLC | C | 39 pF | CC0402FRNPO9BN390 | C327068 |
 | 2 | pC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
 | 3 | sLC | L | 220 nH | LQW2UASR22F0CL | C3223998 |
-| 3 | sLC | C | 4.7 pF | CC0402BRNPO9BN4R7 | C325453 |
+| 3 | sLC | C | 5.1 pF | GJM1555C1H5R1WB01D | C437506 |
 | 4 | pC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
 | 5 | sLC | L | 120 nH | LQW2UASR12G00L | C703706 |
 | 5 | sLC | C | 24 pF | CC0402FRNPO9BN240 | C541435 |
@@ -294,17 +296,17 @@ pLC shunt arm L in series with C; pLpC shunt arm L parallel C.
 | 3 | sLC | C | 16 pF | CC0402FRNPO9BN160 | C541434 |
 | 4 | pC | C | 62 pF | CC0402FRNPO9BN620 | C541438 |
 | 5 | sLC | L | 150 nH | LQW2UASR15J0CL | C2043109 |
-| 5 | sLC | C | 4.3 pF | CC0402BRNPO9BN4R3 | C541338 |
-| 6 | pC | C | 36 pF | CC0402FRNPO9BN360 | C541436 |
+| 5 | sLC | C | 4.3 pF | GJM1555C1H4R3BB01D | C426034 |
+| 6 | pC | C | 36 pF | GJM1555C1H360FB01D | C415391 |
 
 **if_rx_bpf** (LQW2UAS):
 
 | Arm | Position | Part | Value | MPN | JLC |
 |---|---|---|---|---|---|
-| 0 | sC | C | 75 pF | CC0402FRNPO9BN750 | C541439 |
+| 0 | sC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
 | 1 | pLC | L | 270 nH | LQW2UASR27J00L | C703705 |
 | 1 | pLC | C | 110 pF | CC0603JRNPO9BN111 | C327208 |
-| 2 | sC | C | 36 pF | CC0402FRNPO9BN360 | C541436 |
+| 2 | sC | C | 36 pF | GJM1555C1H360FB01D | C415391 |
 | 3 | pLC | L | 220 nH | LQW2UASR22F0CL | C3223998 |
 | 3 | pLC | C | 180 pF | CC0402FRNPO9BN181 | C541470 |
 | 4 | sC | C | 56 pF | CC0402FRNPO9BN560 | C526981 |
@@ -322,7 +324,7 @@ pLC shunt arm L in series with C; pLpC shunt arm L parallel C.
 |---|---|---|---|---|---|
 | 0 | sC | C | 43 pF | CC0603FRNPO9BN430 | C519493 |
 | 1 | pLC | L | 220 nH | LQW2UASR22F0CL | C3223998 |
-| 1 | pLC | C | 200 pF | CC0603FRNPO9BN201 | C519569 |
+| 1 | pLC | C | 180 pF | CC0402FRNPO9BN181 | C541470 |
 | 2 | sC | C | 27 pF | CC0402FRNPO9BN270 | C277506 |
 | 3 | pLC | L | 150 nH | LQW2UASR15J0CL | C2043109 |
 | 3 | pLC | C | 750 pF | CC0603JRNPO9BN751 | C113798 |
@@ -330,9 +332,9 @@ pLC shunt arm L in series with C; pLpC shunt arm L parallel C.
 | 5 | pC | C | 82 pF | CC0402FRNPO9BN820 | C526982 |
 | 6 | sLC | L | 68 nH | LQW2UAS68NG00L | C703709 |
 | 6 | sLC | C | 43 pF | CC0603FRNPO9BN430 | C519493 |
-| 7 | pC | C | 100 pF | CC0402FRNPO9BN101 | C327198 |
+| 7 | pC | C | 100 pF | 0402CG101J500NT | C1546 |
 | 8 | sLC | L | 100 nH | LQW2UASR10G0CL | C1330579 |
-| 8 | sLC | C | 15 pF | CC0402FRNPO9BN150 | C326803 |
+| 8 | sLC | C | 15 pF | GJM1555C1H150FB01D | C441742 |
 | 9 | pC | C | 62 pF | CC0402FRNPO9BN620 | C541438 |
 
 ## 5. PA board low-pass filters
@@ -396,10 +398,11 @@ Monte Carlo.
 The targets are at the limit of what the stocked parts give. Most PA
 capacitors are 5 % parts (100 V and 200 V C0G with 1 % grade are rare in JLC
 stock), and the tank capacitors set the notch frequencies. The worst-case
-A2 in the Monte Carlo is 6-8 dB below the nominal A2. With 1000 samples
-(`final.py`), 160 m, 60-40 m, 17-15 m and 12-10 m meet all targets. 80 m
-and 30-20 m miss A2 by 0.5-0.9 dB. 6 m misses A2 by 1 dB and the return-loss
-limit by 1.1 dB. The worst case of a 600-sample and a 1000-sample run differ
+A2 in the Monte Carlo is 2-10 dB below the nominal A2. With 1000 samples
+(`final.py`), 160 m, 60-40 m, 30-20 m, 17-15 m and 12-10 m meet all
+targets. 80 m misses A2 by 0.3 dB. 6 m misses A2 by 0.7 dB and the
+return-loss limit by 1.0 dB. (Values after the part merges of section 7
+item 7. Before them, 30-20 m missed A2 by 0.8 dB.) The worst case of a 600-sample and a 1000-sample run differ
 by up to 1 dB, so the margins are not statistically firm. Tried without
 success: larger design margins (attenuation 7-9 dB) and more random starts.
 
@@ -417,13 +420,13 @@ Proposed fixes (not done):
 
 | Band | k | Air-core parts | Strings (nH, PA side first) | IL nom / MC | RL nom / MC | A2 nom / MC (limit) | A3 nom / MC (limit) | MC | ngspice max ΔS21, pass band |
 |---|---|---|---|---|---|---|---|---|---|
-| 160m | 3 | 6 | 500 / 500 / 500+500+360+330 | 0.88 / 1.12 dB | 29.7 / 21.01 dB (≥ 17) | 49.65 / 40.66 dB (≥ 40) | 51.37 / 50.12 dB (≥ 45) | PASS | 0.0000 dB |
-| 80m | 4 | 9 | 56+56+56+56 / 68+68 / 330+330 / 500 | 0.62 / 0.74 dB | 24.55 / 19.96 dB (≥ 17) | 47.69 / 39.45 dB (≥ 40) | 52.26 / 51.54 dB (≥ 45) | FAIL | 0.0000 dB |
+| 160m | 3 | 6 | 500 / 500 / 500+500+360+330 | 0.88 / 1.12 dB | 29.59 / 21.14 dB (≥ 17) | 49.58 / 40.6 dB (≥ 40) | 51.19 / 49.95 dB (≥ 45) | PASS | 0.0000 dB |
+| 80m | 4 | 9 | 56+56+56+56 / 68+68 / 330+330 / 500 | 0.62 / 0.74 dB | 23.47 / 19.71 dB (≥ 17) | 48.69 / 39.67 dB (≥ 40) | 52.55 / 51.98 dB (≥ 45) | FAIL | 0.0000 dB |
 | 60-40m | 4 | 10 | 56+47+47 / 56+56 / 68+68+56+56 / 500 | 0.7 / 0.87 dB | 22.04 / 18.48 dB (≥ 17) | 46.44 / 41.96 dB (≥ 40) | 51.17 / 50.4 dB (≥ 45) | PASS | 0.0000 dB |
-| 30-20m | 5 | 9 | 56 / 56 / 56+22 / 56+22 / 100+100+68 | 0.56 / 0.68 dB | 22.44 / 17.65 dB (≥ 17) | 46.12 / 39.17 dB (≥ 40) | 55.65 / 53.67 dB (≥ 45) | FAIL | 0.0000 dB |
-| 17-15m | 3 | 4 | 47 / 68 / 100+100 | 0.32 / 0.39 dB | 28.03 / 21.63 dB (≥ 17) | 47.36 / 44.78 dB (≥ 40) | 53.61 / 49.78 dB (≥ 45) | PASS | 0.0000 dB |
-| 12-10m | 4 | 4 | 22 / 22 / 68 / 100 | 0.26 / 0.33 dB | 26.9 / 20.16 dB (≥ 17) | 49.69 / 40.72 dB (≥ 40) | 57.41 / 46.46 dB (≥ 45) | PASS | 0.0000 dB |
-| 6m | 4 | 6 | 22 / 22 / 22+22 / 47+47 | 0.21 / 0.32 dB | 23.93 / 15.9 dB (≥ 17) | 54.46 / 44.05 dB (≥ 45) | 56.93 / 51.7 dB (≥ 45) | FAIL | 0.0000 dB |
+| 30-20m | 5 | 9 | 56 / 56 / 56+22 / 56+22 / 100+100+68 | 0.56 / 0.66 dB | 23.0 / 20.32 dB (≥ 17) | 42.74 / 40.29 dB (≥ 40) | 55.1 / 53.24 dB (≥ 45) | PASS | 0.0000 dB |
+| 17-15m | 3 | 4 | 47 / 68 / 100+100 | 0.31 / 0.38 dB | 23.16 / 19.5 dB (≥ 17) | 47.35 / 44.18 dB (≥ 40) | 51.74 / 46.65 dB (≥ 45) | PASS | 0.0000 dB |
+| 12-10m | 4 | 4 | 22 / 22 / 68 / 100 | 0.27 / 0.35 dB | 23.4 / 19.01 dB (≥ 17) | 49.13 / 40.25 dB (≥ 40) | 57.92 / 50.79 dB (≥ 45) | PASS | 0.0000 dB |
+| 6m | 4 | 6 | 22 / 22 / 22+22 / 47+47 | 0.21 / 0.32 dB | 24.12 / 15.97 dB (≥ 17) | 54.59 / 44.31 dB (≥ 45) | 57.04 / 51.91 dB (≥ 45) | FAIL | 0.0000 dB |
 
 Total air-core parts on the PA board: 48 (R_PA = 4.5 ohm).
 
@@ -432,59 +435,59 @@ Total air-core parts on the PA board: 48 (R_PA = 4.5 ohm).
 | Band | Arm | C | Vpk matched / VSWR 3 | Irms | P est. (per part) | Rating | Parts | Tol. |
 |---|---|---|---|---|---|---|---|---|
 | 160m | 0 sC | 400000 pF | 0.6 / 0.8 V | 2.63 A | 0.21 W (0.052 W) | 100 V | 4 x C1206N104J101T (C2940749) | 5 % |
-| 160m | 1 sLC | 620 pF | 16.9 / 24.0 V | 0.13 A | 0.003 W (0.003 W) | 50 V | 1 x CC0805FRNPO9BN621 (C541568) | 1 % |
+| 160m | 1 sLC | 600 pF | 16.9 / 24.0 V | 0.13 A | 0.003 W (0.001 W) | 50 V | 3 x CC0805FRNPO9BN201 (C541566) | 1 % |
 | 160m | 2 pC | 8800 pF | 19.4 / 28.0 V | 2.19 A | 0.19 W (0.048 W) | 50 V | 4 x CC1206FRNPO9BN222 (C541594) | 1 % |
 | 160m | 3 sLC | 3900 pF | 13.1 / 18.8 V | 0.65 A | 0.022 W (0.022 W) | 50 V | 1 x CC1206JRNPO9BN392 (C541503) | 5 % |
 | 160m | 4 pC | 3600 pF | 23.5 / 33.4 V | 1.04 A | 0.058 W (0.029 W) | 50 V | 2 x CC0805FRNPO9BN182 (C541573) | 1 % |
 | 160m | 5 sLC | 780 pF | 32.5 / 48.0 V | 0.33 A | 0.015 W (0.008 W) | 100 V | 2 x CC0805FRNPO0BN391 (C576898) | 1 % |
-| 160m | 6 pC | 2240 pF | 35.4 / 51.8 V | 1.03 A | 0.071 W (0.018 W) | 100 V | 4 x CC0805FRNPO0BN561 (C576903) | 1 % |
+| 160m | 6 pC | 2240 pF | 35.4 / 51.9 V | 1.03 A | 0.071 W (0.018 W) | 100 V | 4 x CC0805FRNPO0BN561 (C576903) | 1 % |
 | 80m | 0 sC | 400000 pF | 0.2 / 0.3 V | 2.67 A | 0.214 W (0.053 W) | 100 V | 4 x C1206N104J101T (C2940749) | 5 % |
-| 80m | 2 pC | 3600 pF | 17.7 / 26.0 V | 1.67 A | 0.116 W (0.058 W) | 50 V | 2 x CC0805FRNPO9BN182 (C541573) | 1 % |
-| 80m | 3 sLC | 3600 pF | 8.1 / 11.7 V | 0.75 A | 0.024 W (0.012 W) | 50 V | 2 x CC0805FRNPO9BN182 (C541573) | 1 % |
-| 80m | 4 pC | 2200 pF | 20.6 / 30.0 V | 1.17 A | 0.068 W (0.068 W) | 50 V | 1 x CC1206FRNPO9BN222 (C541594) | 1 % |
-| 80m | 5 sLC | 390 pF | 28.4 / 40.7 V | 0.28 A | 0.011 W (0.011 W) | 100 V | 1 x CC0805FRNPO0BN391 (C576898) | 1 % |
-| 80m | 6 pC | 1320 pF | 32.4 / 47.1 V | 1.06 A | 0.07 W (0.017 W) | 100 V | 4 x CC0805FRNPO0BN331 (C527075) | 1 % |
-| 80m | 7 sLC | 1020 pF | 16.2 / 24.4 V | 0.44 A | 0.014 W (0.007 W) | 50 V | 2 x CC0805JRNPO9BN511 (C309486) | 5 % |
-| 80m | 8 pC | 540 pF | 36.4 / 53.8 V | 0.5 A | 0.027 W (0.014 W) | 100 V | 2 x CC0805JRNPO0BN271 (C107106) | 5 % |
+| 80m | 2 pC | 3600 pF | 17.9 / 26.1 V | 1.67 A | 0.117 W (0.059 W) | 50 V | 2 x CC0805FRNPO9BN182 (C541573) | 1 % |
+| 80m | 3 sLC | 3600 pF | 8.0 / 11.7 V | 0.75 A | 0.023 W (0.012 W) | 50 V | 2 x CC0805FRNPO9BN182 (C541573) | 1 % |
+| 80m | 4 pC | 2200 pF | 20.4 / 29.9 V | 1.17 A | 0.068 W (0.068 W) | 50 V | 1 x CC1206FRNPO9BN222 (C541594) | 1 % |
+| 80m | 5 sLC | 390 pF | 28.6 / 40.8 V | 0.28 A | 0.011 W (0.011 W) | 100 V | 1 x CC0805FRNPO0BN391 (C576898) | 1 % |
+| 80m | 6 pC | 1320 pF | 32.3 / 47.0 V | 1.05 A | 0.069 W (0.017 W) | 100 V | 4 x CC0805FRNPO0BN331 (C527075) | 1 % |
+| 80m | 7 sLC | 990 pF | 16.1 / 24.2 V | 0.43 A | 0.013 W (0.004 W) | 50 V | 3 x CC0805FRNPO0BN331 (C527075) | 1 % |
+| 80m | 8 pC | 560 pF | 36.4 / 53.7 V | 0.52 A | 0.029 W (0.029 W) | 100 V | 1 x CC0805FRNPO0BN561 (C576903) | 1 % |
 | 60-40m | 0 sC | 400000 pF | 0.1 / 0.2 V | 2.73 A | 0.224 W (0.056 W) | 100 V | 4 x C1206N104J101T (C2940749) | 5 % |
 | 60-40m | 2 pC | 2460 pF | 21.2 / 30.1 V | 2.41 A | 0.235 W (0.078 W) | 50 V | 3 x CC0805FRNPO9BN821 (C527190) | 1 % |
 | 60-40m | 3 sLC | 2040 pF | 13.4 / 19.9 V | 1.32 A | 0.074 W (0.025 W) | 50 V | 3 x CC1206FRNPO9BN681 (C541589) | 1 % |
-| 60-40m | 4 pC | 1120 pF | 24.5 / 34.3 V | 1.25 A | 0.082 W (0.041 W) | 50 V | 2 x CC0805FRNPO9BN561 (C527188) | 1 % |
+| 60-40m | 4 pC | 1120 pF | 24.5 / 34.3 V | 1.25 A | 0.082 W (0.041 W) | 50 V | 2 x CC0805FRNPO0BN561 (C576903) | 1 % |
 | 60-40m | 5 sLC | 820 pF | 24.9 / 37.5 V | 1.0 A | 0.061 W (0.061 W) | 50 V | 1 x CC0805FRNPO9BN821 (C527190) | 1 % |
 | 60-40m | 6 pC | 780 pF | 30.0 / 43.0 V | 0.99 A | 0.061 W (0.031 W) | 100 V | 2 x CC0805FRNPO0BN391 (C576898) | 1 % |
 | 60-40m | 7 sLC | 220 pF | 31.4 / 45.2 V | 0.32 A | 0.015 W (0.015 W) | 100 V | 1 x CC0805GRNPO0BN221 (C576920) | 2 % |
 | 60-40m | 8 pC | 470 pF | 36.8 / 54.9 V | 0.83 A | 0.058 W (0.058 W) | 100 V | 1 x CC0805FRNPO0BN471 (C576900) | 1 % |
 | 30-20m | 0 sC | 400000 pF | 0.2 / 0.2 V | 2.76 A | 0.228 W (0.057 W) | 100 V | 4 x C1206N104J101T (C2940749) | 5 % |
-| 30-20m | 2 pC | 1120 pF | 16.8 / 24.6 V | 1.76 A | 0.129 W (0.065 W) | 50 V | 2 x CC0805FRNPO9BN561 (C527188) | 1 % |
-| 30-20m | 3 sLC | 390 pF | 11.1 / 15.7 V | 0.39 A | 0.01 W (0.01 W) | 50 V | 1 x CC0805FRNPO9BN391 (C527186) | 1 % |
-| 30-20m | 4 pC | 660 pF | 21.4 / 30.6 V | 1.29 A | 0.084 W (0.042 W) | 50 V | 2 x CC0805FRNPO9BN331 (C541564) | 1 % |
-| 30-20m | 5 sLC | 720 pF | 17.5 / 26.3 V | 1.21 A | 0.071 W (0.036 W) | 50 V | 2 x CC0805JRNPO9BN361 (C327150) | 5 % |
-| 30-20m | 6 pC | 400 pF | 26.5 / 37.5 V | 0.96 A | 0.058 W (0.014 W) | 100 V | 4 x CC0805FRNPO0BN101 (C1853576) | 1 % |
-| 30-20m | 7 sLC | 800 pF | 15.3 / 23.4 V | 1.2 A | 0.067 W (0.017 W) | 50 V | 4 x CC0805FRNPO9BN201 (C541566) | 1 % |
-| 30-20m | 8 pC | 360 pF | 30.3 / 43.6 V | 0.97 A | 0.063 W (0.031 W) | 100 V | 2 x CC0805JRNPO0BN181 (C527205) | 5 % |
-| 30-20m | 9 sLC | 156 pF | 39.3 / 56.9 V | 0.57 A | 0.037 W (0.009 W) | 100 V | 4 x CC0805FRNPO0BN390 (C576897) | 1 % |
-| 30-20m | 10 pC | 240 pF | 37.3 / 55.9 V | 0.86 A | 0.062 W (0.031 W) | 100 V | 2 x CC0805GRNPO0BN121 (C1853375) | 2 % |
+| 30-20m | 2 pC | 1120 pF | 17.2 / 24.9 V | 1.79 A | 0.134 W (0.067 W) | 50 V | 2 x CC0805FRNPO0BN561 (C576903) | 1 % |
+| 30-20m | 3 sLC | 390 pF | 10.8 / 15.4 V | 0.38 A | 0.009 W (0.009 W) | 50 V | 1 x CC0805FRNPO0BN391 (C576898) | 1 % |
+| 30-20m | 4 pC | 660 pF | 21.6 / 30.8 V | 1.3 A | 0.085 W (0.042 W) | 50 V | 2 x CC0805FRNPO0BN331 (C527075) | 1 % |
+| 30-20m | 5 sLC | 780 pF | 18.9 / 28.3 V | 1.42 A | 0.094 W (0.047 W) | 50 V | 2 x CC0805FRNPO0BN391 (C576898) | 1 % |
+| 30-20m | 6 pC | 400 pF | 26.5 / 38.0 V | 0.97 A | 0.06 W (0.015 W) | 100 V | 4 x CC0805FRNPO0BN101 (C1853576) | 1 % |
+| 30-20m | 7 sLC | 800 pF | 15.3 / 23.0 V | 1.18 A | 0.065 W (0.016 W) | 50 V | 4 x CC0805FRNPO9BN201 (C541566) | 1 % |
+| 30-20m | 8 pC | 360 pF | 30.3 / 43.7 V | 0.98 A | 0.064 W (0.021 W) | 100 V | 3 x CC0805GRNPO0BN121 (C1853375) | 2 % |
+| 30-20m | 9 sLC | 156 pF | 39.3 / 57.0 V | 0.57 A | 0.037 W (0.009 W) | 100 V | 4 x CC0805FRNPO0BN390 (C576897) | 1 % |
+| 30-20m | 10 pC | 240 pF | 37.3 / 55.9 V | 0.84 A | 0.06 W (0.03 W) | 100 V | 2 x CC0805GRNPO0BN121 (C1853375) | 2 % |
 | 17-15m | 0 sC | 400000 pF | 0.3 / 0.4 V | 2.73 A | 0.223 W (0.056 W) | 100 V | 4 x C1206N104J101T (C2940749) | 5 % |
-| 17-15m | 2 pC | 880 pF | 20.7 / 30.0 V | 2.56 A | 0.256 W (0.064 W) | 50 V | 4 x CC0805FRNPO9BN221 (C541563) | 1 % |
-| 17-15m | 3 sLC | 272 pF | 19.9 / 30.0 V | 0.78 A | 0.036 W (0.009 W) | 50 V | 4 x CC0805FRNPO9BN680 (C541517) | 1 % |
-| 17-15m | 4 pC | 400 pF | 26.2 / 38.4 V | 1.46 A | 0.108 W (0.027 W) | 100 V | 4 x CC0805FRNPO0BN101 (C1853576) | 1 % |
-| 17-15m | 5 sLC | 51 pF | 40.0 / 59.5 V | 0.29 A | 0.016 W (0.016 W) | 100 V | 1 x CC0805JRNPO0BN510 (C2173926) | 5 % |
-| 17-15m | 6 pC | 188 pF | 37.6 / 57.0 V | 1.02 A | 0.077 W (0.019 W) | 100 V | 4 x CC0805FRNPO0BN470 (C576899) | 1 % |
+| 17-15m | 2 pC | 800 pF | 20.8 / 30.1 V | 2.33 A | 0.218 W (0.054 W) | 50 V | 4 x CC0805FRNPO9BN201 (C541566) | 1 % |
+| 17-15m | 3 sLC | 272 pF | 19.7 / 29.6 V | 0.77 A | 0.035 W (0.009 W) | 50 V | 4 x CC0805FRNPO9BN680 (C541517) | 1 % |
+| 17-15m | 4 pC | 400 pF | 26.3 / 39.7 V | 1.52 A | 0.117 W (0.029 W) | 100 V | 4 x CC0805FRNPO0BN101 (C1853576) | 1 % |
+| 17-15m | 5 sLC | 54 pF | 40.6 / 59.2 V | 0.3 A | 0.017 W (0.008 W) | 100 V | 2 x CC1206JRNPOBBN270 (C326944) | 5 % |
+| 17-15m | 6 pC | 188 pF | 37.6 / 57.3 V | 1.0 A | 0.073 W (0.018 W) | 100 V | 4 x CC0805FRNPO0BN470 (C576899) | 1 % |
 | 12-10m | 0 sC | 400000 pF | 0.4 / 0.7 V | 2.76 A | 0.228 W (0.057 W) | 100 V | 4 x C1206N104J101T (C2940749) | 5 % |
-| 12-10m | 2 pC | 480 pF | 15.9 / 23.4 V | 1.51 A | 0.096 W (0.048 W) | 50 V | 2 x CC0805JRNPO9BN241 (C520005) | 5 % |
-| 12-10m | 3 sLC | 390 pF | 11.2 / 16.5 V | 0.86 A | 0.033 W (0.033 W) | 50 V | 1 x CC0805FRNPO9BN391 (C527186) | 1 % |
-| 12-10m | 4 pC | 390 pF | 20.8 / 30.7 V | 1.6 A | 0.116 W (0.039 W) | 50 V | 3 x CC0805JRNPO9BN131 (C520003) | 5 % |
-| 12-10m | 5 sLC | 64 pF | 21.4 / 31.9 V | 0.27 A | 0.009 W (0.002 W) | 50 V | 4 x CC0805JRNPO9BN160 (C519920) | 5 % |
-| 12-10m | 6 pC | 220 pF | 29.0 / 42.3 V | 1.16 A | 0.076 W (0.076 W) | 100 V | 1 x CC0805GRNPO0BN221 (C576920) | 2 % |
-| 12-10m | 7 sLC | 100 pF | 31.3 / 46.8 V | 0.62 A | 0.034 W (0.034 W) | 100 V | 1 x CC0805FRNPO0BN101 (C1853576) | 1 % |
-| 12-10m | 8 pC | 112 pF | 37.8 / 56.6 V | 0.84 A | 0.058 W (0.029 W) | 100 V | 2 x CC0805JRNPO0BN560 (C113822) | 5 % |
+| 12-10m | 2 pC | 480 pF | 15.3 / 23.0 V | 1.48 A | 0.093 W (0.023 W) | 50 V | 4 x CC0805GRNPO0BN121 (C1853375) | 2 % |
+| 12-10m | 3 sLC | 390 pF | 11.6 / 16.7 V | 0.87 A | 0.034 W (0.034 W) | 50 V | 1 x CC0805FRNPO0BN391 (C576898) | 1 % |
+| 12-10m | 4 pC | 400 pF | 20.6 / 30.6 V | 1.64 A | 0.119 W (0.06 W) | 50 V | 2 x CC0805FRNPO9BN201 (C541566) | 1 % |
+| 12-10m | 5 sLC | 62 pF | 21.4 / 31.8 V | 0.26 A | 0.008 W (0.008 W) | 50 V | 1 x CC0805JRNPO0BN620 (C1853085) | 5 % |
+| 12-10m | 6 pC | 220 pF | 29.4 / 42.3 V | 1.16 A | 0.076 W (0.076 W) | 100 V | 1 x CC0805GRNPO0BN221 (C576920) | 2 % |
+| 12-10m | 7 sLC | 100 pF | 30.7 / 46.7 V | 0.62 A | 0.034 W (0.034 W) | 100 V | 1 x CC0805FRNPO0BN101 (C1853576) | 1 % |
+| 12-10m | 8 pC | 108 pF | 37.7 / 56.6 V | 0.81 A | 0.055 W (0.014 W) | 100 V | 4 x CC1206JRNPOBBN270 (C326944) | 5 % |
 | 6m | 0 sC | 400000 pF | 0.9 / 1.3 V | 2.71 A | 0.22 W (0.055 W) | 100 V | 4 x C1206N104J101T (C2940749) | 5 % |
 | 6m | 2 pC | 272 pF | 22.0 / 33.3 V | 2.24 A | 0.208 W (0.052 W) | 50 V | 4 x CC0805FRNPO9BN680 (C541517) | 1 % |
 | 6m | 3 sLC | 108 pF | 13.9 / 20.2 V | 0.53 A | 0.016 W (0.005 W) | 50 V | 3 x CC0805FRNPO9BN360 (C541518) | 1 % |
-| 6m | 4 pC | 124 pF | 27.1 / 39.9 V | 1.2 A | 0.079 W (0.04 W) | 100 V | 2 x CC0805JRNPO0BN620 (C1853085) | 5 % |
-| 6m | 5 sLC | 47 pF | 22.2 / 34.1 V | 0.39 A | 0.014 W (0.014 W) | 50 V | 1 x CC0805FRNPO9BN470 (C326999) | 1 % |
-| 6m | 6 pC | 80 pF | 29.5 / 44.3 V | 0.82 A | 0.046 W (0.011 W) | 100 V | 4 x CC0805JRNPO0BN200 (C326845) | 5 % |
-| 6m | 8 pC | 54 pF | 37.9 / 58.0 V | 0.76 A | 0.05 W (0.025 W) | 100 V | 2 x CC1206JRNPOBBN270 (C326944) | 5 % |
+| 6m | 4 pC | 124 pF | 27.0 / 39.8 V | 1.2 A | 0.079 W (0.039 W) | 100 V | 2 x CC0805JRNPO0BN620 (C1853085) | 5 % |
+| 6m | 5 sLC | 47 pF | 22.3 / 34.2 V | 0.39 A | 0.014 W (0.014 W) | 50 V | 1 x CC0805FRNPO0BN470 (C576899) | 1 % |
+| 6m | 6 pC | 81 pF | 29.5 / 44.3 V | 0.83 A | 0.046 W (0.015 W) | 100 V | 3 x CC1206JRNPOBBN270 (C326944) | 5 % |
+| 6m | 8 pC | 54 pF | 37.9 / 57.9 V | 0.76 A | 0.049 W (0.025 W) | 100 V | 2 x CC1206JRNPOBBN270 (C326944) | 5 % |
 
 ### 5.7 Inductor strings and current
 
@@ -493,27 +496,27 @@ Total air-core parts on the PA board: 48 (R_PA = 4.5 ohm).
 | 160m | 1 | 500 nH | 500 | C42418227 | 2.74 A | 4.3 A | yes |
 | 160m | 3 | 500 nH | 500 | C42418227 | 2.11 A | 4.3 A | yes |
 | 160m | 5 | 1690 nH | 500+500+360+330 | C42418227, C42418227, C42418224, C42418223 | 1.6 A | 4.3 A | yes |
-| 80m | 1 | 224 nH | 56+56+56+56 | C20417004, C20417004, C20417004, C20417004 | 2.67 A | 3.0 A | yes |
-| 80m | 3 | 136 nH | 68+68 | C20417023, C20417023 | 2.44 A | 2.5 A | yes |
-| 80m | 5 | 660 nH | 330+330 | C42418223, C42418223 | 1.73 A | 4.5 A | yes |
-| 80m | 7 | 500 nH | 500 | C42418227 | 1.37 A | 4.3 A | yes |
+| 80m | 1 | 224 nH | 56+56+56+56 | C20417004, C20417004, C20417004, C20417004 | 2.65 A | 3.0 A | yes |
+| 80m | 3 | 136 nH | 68+68 | C20417023, C20417023 | 2.43 A | 2.5 A | yes |
+| 80m | 5 | 660 nH | 330+330 | C42418223, C42418223 | 1.74 A | 4.5 A | yes |
+| 80m | 7 | 500 nH | 500 | C42418227 | 1.36 A | 4.3 A | yes |
 | 60-40m | 1 | 150 nH | 56+47+47 | C20417004, C19191656, C19191656 | 2.73 A | 3.0 A | yes |
 | 60-40m | 3 | 112 nH | 56+56 | C20417004, C20417004 | 2.74 A | 3.0 A | yes |
 | 60-40m | 5 | 248 nH | 68+68+56+56 | C20417023, C20417023, C20417004, C20417004 | 2.33 A | 2.5 A | yes |
 | 60-40m | 7 | 500 nH | 500 | C42418227 | 1.39 A | 4.3 A | yes |
-| 30-20m | 1 | 56 nH | 56 | C20417004 | 2.76 A | 3.0 A | yes |
-| 30-20m | 3 | 56 nH | 56 | C20417004 | 2.39 A | 3.0 A | yes |
-| 30-20m | 5 | 78 nH | 56+22 | C20417004, C19191646 | 2.64 A | 3.0 A | yes |
-| 30-20m | 7 | 78 nH | 56+22 | C20417004, C19191646 | 2.35 A | 3.0 A | yes |
-| 30-20m | 9 | 268 nH | 100+100+68 | C19191687, C19191687, C20417023 | 1.66 A | 1.7 A | yes |
-| 17-15m | 1 | 47 nH | 47 | C19191656 | 2.73 A | 3.0 A | yes |
-| 17-15m | 3 | 68 nH | 68 | C20417023 | 2.31 A | 2.5 A | yes |
-| 17-15m | 5 | 200 nH | 100+100 | C19191687, C19191687 | 1.56 A | 1.7 A | yes |
-| 12-10m | 1 | 22 nH | 22 | C19191646 | 2.76 A | 3.0 A | yes |
-| 12-10m | 3 | 22 nH | 22 | C19191646 | 2.84 A | 3.0 A | yes |
-| 12-10m | 5 | 68 nH | 68 | C20417023 | 1.81 A | 2.5 A | yes |
+| 30-20m | 1 | 56 nH | 56 | C20417004 | 2.75 A | 3.0 A | yes |
+| 30-20m | 3 | 56 nH | 56 | C20417004 | 2.38 A | 3.0 A | yes |
+| 30-20m | 5 | 78 nH | 56+22 | C20417004, C19191646 | 2.84 A | 3.0 A | yes |
+| 30-20m | 7 | 78 nH | 56+22 | C20417004, C19191646 | 2.31 A | 3.0 A | yes |
+| 30-20m | 9 | 268 nH | 100+100+68 | C19191687, C19191687, C20417023 | 1.67 A | 1.7 A | yes |
+| 17-15m | 1 | 47 nH | 47 | C19191656 | 2.65 A | 3.0 A | yes |
+| 17-15m | 3 | 68 nH | 68 | C20417023 | 2.28 A | 2.5 A | yes |
+| 17-15m | 5 | 200 nH | 100+100 | C19191687, C19191687 | 1.55 A | 1.7 A | yes |
+| 12-10m | 1 | 22 nH | 22 | C19191646 | 2.79 A | 3.0 A | yes |
+| 12-10m | 3 | 22 nH | 22 | C19191646 | 2.88 A | 3.0 A | yes |
+| 12-10m | 5 | 68 nH | 68 | C20417023 | 1.79 A | 2.5 A | yes |
 | 12-10m | 7 | 100 nH | 100 | C19191687 | 1.77 A | 1.7 A | NO |
-| 6m | 1 | 22 nH | 22 | C19191646 | 2.71 A | 3.0 A | yes |
+| 6m | 1 | 22 nH | 22 | C19191646 | 2.7 A | 3.0 A | yes |
 | 6m | 3 | 22 nH | 22 | C19191646 | 1.91 A | 3.0 A | yes |
 | 6m | 5 | 44 nH | 22+22 | C19191646, C19191646 | 1.62 A | 3.0 A | yes |
 | 6m | 7 | 94 nH | 47+47 | C19191656, C19191656 | 1.11 A | 3.0 A | yes |
@@ -572,10 +575,28 @@ changes with frequency.
    early.
 8. 12-10 m PA filter: the 100 nH string part (1812SMS-R10, rating 1.7 A,
    estimate) has a worst-case current of 1.77 A at VSWR 3.
-7. Number of different part numbers. The designs use the best stocked
-   value for each position. The result has many different values: about 61
-   part numbers in the main-board filters and about 44 in the PA filters,
-   all JLC "extended" parts (about 3 USD each per order, DECISIONS.md 3.1).
-   A value-reduction pass is the next step: limit the capacitor set to E6
-   values plus two parts in parallel, share values between filters, run
-   `hf_filters.py`, `pa_lpf.py` and `final.py` again.
+7. Number of different part numbers (PLAN.md S8). JLC charges about
+   3 USD for each different "extended" part in an order (DECISIONS.md 3.1).
+   `hardware/common/part_census.py` counts them on each board. `merge.py`
+   removes filter part numbers without a new design run:
+   - One code per value: where the board has the same value and grade
+     twice (Yageo CC in the HF filters, Murata GJM in the wideband
+     filters), the HF filters use the GJM part (4.3, 9.1, 12, 15, 36 pF).
+     PA: a 50 V part goes to the 100 V part of the same value and grade.
+   - Value merges: a position goes to a value that is already on the board
+     or to a JLC basic part (5 % C0G). The search runs the Monte Carlo of
+     the filter tool again (main board: 1000 samples, seed 11, as
+     `final.py`; PA: 600 samples seed 5 as `pa_lpf.py` and 1000 samples
+     seed 21 as `final.py`) and accepts a change only if each mask segment
+     still passes (PA: each worst-case value stays at or above the lower of
+     the target and the value before the change, the voltage rating and
+     the dissipation per part stay inside the rules).
+   - Result (2026-12-10): main-board filters 21 codes fewer (16 value
+     merges, 5 one-code-per-value), PA filters 16 codes fewer (12 value
+     merges, 4 rating swaps). Inductor merges and all wideband LC filter
+     merges failed the check and were not done (`merge.py --search-wb`
+     found no change that keeps every segment). The accepted changes and
+     their statistics are in `part_merges.json`; `final.py` and
+     `pa_lpf.py` apply them. The PA Monte Carlo in `final.py` now uses the
+     tolerance of the selected part (`pa_lpf.cap_tols` gave the 1 % grade
+     for one 5 % part of 12-10 m).

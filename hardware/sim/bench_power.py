@@ -216,7 +216,7 @@ def main():
             meas_regs(regs, t_end * 0.85, t_end) + \
             f"\n.meas tran i_dc avg i(vdc) from={t_end * 0.85} to={t_end}" * ("Vdc " in src[0]) + \
             f"\n.meas tran i_vbus avg i(vbus) from={t_end * 0.85} to={t_end}" * ("Vbus " in src[1])
-        res = sim.run(cir, bench, f"bench_power_{name}")
+        res = sim.run(cir, bench, f"bench_power_{name}", clocks=False)
         ok &= sim.check(res, limits, title or name)
         if "i_dc" in res:
             v = float(src[0].split()[-1].rstrip(")"))
@@ -331,7 +331,7 @@ def main():
     m.append(".meas tran tx_ramp_vms param='4.0/(t_tx_90-t_tx_10)/1000'")
     m.append(".meas tran if_ramp_ms param='(t_if_90-t_if_10)*1000'")
     m.append(".meas tran tx_ramp_ms param='(t_tx_90-t_tx_10)*1000'")
-    res = sim.run(cir, "\n".join(seq + m), "bench_power_seq")
+    res = sim.run(cir, "\n".join(seq + m), "bench_power_seq", clocks=False)
     ok &= sim.check(res, {
         "vhd_gap": (2e-3, None),            # HD3SS3220 tVDD5V_PG >= 2 ms
         "sw_before_1v8": (0.0, None),       # 3V3_A (switch VDD) before 1V8_D
@@ -369,7 +369,7 @@ def main():
         ".meas tran vsys_min min v(vsys) from=34m to=55m",
         ".meas tran vsys_end find v(vsys) at=54m",
     ] + [f".meas tran min_{r.lower()} min v({r}) from=34m to=55m" for r in TOL if r != "VSYS"]
-    res = sim.run(cir, "\n".join(drop), "bench_power_dcdrop")
+    res = sim.run(cir, "\n".join(drop), "bench_power_dcdrop", clocks=False)
     lim = {"st_before": (3.0, None), "st_after": (None, 0.4), "vsys_min": (4.3, None),
            "vsys_end": (4.6, 5.0)}
     for r in TOL:

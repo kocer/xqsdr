@@ -6,6 +6,8 @@
 - Reads hf_filters.json (main board) and pa_lpf_real.json (PA board).
 - Attaches the JLC part of each inductor and capacitor. The designs use only
   values in JLC stock (parts.py: JLC_L, cap_table from jlc_cache.json).
+- Applies the part merges of merge.py (part_merges.json, PLAN.md S8): one
+  code per value, and value merges checked with the same Monte Carlo.
 - Re-checks the JLC stock of each part that the designs use (--refresh).
 - Repeats the Monte Carlo of the main-board filters with 1000 samples.
 - Cross-checks each design with ngspice (spicecheck.py).
@@ -23,10 +25,11 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 from ladder import kinds, E24
 from parts import JLC_L, l_tol
-from synth import report, passes
+from synth import report, passes, fmt
 import spicecheck
 import hf_filters as HF
 import pa_lpf as PA
+import merge
 
 CACHE = os.path.join(HERE, "jlc_cache.json")
 
@@ -89,7 +92,8 @@ def main():
         if n not in hf:
             continue
         sel = hf[n]["selected"]
-        lad = [tuple(a) for a in sel["ladder"]]
+        lad = merge.main_ladder(n, [tuple(a) for a in sel["ladder"]])
+        merged = lad != [tuple(a) for a in sel["ladder"]]
         spec = HF.SPECS[n]
         env = HF.env_for(n)
         fam = spec["fam"]
@@ -103,7 +107,7 @@ def main():
                                   "mpn": mpn, "jlc": code, "stock": stock,
                                   "tol": l_tol(fam, v * 1e9)})
                 else:
-                    p = HF.cpart(v)
+                    p = merge.main_cpart(v)
                     comps.append({"arm": i, "pos": arm[0], "type": "C",
                                   "value_pF": round(v * 1e12, 3), "count": p.get("count", 1),
                                   "part_value_pF": p["pf"] / p.get("count", 1)
@@ -111,7 +115,8 @@ def main():
                                   "mpn": p["mpn"], "jlc": p["jlc"],
                                   "stock": p["stock"], "pkg": p["pkg"], "volt": p["volt"],
                                   "tol": p["tol_rel"]})
-        rep = report(lad, spec["mask"], env, HF.ltol_fn(fam), n=1000, seed=11, ctol=HF.ctol)
+        rep = report(lad, spec["mask"], env, HF.ltol_fn(fam), n=1000, seed=11,
+                     ctol=merge.main_ctol)
         f1, f2 = HF.edges(spec["mask"])
         fpass = list(np.linspace(f1, f2, 5))
         fstop = [x for seg in spec["mask"]["stop"] for x in (seg[0], seg[1])][:6]
@@ -119,8 +124,9 @@ def main():
         out["main_board"][n] = {
             "topology": sel["label"], "inductor_family": fam, "inductors": sel["nL"],
             "mask": spec["mask"], "pass_mc": passes(rep, "mc"), "pass_nominal": passes(rep, "nom"),
-            "report": rep, "info_attenuation_dB": sel.get("info"),
-            "components": comps, "ladder": [list(a) for a in lad], "summary": sel["fmt"],
+            "report": rep, "info_attenuation_dB": HF.info(n, lad) if merged else sel.get("info"),
+            "components": comps, "ladder": [list(a) for a in lad],
+            "summary": fmt(lad) if merged else sel["fmt"],
             "ngspice": sc,
         }
         print(f"{n:12s} MC {'PASS' if passes(rep) else 'FAIL'}  nL {sel['nL']}  "
@@ -136,10 +142,10 @@ def main():
         lad = [tuple(a) for a in q["ladder"]]
         flo, fhi = q["band_MHz"]
         # independent Monte Carlo check (1000 samples, other seed)
-        st = PA.stress(lad, flo * 1e6, fhi * 1e6)
-        sm = PA.stress(lad, flo * 1e6, fhi * 1e6, vswr=1.0)
+        # tolerances of the selected parts (pa_lpf.cap_tols gives the part
+        # of the lowest rating, which is not always the selected part)
         nom, worst = PA.mc(q["name"], lad, q["strings_nH"], flo * 1e6, fhi * 1e6,
-                           PA.cap_tols(lad, st, sm), n=1000, seed=21)
+                           merge.pa_tols(q), n=1000, seed=21)
         t = q["targets"]
         q["mc_check_1000"] = {k: round(v, 2) for k, v in worst.items()}
         q["meets_targets_mc_1000"] = bool(worst["RL"] >= t["RL_dB"] - 3 and worst["A2"] >= t["A2_dB"]

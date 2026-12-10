@@ -78,6 +78,16 @@ related nets in one bank. The FPGA sheet generator reads all files and assigns
 the balls. A net that is in no file stays unconnected at the FPGA and the
 check reports it.
 
+## Part census
+
+JLCPCB charges a setup fee for each different extended part in an order.
+`common/part_census.py` exports the BOM of each board, queries JLCPCB for
+each LCSC code and prints the number of extended codes, the fee and the
+codes grouped by part kind, and the values that use more than one code.
+Before a new part number goes into a generator, look for the same value on
+the board or in the JLC basic library. Filter part merges are made in
+`calc/merge.py` (see `calc/FILTERS.md` section 7).
+
 ## Parallel work
 
 - `main/build.sh gen_NN_name.py` builds only the given generators. A lock
