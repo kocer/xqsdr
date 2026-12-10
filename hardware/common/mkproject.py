@@ -41,7 +41,9 @@ def u():
 
 def root(project, sheets, title=None):
     global ROOT_UUID
-    ROOT_UUID = u()
+    # Deterministic UUIDs: the same project gives the same root and sheet
+    # UUIDs on each build, so parallel or repeated builds agree.
+    ROOT_UUID = str(uuid.uuid5(uuid.NAMESPACE_URL, 'xqsdr/' + project))
     parts = [
         f'(kicad_sch (version {VER}) (generator "mkproject") (uuid "{ROOT_UUID}")',
         '  (paper "A3")',
@@ -58,7 +60,7 @@ def root(project, sheets, title=None):
     # sheet_uuids.json; the sheet generators use them in the symbol
     # instance path.
     for i, (name, stitle, desc) in enumerate(sheets):
-        su = u(); SHEET_UUIDS[name] = su
+        su = str(uuid.uuid5(uuid.NAMESPACE_URL, f'xqsdr/{project}/{name}')); SHEET_UUIDS[name] = su
         col, row = i % 2, i // 2
         x = 30.0 + col * 120.0
         y = 30.0 + row * 40.0

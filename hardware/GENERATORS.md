@@ -62,3 +62,25 @@ All sheets follow these rules. `main/gen_02_clock.py` is the reference sheet.
   is always the complete board. Thus the loading of other blocks is included.
 - Each bench prints PASS/FAIL lines and exits with status 1 on a failure.
   `sim/run_all.sh` runs all benches.
+
+## Nets to the FPGA
+
+Each sheet that connects to the FPGA writes `main/nets/NN_name.json`:
+
+    {"nets": [
+      {"net": "ADC_D0", "dir": "in", "bank_v": 1.8, "clock": false,
+       "group": "adc_data", "note": "AD9251 D0, DDR on DCO"},
+      ...]}
+
+`dir` is seen from the FPGA (in, out, inout, od = open drain). `bank_v` is the
+required VCCIO. `clock: true` asks for a clock-capable ball. `group` keeps
+related nets in one bank. The FPGA sheet generator reads all files and assigns
+the balls. A net that is in no file stays unconnected at the FPGA and the
+check reports it.
+
+## Parallel work
+
+- `main/build.sh gen_NN_name.py` builds only the given generators. A lock
+  serialises builds.
+- The root sheet and the sheet UUIDs are deterministic (`mkproject.py`).
+- Do not commit. Leave the files in the work tree.

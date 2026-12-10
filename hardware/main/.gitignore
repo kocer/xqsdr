@@ -3,3 +3,4 @@ erc.rpt
 *-backups/
 fp-info-cache
 *.lck
+.build.lock
