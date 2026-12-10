@@ -33,4 +33,13 @@ Generated in this repository by `gen_symbols.py` (and its `sym_*.py`
 modules): `AD9251` · `AD9767` · `RTL8211F` · `PE4312` · `ABLNO-V` ·
 `ADP150` · `ADT1-1WT` · `XFMR_CT` · `HR911130A` · `W9825G6KH` ·
 `ADCLK846` · `G6KU-2F-Y` · `G6K-2F-Y` · `G2RL-2-12V` · `INA240A1` ·
-`PGA-103` · `AD8318` · `SN74LVC1T45` · `R_SHUNT_4T`
+`PGA-103` · `AD8318` · `SN74LVC1T45` · `R_SHUNT_4T` · `CYUSB3014-BZXI`
+
+## Footprints
+
+`xqsdr.pretty/BGA-121_10x10mm_Layout11x11_P0.8mm_Ball0.3mm_Pad0.28mm_NSMD`
+is a copy of the KiCad 10 library footprint
+`Package_BGA:TFBGA-121_10x10mm_Layout11x11_P0.8mm` (CC-BY-SA 4.0 with
+the KiCad library exception). Changes: pad diameter 0.40 mm to 0.28 mm
+(Infineon AN70707), mask margin 0.035 mm to 0.05 mm, name and
+description.

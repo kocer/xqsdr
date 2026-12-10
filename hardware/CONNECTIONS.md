@@ -53,6 +53,23 @@ DC_IN (XT30, 9-16 V) - fuse - reverse-polarity FET - TVS -+-> TPS2121 (IN1 = DC,
   5.6 V is 112 % of the nominal coil voltage. OPEN: check the coil maximum.
 - Power-good: each regulator PG or a voltage supervisor goes to the FPGA.
   The switch VDD rails come up before the FPGA drives the switch control pins.
+- TPS2121 (TI SLVSEA3F): absolute maximum 24 V on IN and OUT. A TVS on IN1
+  is mandatory (hot-plug spikes above 30 V are possible). The TPS2121 has no
+  reverse-polarity protection, so the FET in front of IN1 is mandatory.
+  Configuration from the TI 12 V + 5 V example: PR1 = 18.2 kΩ / 5 kΩ,
+  CP2 = 10.2 kΩ / 5 kΩ, OV2 = 23.7 kΩ / 5 kΩ, ILIM = 44.2 kΩ, SS = 1 µF,
+  ST pull-up 10 kΩ. OPEN: recalculate PR1 and OV1 for the 9–16 V input.
+- TPS2553 (bias-tee): RILIM = 86.6 kΩ (271 / 306 / 347 mA min / nom / max).
+  Supply from V5P6 (absolute maximum 7 V). EN has a pull-down, so the bias-tee
+  stays off at power-up. FAULT is open drain and needs a pull-up.
+- USB-only mode needs about 1 A at 5 V. A USB-C source gives that only when it
+  advertises 1.5 A or 3 A on CC. The CC lines go to a comparator or to the FPGA
+  through a divider, so the firmware knows the current limit and selects the
+  modes that fit.
+- LMK00105 sequencing: VDDO must never exceed VDD. Bank A (1.8 V) and bank B
+  (3.3 V) must not rise before the 3.3 V core supply of the LMK00105. Supply
+  the LMK00105 VDD from the first rail in the sequence, or add a sequencing
+  switch on the VDDO rails.
 - Part numbers for the LDOs and bucks: OPEN (low-noise LDO candidates in JLC
   stock: LP5907, TPS7A20, ADP151. Buck candidates: TPS62A01/A02, TPS62933).
 
@@ -61,13 +78,18 @@ DC_IN (XT30, 9-16 V) - fuse - reverse-polarity FET - TVS -+-> TPS2121 (IN1 = DC,
 | Bank | IO | VCCIO | Connected to |
 |---|---|---|---|
 | 6 | 32 | 1.8 V | AD9251 data (14) + DCO + OR, AD9251 SPI (3), SKY13418 control (RX pair 3, TX pair 3), FPGA sample clock from LMK bank A (1, clock pin) |
-| 7 | 32 | 1.8 V | FX3 GPIF II data D0–D31 |
-| 0 | 24 | 1.8 V | FX3 GPIF II control (PCLK, SLCS, SLWR, SLRD, SLOE, PKTEND, A0, A1, FLAGA, FLAGB), FX3 GPIO to FPGA (reset, mode) |
+| 7 | 32 | 1.8 V | FX3 GPIF II, 16 bit: DQ0–DQ15, PCLK, CTL lines (SLCS, SLWR, SLRD, SLOE, PKTEND, A0, A1, FLAGA, FLAGB), FX3 GPIO to FPGA (reset, mode) |
+| 0 | 24 | 3.3 V | LEDs (3), spare IO header (8), debug UART (2), I2C temperature sensor (2), USB-C CC level inputs (2), TPS2121 status |
 | 2 | 32 | 3.3 V | AD9744 data (14) + SLEEP, MAX2871 x2 (CLK, DATA shared; LE, CE, RFOUT_EN, MUX, LD each), LTC5510 EN x2 |
 | 3 | 32 | 3.3 V | PE4312 serial (3), PE42420 control (2), LNA and IF amplifier enables, WB TX driver enable, bias-tee EN and FAULT, HF preamp bypass, HF BPF relay drivers (7), ADC-B relay, RS-485 (TX, RX, DE), PTT_OUT, INTERLOCK_IN, GPS UART (2), PPS, GPS reset, TCXO clock (squared, clock pin) |
-| 1 | 32 | 3.3 V | LEDs (3), TPS2121 status, power-good inputs, spare IO header (8), debug UART (2), I2C temperature sensor (2) |
+| 1 | 32 | 3.3 V | Power-good inputs, regulator enables, HD3SS3220 interrupt and I2C, spare |
 | 8 | config | 3.3 V | Slave SPI configuration from FX3: CCLK, MOSI, MISO, CSSPIN, PROGRAMN, INITN, DONE, CFG straps |
 
+- GPIF II width is 16 bit at 100 MHz (200 MB/s). Reason: in the 32-bit mode
+  the FX3 SPI pins (GPIO53–56) become UART pins (datasheet 001-52136 Rev *Z,
+  Table 7). Then the FX3 cannot load the FPGA or update its flash at run time.
+  Raw mode packs 14-bit samples: 80 MSPS x 14 bit = 140 MB/s, which fits.
+  TX at the full DAC rate is not possible over USB. TX always uses the DUC.
 - Configuration: the FX3 loads the FPGA bitstream through slave SPI at each
   start. The FX3 boot flash holds both the FX3 firmware and the bitstream. A
   W25Q128 footprint on bank 8 (not populated) and 0 Ω CFG strap options allow
@@ -77,6 +99,24 @@ DC_IN (XT30, 9-16 V) - fuse - reverse-polarity FET - TVS -+-> TPS2121 (IN1 = DC,
 - OPEN: the exact ball assignment is generated from the symbol pin data and
   checked by a script (`hardware/common/`), with clock-capable pins for DCO, the
   LMK clock and the TCXO clock.
+
+## 3.1 USB 3 and FX3
+
+- USB-C needs a SuperSpeed multiplexer, because the FX3 has one SuperSpeed
+  lane and the cable can be inserted in two orientations. Without it, one
+  orientation falls back to USB 2. Part: HD3SS3220IRNHR (C701817), which also
+  does the CC logic (UFP/sink) and reports the advertised source current.
+- FX3 boot: PMODE[2:0] = 0Z1 (SPI flash, fall back to USB boot). Straps are
+  resistors only. Do not connect PMODE to FPGA pins (unknown state before
+  configuration). Boot flash W25Q128JVSIQ (C97521, basic part), VIO4 = 3.3 V.
+  A 0 Ω link in series with the flash CS# allows a forced USB boot for flash
+  recovery.
+- FX3 clock: own 19.2 MHz crystal, FSLC straps for 19.2 MHz. The FX3 does not
+  use the 160 MHz chain.
+- Ball D11 (O[60]) stays unconnected.
+- Footprints: FX3 `xqsdr:BGA-121_10x10mm_Layout11x11_P0.8mm_Ball0.3mm_Pad0.28mm_NSMD`
+  (AN70707 pad size). ECP5 `Package_BGA:BGA-256_14.0x14.0mm_Layout16x16_P0.8mm_Ball0.45mm_Pad0.32mm_NSMD`.
+  OPEN: check the ECP5 pad size against the Lattice package drawing.
 
 ## 4. Clock distribution
 
@@ -91,8 +131,16 @@ DC_IN (XT30, 9-16 V) - fuse - reverse-polarity FET - TVS -+-> TPS2121 (IN1 = DC,
 - All five outputs are in use. The DAC data leaves the FPGA in the Q1 domain.
   The FPGA PLL phase setting aligns the data to the DAC CLOCK (setup and hold
   from the AD9744 datasheet).
-- TCXO 40 MHz clipped sine: DC block, 74LVC1G14-class squarer on 3V3_A, then the
-  FPGA bank 3 clock pin.
+- TCXO 40 MHz clipped sine: 10 nF DC block, load about 10 kΩ ∥ 10 pF, then a
+  74LVC1G14-class squarer on 3V3_A with a mid-supply bias, then the FPGA bank 3
+  clock pin.
+- SiT9365: 0.1 µF and 10 µF on VDD. OE pull-up (10 kΩ) when no signal drives it.
+  LVDS output: VOD 300–450 mV, VOS 1.125–1.375 V. DC coupling into the LMK00105
+  is allowed (input VCM 0.5–2.2 V). 100 Ω differential termination at the
+  LMK00105 input. LMK00105 SEL = GND (CLKin). OE pull-up (internal pull-down).
+  Each used output has a 0 Ω series position. Unused outputs stay open.
+- MAX-M10S: pin 15 VIO_SEL stays open for V_IO = 3.3 V. Do not hold TIMEPULSE
+  low at power-up (SAFEBOOT_N connects to it inside the module through 1 kΩ).
 - GPS: MAX-M10S on 3V3_D, UART and TIMEPULSE to bank 3, active antenna supply
   through the module VCC_RF output. OPEN: confirm from the integration manual.
 
