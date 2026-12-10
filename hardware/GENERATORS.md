@@ -16,6 +16,8 @@ All sheets follow these rules. `main/gen_02_clock.py` is the reference sheet.
   Nets that leave the sheet must use the names in `CONNECTIONS.md`. Local nets
   start with the block name (for example `HFRX_`).
 - References are numbered per sheet automatically (sheet 03: R301 ...).
+  The reference lock keeps them when parts are added or removed (see
+  "Reference lock" below).
 - Each part has `fields={"LCSC": "...", "MPN": "..."}`. A part without an
   LCSC code is a part that JLCPCB cannot assemble.
   - R, C, L and FB: on the main board `board.py` sets `b.auto_parts`, and
@@ -45,6 +47,77 @@ All sheets follow these rules. `main/gen_02_clock.py` is the reference sheet.
   this: a symbol with pins 1-8 on a footprint with pads A1, A2, 11 ... 24
   (G6K-2F-Y) has no copper connection and ERC is clean.
   `common/fp_pin_check.py` compares each placed part with its footprint.
+
+## Reference lock
+
+KiCad links a PCB footprint to its symbol by the symbol path
+(`/root_uuid/sheet_uuid/symbol_uuid`) and by the reference. If a build
+changes the references or the symbol UUIDs, "Update PCB from schematic"
+moves the placed footprints to other parts without an error. The lock
+prevents this. Code: `common/reflock.py`, `common/blocks.py`,
+`common/schlib.py`. Lock files: `main/ref_lock.json`, `pa/ref_lock.json`.
+Commit the lock file together with the generator change.
+
+- Identity key of a part: (sheet, prefix, footprint, sorted net names of
+  the pins, unit), plus an occurrence index for parts with equal keys
+  (placement order). A multi-unit part is one item with the keys of all
+  its units.
+- The value is not in the key: a value change keeps the reference.
+- A footprint change changes the key: the part gets a new reference and
+  the old one is retired. The PCB footprint changes anyway.
+- Parts with equal keys (for example decouplers of one rail in one
+  package): an old entry with the same value is used first, then the
+  placement order. A new 1 nF before two 100 nF on the same rail gets a
+  new number; the two 100 nF keep theirs.
+- `b.ic()` and `b.two()` do not number the part when they place it. They
+  write a placeholder; `Sheet.write()` gets the references from the lock
+  when all parts of the sheet are known. `b.ref("U")` also gives a
+  placeholder: give it to each unit of a multi-unit part (`ref=REF`). Do
+  not use the return value of `b.ic()`, `b.two()` or `b.ref()` as text
+  (in a net name, a note or a JSON file): it is the placeholder, not the
+  reference.
+- Order of resolution for one sheet:
+  1. `ref="R250"` (a text) in the generator wins and is recorded.
+  2. Exact key: the locked reference.
+  3. Fuzzy rematch (a net was renamed): an unmatched old item on the same
+     sheet with the same prefix, footprints and units that shares at
+     least half of the nets of the new item. If there is more than one
+     candidate, the pair must be the unique best for each other (most
+     shared nets, then same value). The build prints
+     `ref-lock NN_name: rematched R209 (...; nets OLD -> NEW)`.
+  4. Else a new reference: the next number of the sheet numbering that
+     is in no sheet of the lock (parts or retired). The build prints
+     `new part`.
+  5. An old item without a part: its reference goes to `retired` and is
+     never given again. The build prints `removed part`.
+- A sheet that is not in the lock is seeded: its parts get the numbers of
+  the sheet numbering in placement order (the numbers that the generator
+  gave before the lock existed).
+- Symbol UUID = uuid5(project, sheet, reference, unit). It stays the same
+  while the reference stays the same. Pin, wire, label and other UUIDs are
+  uuid5 of the item text: two builds of the same generator give the same
+  `.kicad_sch` file.
+- Read the `ref-lock` lines of each build. A `new part` or `removed part`
+  that you did not intend is a key change (footprint, or a rename that
+  the rematch did not find).
+- The build stops on a duplicate: one reference on two sheets, one unit
+  twice, or a `ref=` text that another sheet owns. This can come from a
+  git merge of two branches that both added a part. Remove one of the two
+  lines from `ref_lock.json` and build again: that part gets a new number.
+
+Deliberate changes:
+
+- Renumber one part: give `ref="R250"` in the generator and build. The
+  build prints `renumbered R203 -> R250`; R203 is retired. Then you can
+  remove `ref=` again: the lock keeps R250. Or edit the `ref` of its line
+  in `ref_lock.json` and add the old reference to `retired`.
+- Retire a part: remove it from the generator. To retire a number that no
+  part has (keep it free), add it to `retired` of its sheet.
+- Use a retired number again (only before the PCB uses it): remove it from
+  `retired`, then give it with `ref=`.
+- Renumber a complete sheet (only before PCB placement of that sheet):
+  delete the sheet entry from `ref_lock.json` and build that sheet. It is
+  seeded again in placement order. Delete the file to renumber the board.
 
 ## Simulation models
 
@@ -108,7 +181,10 @@ the board or in the JLC basic library. Filter part merges are made in
 
 - `main/build.sh gen_NN_name.py` builds only the given generators. A lock
   serialises builds.
-- The root sheet and the sheet UUIDs are deterministic (`mkproject.py`).
+- The root sheet and the sheet UUIDs are deterministic (`mkproject.py`),
+  and so are the symbol and item UUIDs of each sheet (`schlib.py`).
+- Generators of one board can write the lock at the same time: a file
+  lock (`ref_lock.json.lck`) serialises the read and write of the lock.
 - Do not commit. Leave the files in the work tree.
 
 ## Model writing traps

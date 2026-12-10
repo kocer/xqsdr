@@ -215,6 +215,18 @@ def unit_pins(lib_id, unit):
         r'\(name "([^"]*)".*?\(number "([^"]*)"', common + sub, re.S)}
 
 
+def default_fp(lib_id):
+    """Footprint property of the library symbol ("" if it has none)."""
+    pr = _prop(sym_def(lib_id), "Footprint")
+    mm = re.search(r'"Footprint"\s+"([^"]*)"', pr or "")
+    return mm.group(1) if mm else ""
+
+
+# Placeholder for a reference that the reference lock gives at write()
+# (blocks.Board.ref()). Format: @@REF<n>@@.
+REF_TOKEN = re.compile(r"@@REF\d+@@")
+
+
 def pin_xy(lib_id, num, x, y, rot=0):
     """Absolute position of one pin of a placed symbol.
     The schematic Y axis points down. The symbol Y axis points up.
@@ -258,6 +270,9 @@ class Sheet:
         self.comment = comment
         self.comment2 = comment2
         self.items, self.used = [], []
+        # Functions that write() calls first. Each returns {placeholder:
+        # reference} (blocks.Board: the reference lock, see reflock.py).
+        self.resolvers = []
         self.paper = paper
         self._rots = {}
         # Power symbol counter. It has an offset from the sheet number.
@@ -273,8 +288,23 @@ class Sheet:
         except ValueError:
             self._pwr = 0
 
+    # UUID placeholder. write() replaces it with a deterministic UUID:
+    # a symbol gets uuid5(project, sheet, reference, unit), so the PCB
+    # link (/root/sheet/symbol) stays the same while the reference stays
+    # the same; any other item gets uuid5 of its own text. Thus two
+    # builds of the same generator give the same file.
+    UUID_MARK = "@@UUID@@"
+
     def _u(self):
-        return str(uuid.uuid4())
+        return self.UUID_MARK
+
+    @staticmethod
+    def _pin_uuids(lib_id):
+        """One (pin "n" (uuid)) entry per pin of the symbol (all units:
+        KiCad writes all of them in each unit). Without them KiCad adds
+        them with random UUIDs at the next save."""
+        return "".join(f'\n    (pin "{n}" (uuid "@@PIN:{n}@@"))'
+                       for n in pins(lib_id))
 
     def sym(self, lib_id, ref, val, x, y, rot=0, fp="", unit=1, mirror=None,
             dnp=False, fields=None, sim=True, in_bom=True):
@@ -314,9 +344,7 @@ class Sheet:
         # (Q1001/Q1002 on the PA board had this error). ERC does not
         # find it; fp_pin_check.py does.
         if not fp:
-            pr = _prop(sym_def(lib_id), "Footprint")
-            mm = re.search(r'"Footprint"\s+"([^"]*)"', pr or "")
-            fp = mm.group(1) if mm else ""
+            fp = default_fp(lib_id)
         m = f" (mirror {mirror})" if mirror else ""
         # Extra hidden properties: MPN, LCSC code and the KiCad simulator
         # fields (Sim.Device, Sim.Library, Sim.Name, Sim.Pins, Sim.Params).
@@ -333,7 +361,7 @@ class Sheet:
     (property "Value" "{val}" (at {x} {y-2.54} 0)
       (effects (font (size 1.27 1.27))))
     (property "Footprint" "{fp}" (at {x} {y} 0)
-      (effects (font (size 1.27 1.27)) (hide yes))){extra}
+      (effects (font (size 1.27 1.27)) (hide yes))){extra}{self._pin_uuids(lib_id)}
     (instances (project "{self.project}"
       (path "{self.path}" (reference "{ref}") (unit {unit}))))
   )''')
@@ -354,7 +382,7 @@ class Sheet:
     (uuid "{self._u()}")
     (property "Reference" "{ref}" (at {x} {y} 0) (effects (font (size 1.27 1.27)) (hide yes)))
     (property "Value" "{kind}" (at {x} {y+(3.81 if rot==180 else -3.81)} 0)
-      (effects (font (size 1.27 1.27))))
+      (effects (font (size 1.27 1.27)))){self._pin_uuids(lib_id)}
     (instances (project "{self.project}"
       (path "{self.path}" (reference "{ref}") (unit 1))))
   )''')
@@ -523,7 +551,40 @@ class Sheet:
                     bad.append(((x1, y1, x2, y2), (x3, y3, x4, y4)))
         return bad
 
+    def _uuid(self, name):
+        return str(uuid.uuid5(uuid.NAMESPACE_URL,
+                              f"xqsdr/{self.project}/{self.name}/{name}"))
+
+    def _finalize(self):
+        """Resolve reference placeholders and UUID placeholders."""
+        refs = {}
+        for f in self.resolvers:
+            refs.update(f(self) or {})
+        if refs:
+            rx = re.compile("|".join(re.escape(t) for t in
+                                     sorted(refs, key=len, reverse=True)))
+            self.items = [rx.sub(lambda m: refs[m.group(0)], it) for it in self.items]
+        left = sorted({m for it in self.items for m in REF_TOKEN.findall(it)})
+        if left:
+            raise SystemExit(f"{self.name}: unresolved reference placeholders {left}")
+        seen, out = {}, []
+        for it in self.items:
+            if it.lstrip().startswith("(symbol "):
+                ref = re.search(r'\(property "Reference" "([^"]*)"', it).group(1)
+                unit = re.search(r'\(unit (\S+?)\)', it).group(1)
+                name = f"sym/{ref}/{unit}"
+            else:
+                name = "item/" + it
+            n = seen.get(name, 0)          # equal items: count them
+            seen[name] = n + 1
+            name = name if n == 0 else f"{name}#{n}"
+            it = it.replace(self.UUID_MARK, self._uuid(name), 1)
+            it = re.sub(r"@@PIN:(.*?)@@", lambda m: self._uuid(f"{name}/pin/{m.group(1)}"), it)
+            out.append(it)
+        self.items = out
+
     def write(self, path):
+        self._finalize()
         for a, b in self.overlaps():
             print(f"  ** OVERLAPPING WIRES: {a} and {b} - {self.name}")
         seen, blocks = set(), []
@@ -533,7 +594,7 @@ class Sheet:
                 if key not in seen:
                     seen.add(key); blocks.append(b)
         libs = "\n".join(blocks)
-        out = f'''(kicad_sch (version {VER}) (generator "schlib") (uuid "{self._u()}")
+        out = f'''(kicad_sch (version {VER}) (generator "schlib") (uuid "{self._uuid('file')}")
   (paper "{self.paper}")
   (title_block
     (title "{self.title}")
