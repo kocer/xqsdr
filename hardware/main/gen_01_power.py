@@ -10,16 +10,17 @@ POWER TREE (changes from CONNECTIONS.md section 2 are marked CHANGE)
   VBUS (USB-C, sheet 10) -------------------- TPS2121 (IN1 = DC priority, IN2 = VBUS)
                                                     |
                                                   VSYS (4.3-16 V)
-                    +-------------------------------+------------------+
-               TPS63070 buck-boost              TPS62933F buck (CHANGE: new)
-               V5P6 = 5.61 V                    V3P8 = 3.79 V, 500 kHz
-                    |                                  |
-   TPS7A2050 x4: 5V0_LNA 5V0_IF 5V0_HF 5V0_TX     TPS62A02A buck: 3V3_D -> LP5907-2.5: 2V5_AUX
-     (EN from the FPGA)                                           -> TPS7A2018: 1V8_D
-   TPS7A2050: 5V0_USBC (HD3SS3220 VDD5, CHANGE)   TPS62A02A buck: 1V1_CORE
-   V5P6 direct: TPS2553 bias-tee, relay coils     TPS62A02A buck: 1V2_FX3
-                                                  TPS7A2033: 3V3_LO1, 3V3_LO2
-                                                  LP5907-3.3: 3V3_CLK, 3V3_A -> TPS7A2018: 1V8_A
+        +-------------------------------------------+--------------------------+
+   TPS63070 buck-boost        TPS62933F buck (EN = EN_5V0_TX)       TPS62933F buck
+   V5P6 = 5.61 V              V5P6_TX = 5.61 V, 500 kHz             V3P8 = 3.79 V, 500 kHz
+        |                     (CHANGE: transmit rails only;               |
+        |                      off in USB-only mode and in receive)      |
+   TPS7A2050 x3 (EN from the FPGA):          TPS7A2050: 5V0_TX     TPS62A02A buck: 3V3_D -> LP5907-2.5: 2V5_AUX
+     5V0_LNA 5V0_IF 5V0_HF                   TPS7A2050 x2 (sheet 07):                     -> TPS7A2018: 1V8_D
+   TPS7A2050: 5V0_USBC (HD3SS3220 VDD5)        5V0_IQ, 5V0_IQ2     TPS62A02A buck: 1V1_CORE
+   V5P6 direct: TPS2553 bias-tee,                                  TPS62A02A buck: 1V2_FX3
+     relay coils (TPL7407LA)                                       TPS7A2033: 3V3_LO1, 3V3_LO2
+                                                                   LP5907-3.3: 3V3_CLK, 3V3_A -> TPS7A2018: 1V8_A
 
 CHANGES FROM THE BRIEF AND THE REASONS (data sheet limits, not preferences)
   1. TPS62A02 VIN is 2.5-5.5 V (SLUSEG9E 6.3) and LP5907 VIN is 2.2-5.5 V
@@ -34,59 +35,89 @@ CHANGES FROM THE BRIEF AND THE REASONS (data sheet limits, not preferences)
      LDO (5V0_USBC) from V5P6.
   4. The TPS7A2050 in SOT-23 (DBV) has JLC stock 31. The X2SON (DQN, 1x1 mm)
      version has stock 1497 and the same data sheet; it is used.
+  5. CHANGE 2026-12-10 (power-tree regression after the sheet 06/07 work):
+     the transmit rails 5V0_TX, 5V0_IQ and 5V0_IQ2 (616 mA max) get their
+     own converter V5P6_TX, a second TPS62933F (part already on the
+     board). V5P6 then carries 1.09 A max (55 % of the TPS63070 2 A) instead
+     of 1.71 A. The buck needs VSYS >= 5.61 V / 0.98 + drops = about 6 V:
+     only the DC input (9-16 V) gives that. The transmit rails are off in
+     USB-only mode (the FPGA must not set EN_5V0_TX when PWR_ST_DC is low;
+     if it does, the buck runs in dropout at about VSYS - 0.1 V: no damage,
+     the TX rails are low). The converter EN is EN_5V0_TX: every transmit
+     mode needs the PHA-1+ driver on 5V0_TX, so V5P6_TX is on exactly when
+     a transmit path can be on, and off (no switching spurs) in receive.
 
 CURRENT BUDGET (max or design value; typ in brackets). Sources: data sheets
-in DECISIONS.md section 3, collected 2026-12-10.
-  rail      load                                   current mA          source
-  5V0_LNA   PGA-103+ x2                            240 (194)           Mini-Circuits REV C p.2: 97/120 each
+in DECISIONS.md section 3, collected 2026-12-10. Rating: TPS7A20 300 mA,
+LP5907 250 mA, TPS62A02A 2 A, TPS62933F 3 A, TPS63070 2 A (VIN >= 4.5 V).
+  rail      load                                   current mA          source / use of rating
+  5V0_LNA   PGA-103+ (LNA1)                        120 (97)            Mini-Circuits REV A p.2
+            TQL9092 (LNA2, 5.1k Vbias)              85 (65)            Qorvo Rev E: 65 typ; 85 = design
+                                                                       value +30 % (ESTIMATE)
+            total                                  205 (162)           68 %
   5V0_IF    LTC5510 RX                             113 (105)           ADI 5510fa p.5 (max at R1 4.75k)
-            IF amplifier (PHA-13LN+ class, ASSUMED) 162 (139)          PHA-13LN+ REV A p.2
-            total                                  275 (244)
-  5V0_HF    PHA-13LN+                              162 (139)           REV A p.2
-  5V0_TX    PHA-1+                                 180 (146)           REV F p.2
+            PGA-103+ IF amplifier                  120 (97)            REV A p.2
+            total                                  233 (202)           78 %
+  5V0_HF    PHA-13LN+ (only load; the bypass relays
+            K307/K308 are on V5P6)                 162 (139)           REV A p.2; 54 %
+  5V0_TX    PHA-1+ driver                          180 (146)           REV F p.2
             LTC5510 TX                             113 (105)
-            total                                  293 (251)           TPS7A20 rating 300 mA: 98 %
+            total                                  293 (251)           98 % (both at max at once)
+  5V0_IQ    ADL5375-05 (sheet 07 LDO)              203 (194)           Rev D Table 1; 68 %
+  5V0_IQ2   PGA-103+ TX pre-driver (sheet 07 LDO)  120 (97)            40 %
   5V0_USBC  HD3SS3220 VDD5                           1                 SLLSES1E 5.5: 0.9 max
-  V5P6      relay coils G6K-2F-Y, 4 on (design)    105                 Omron K106: 21.1 mA at 5 V, 26.3 at 5.6 V cold
+  V5P6      5V0_LNA 205 + 5V0_IF 233 + 5V0_HF 162 + 5V0_USBC 1
+            relay coils G6K-2F-Y + 22 ohm, 6 on    147                 K30x (one band), K307, K308, K401,
+                                                                       K501, K502; Omron K106 cold coil
+                                                                       213 ohm: 5.77 V / 235 ohm = 24.5 mA
             TPS2553 bias-tee (when on)             347                 SLVS841G, RILIM 86.6k max limit
-            V5P6 total, WB full duplex, bias-tee on 1261 -> TPS63070 2 A (VIN >= 4.5 V)
-  3V3_LO1   MAX2871                                200 (165)           19-7106 Rev 4 p.2
-  3V3_LO2   MAX2871                                200 (165)
+            total                                 1095 (about 600)     TPS63070 55 %
+  V5P6_TX   5V0_TX 293 + 5V0_IQ 203 + 5V0_IQ2 120  616 (542)           TPS62933F 21 %
+  3V3_LO1   MAX2871                                200 (165)           19-7106 Rev 4 p.2; 67 %
+  3V3_LO2   MAX2871                                200 (165)           67 %
   3V3_CLK   SiT9365 79+4, LMK00105 core 30, bank B 32, bank A (via 1V8_CLK) 15, TCXO 2
-                                                   162 (140)           SiT Rev 1.11 T5, SNAS579G 6.5 + Fig.5
+                                                   162 (140)           SiT Rev 1.11 T5, SNAS579G 6.5 + Fig.5; 65 %
   3V3_A     AD9744 AVDD 36 + CLKVDD 10 + DVDD 14 (if on this rail), PE4312, PE42420,
-            SKY13418 x4 (1 mA total), 1V8_A 86     147 (130)           AD9744 Rev C T1/Fig.32-33, AD9251 Rev B T1
-  1V8_A     AD9251 AVDD                             86 (81)            AD9251 Rev B Table 1
+            SKY13418 x4 (1 mA total), 1V8_A 86     147 (130)           AD9744 Rev C T1/Fig.32-33, AD9251 Rev B T1; 59 %
+  1V8_A     AD9251 AVDD                             86 (81)            AD9251 Rev B Table 1; 29 %
   3V3_D     FPGA VCCIO 3.3 V banks 60, FX3 VIO2-5 + CVDDQ 10, MAX-M10S 15 + antenna 50,
             W25Q128 15, THVD1450 driver on 85, squarers 5, misc 5
             direct                                 245
-            + 1V8_D 120 + 2V5_AUX 60 (LDOs)        425 (250)
+            + 1V8_D 120 + 2V5_AUX 60 (LDOs)        425 (250)           21 %
   1V8_D     FPGA banks 6, 7 40, FX3 VIO1 25, AD9251 DRVDD 15, margin
-                                                   120 (80)            digital.lib estimates, AD9251 T1
-  2V5_AUX   ECP5 VCCAUX                             60 (26)            FPGA-DS-02012 T3.8 16 mA static + PLL
-  1V1_CORE  ECP5 VCC                              1000 (600)           design value; Lattice gives no max
+                                                   120 (80)            digital.lib estimates, AD9251 T1; 40 %
+  2V5_AUX   ECP5 VCCAUX                             60 (26)            FPGA-DS-02012 T3.8 16 mA static + PLL; 24 %
+  1V1_CORE  ECP5 VCC                              1000 (600)           design value; Lattice gives no max; 50 %
   1V2_FX3   FX3 VDD + AVDD 200, U3TX + U3RX 80 (ESTIMATE)
-                                                   280 (200)           001-52136 *Z Table 8 p.34
+                                                   280 (200)           001-52136 *Z Table 8 p.34; 14 %
   V3P8      LDOs 709 + 3V3_D buck 410 + 1V1 buck 340 + 1V2 buck 100
-                                                  1560 -> TPS62933F 3 A
-  VSYS      worst case 14.8 W: 1.65 A at 9 V, 1.23 A at 12 V -> TPS2121 ILIM 3.0 A min,
-            fuse 3 A
+                                                  1560 -> TPS62933F 52 %
+  VSYS      worst case (all chains on, bias-tee on): V5P6 6.1 W + V5P6_TX 3.5 W
+            + V3P8 5.9 W at about 88 % = 17.6 W: 1.96 A at 9 V, 1.47 A at 12 V
+            -> TPS2121 ILIM 3.0 A min, fuse 3 A (65 % at 9 V).
+            bench_power.py dc_min (9 V, all budget maxima): 16.4 W, 1.82 A.
 
 USB-ONLY BUDGET (bench_power.py: consumer models of the other sheets plus
-the typical budget on rails without a model; VBUS 5.0 V)
-  digital base (FPGA, FX3, clocks, ADC/DAC, GPS), RF chains off   3.4 W
-  + HF receive chain on (PHA-13LN+)                               4.3 W
-  + WB receive chain on (LNA x2, mixer, IF amp; LO1 model, CE low) 6.3 W
-  RESULT: base and HF receive fit the USB 3 default 4.5 W (900 mA), with
-  only 0.2 W margin for HF receive. WB receive needs a Type-C source that
-  advertises 1.5 A (7.5 W); with the LO on it is close to that limit.
+the typical budget on rails without a model; VBUS 5.0 V; 2026-12-10 run)
+  digital base (FPGA, FX3, clocks, ADC/DAC, GPS), RF chains off   3.35 W
+  + HF receive chain on (PHA-13LN+)                               4.25 W
+  + WB receive chain on (LNA1, TQL9092, mixer, IF amp; LO1 model, CE low)
+                                                                  5.71 W
+  Transmit: not possible (V5P6_TX needs the DC input, CHANGE 5).
+  RESULT: HF receive is in the Type-C 1.5 A case (7.5 W) with 3.2 W margin
+  and in the USB 3 default 4.5 W (900 mA) with only 0.25 W margin. WB
+  receive needs a Type-C source that advertises 1.5 A (7.5 W).
   The HD3SS3220 reports the advertisement over I2C; the firmware must not
   turn on a chain that the source cannot supply. The ECP5 core current is
   an estimate (digital.lib) and the largest single uncertainty.
+  (The run before 2026-12-10 gave 6.2 W for HF receive: the PHA-13LN+ model
+  drew 278 mA instead of 139 mA, see sim/models/conv.lib.)
 
 DROPOUT (worst case: low input tolerance, high output tolerance)
-  V5P6 min 5.46 V (VFB 0.792 V, 1 % resistors). TPS7A2050 out max 5.08 V +
-  dropout 0.145 V at 300 mA = 5.22 V: margin 0.24 V.
+  V5P6 and V5P6_TX min 5.46 V (VFB 0.792 V, 1 % resistors). TPS7A2050 out
+  max 5.08 V + dropout 0.145 V at 300 mA = 5.22 V: margin 0.24 V.
+  V5P6_TX (buck, maximum duty 98 %, 76 mohm high side + inductor DCR):
+  VSYS >= 5.61 / 0.98 + 0.1 = 5.8 V. DC 9 V gives VSYS 8.7 V: margin 2.9 V.
   V3P8 min 3.68 V (VFB 0.788 V). LP5907-3.3 out max 3.37 V + 0.16 V at
   160 mA = 3.53 V: margin 0.15 V. TPS7A2033 3.35 + 0.10 V = 3.45 V: 0.23 V.
   V3P8 needs VSYS >= 3.8 V / 0.93 (500 kHz, tOFF_MIN 140 ns) = 4.1 V: USB
@@ -96,7 +127,8 @@ THERMAL (junction rise at max current, RthJA from the data sheets)
   TPS7A2050 DQN (166 C/W): 5V0_TX 0.18 W +30 C, 5V0_IF +28 C, 5V0_LNA +24 C.
   TPS7A2033 DBV (187 C/W): 0.10 W +18 C.   LP5907 (193 C/W): +15 C.
   TPS7A2018 1V8_D 0.18 W +34 C, 1V8_A 0.13 W +24 C.
-  TPS63070 (63 C/W, about 0.7 W in the IC at 7 W out): +44 C.
+  TPS63070 (63 C/W, about 0.6 W in the IC at 6.1 W out): +38 C.
+  TPS62933F V5P6_TX: about 0.25 W in the IC at 3.5 W out: about +25 C.
   TPS62933F: about 0.45 W in the IC at 5.9 W out: about +45 C (EVM-class
   copper needed). TPS62A02A 1V1 at 1 A: 0.2 W x 157 C/W = +31 C.
   AO3407A: 1.65 A^2 x 87 mohm = 0.24 W: about +30 C.
@@ -119,6 +151,9 @@ SEQUENCING (bench_power.py checks the order and the times)
      TPS62A02A hold it low; then 100 kohm / 100 nF releases it about 10 ms
      later (FX3 001-52136 Table 23: RESET# >= 1 ms after the supplies are
      stable; PMODE straps on VIO1 = 1V8_D are valid).
+  8. V5P6_TX starts only when the FPGA sets EN_5V0_TX (after configuration,
+     DC input only). The 5V0_TX LDO (and the 5V0_IQ LDOs, EN_5V0_IQ) follow
+     the V5P6_TX soft start (33 nF: 4.8 ms, about 1.2 V/ms).
   The 5V0 RF rails stay off until the FPGA drives EN_5V0_*; 100 kohm
   pull-downs keep them off before configuration (ECP5 I/Os have weak
   pull-downs during configuration, FPGA-TN-02039 p.23). The LTC5510 EN rule
@@ -150,6 +185,12 @@ OTHER VALUES
     (Isat 9 A > 4.15 A input current limit). COUT 4 x 22 uF 25 V. CIN 2 x
     10 uF 50 V. VAUX 100 nF. PS/SYNC from the FPGA (sync 2.1-2.8 MHz), 100k
     to GND = forced PWM before configuration.
+  TPS62933F V5P6_TX: FB 0.8 x (1 + 300k/49.9k) = 5.61 V. L 6.8 uH IHLP-2525
+    (ripple (16 - 5.61) x 0.35 / (6.8 uH x 500 kHz) = 1.07 A p-p at 16 V in;
+    peak 1.15 A at 616 mA, Isat far above). COUT 3 x 22 uF 25 V, CIN 2 x
+    10 uF 50 V, SS 33 nF, BST 100 nF: the V3P8 circuit with the V5P6 divider.
+    EN = EN_5V0_TX (100 kohm pull-down; EN pull-up 0.7 uA x 100 kohm =
+    0.07 V: off).
   TPS62933F FB: 0.8 x (1 + 37.4k/10k) = 3.79 V. L 6.8 uH IHLP-2525
     (Table 10-2: 4.7-6.8 uH at 500 kHz; ripple 0.85 A at 16 V in).
     COUT 3 x 22 uF. RT open: 500 kHz. BST 100 nF.
@@ -406,10 +447,12 @@ def ldo_lp5907(rail, vin, en, vout):
 
 
 # RF 5.0 V rails, EN from the FPGA (main/nets/01_power.json).
+# 5V0_TX gets its input from V5P6_TX (CHANGE 5), the receive rails from V5P6.
 for rail, couts in (("5V0_LNA", ["4.7uF/16V"]), ("5V0_IF", ["47uF/10V", "47uF/10V"]),
                     ("5V0_HF", ["4.7uF/16V"]), ("5V0_TX", ["47uF/10V", "47uF/10V"])):
     en = "EN_" + rail
-    ldo_tps7a20(rail, "V5P6", en, "5.0", "DQN", "1uF/50V", couts)
+    vin = "V5P6_TX" if rail == "5V0_TX" else "V5P6"
+    ldo_tps7a20(rail, vin, en, "5.0", "DQN", "1uF/50V", couts)
     R("100k", en, "GND")
 # HD3SS3220 VDD5: always on.
 ldo_tps7a20("5V0_USBC", "V5P6", "V5P6", "5.0", "DQN", "1uF/50V", ["4.7uF/16V"])
@@ -435,6 +478,28 @@ R("100k", "PG_3V3_A", "3V3_D")
 ldo_tps7a20("1V8_D", "3V3_D", "PG_3V3_A", "1.8", "DBV", "1uF/50V", ["4.7uF/16V"])
 ldo_lp5907("2V5_AUX", "3V3_D", "PWR_CORE_EN", "2.5")
 
+# ====================================================================== TPS62933F -> V5P6_TX
+# CHANGE 5: transmit rails (5V0_TX here, 5V0_IQ and 5V0_IQ2 on sheet 07).
+# Placed last so that the references of the other parts do not change.
+b.ic("Regulator_Switching:TPS62933F", "TPS62933FDRLR",
+     {"1": "NC", "2": "EN_5V0_TX", "3": "VSYS", "4": "GND", "5": "PWR_V5P6TX_SW",
+      "6": "PWR_V5P6TX_BST", "7": "PWR_V5P6TX_SS", "8": "PWR_V5P6TX_FB"},
+     fp="Package_TO_SOT_SMD:SOT-583-8",
+     fields={"LCSC": "C5219272", "MPN": "TPS62933FDRLR",
+             **sim("TPS62933", "3=VIN 2=EN 7=SS 5=SW 8=FB 4=GND")})
+C("100nF/50V", "PWR_V5P6TX_BST", "PWR_V5P6TX_SW")
+C("33nF/50V", "PWR_V5P6TX_SS")
+L("6.8uH", "PWR_V5P6TX_SW", "V5P6_TX", FP_IHLP, "C506575", "IHLP2525CZER6R8M01")
+R("300k", "V5P6_TX", "PWR_V5P6TX_FB")
+R("49.9k", "PWR_V5P6TX_FB", "GND")
+for _ in range(2):
+    C("10uF/50V", "VSYS")
+C("100nF/50V", "VSYS")
+for _ in range(3):
+    C("22uF/25V", "V5P6_TX")
+flag("V5P6_TX")
+tp("V5P6_TX")
+
 write(s)
 
 # FPGA nets (GENERATORS.md "Nets to the FPGA"). Bank plan: CONNECTIONS.md
@@ -451,7 +516,9 @@ NETS = [
              "clock 2.1-2.8 MHz = synchronised switching"},
 ] + [{"net": f"EN_{r}", "dir": "out", "bank_v": 3.3, "clock": False, "group": "power",
       "note": f"TPS7A2050 EN for {r}, 100 kohm pull-down, high = on (VEN(HI) 0.9 V)"
-              + (" ; also turns the LTC5510 on (mixer EN = rail)" if r in ("5V0_IF", "5V0_TX") else "")}
+              + (" ; also turns the LTC5510 on (mixer EN = rail)" if r in ("5V0_IF", "5V0_TX") else "")
+              + (" ; also EN of the TPS62933F V5P6_TX buck (all transmit rails). "
+                 "DC input only: keep low when PWR_ST_DC is low" if r == "5V0_TX" else "")}
      for r in ("5V0_LNA", "5V0_IF", "5V0_HF", "5V0_TX")]
 import json, os  # noqa: E402
 from board import HERE  # noqa: E402

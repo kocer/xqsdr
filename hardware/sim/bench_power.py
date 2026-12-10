@@ -29,10 +29,21 @@ running oscillator forces a 1 ns time step; the power bench runs 100 ms).
 regulator model.
 
 Loads: rails with a consumer model on another sheet (ECP5, FX3, clock,
-HD3SS3220, flash, RS-485) use that model. Rails without a consumer model
-yet get a resistor for the typical load from the budget in gen_01_power.py.
-The "max" cases add the budget maximum to rails without a model, and the
-difference (max - typ) on top of the model on the other rails.
+HD3SS3220, flash, RS-485, RF amplifiers) use that model. A consumer model
+counts also when it is behind 0 ohm links, inductors (chokes) or ferrite
+beads (the RF amplifiers get their supply that way). Rails without a
+consumer model yet get a resistor for the typical load from the budget in
+gen_01_power.py. The "max" cases add the budget maximum to rails without a
+model, and the difference (max - typ) on top of the model on the other
+rails.
+
+Regulators: every instance of a regulator model (PORTS) on any sheet gets
+ammeters and a line in the regulator table (sheet 07 has the 5V0_IQ and
+5V0_IQ2 LDOs).
+
+Transmit rails (V5P6_TX, 5V0_TX, 5V0_IQ, 5V0_IQ2): DC input only. The USB
+cases keep EN_5V0_TX and EN_5V0_IQ low; in dc_drop the FPGA turns them off
+1 ms after the DC input is removed (PWR_ST_DC goes low).
 """
 import re
 import sys
@@ -40,24 +51,29 @@ import sim
 
 # rail: (volts, typ A, max A) -- gen_01_power.py budget table
 BUDGET = {
-    "5V0_LNA": (5.0, 0.194, 0.240), "5V0_IF": (5.0, 0.244, 0.275),
+    "5V0_LNA": (5.0, 0.162, 0.205), "5V0_IF": (5.0, 0.202, 0.233),
     "5V0_HF": (5.0, 0.139, 0.162), "5V0_TX": (5.0, 0.251, 0.293),
+    "5V0_IQ": (5.0, 0.194, 0.203), "5V0_IQ2": (5.0, 0.097, 0.120),
     "3V3_LO1": (3.3, 0.165, 0.200), "3V3_LO2": (3.3, 0.165, 0.200),
     "3V3_CLK": (3.3, 0.140, 0.162), "3V3_A": (3.3, 0.044, 0.061),
     "1V8_A": (1.8, 0.081, 0.086), "3V3_D": (3.3, 0.150, 0.245),
     "1V8_D": (1.8, 0.080, 0.120), "2V5_AUX": (2.5, 0.026, 0.060),
     "1V1_CORE": (1.107, 0.600, 1.000), "1V2_FX3": (1.2, 0.200, 0.280),
-    "V5P6": (5.61, 0.024, 0.452), "5V0_USBC": (5.0, 0.001, 0.001),
+    "V5P6": (5.61, 0.024, 0.494), "5V0_USBC": (5.0, 0.001, 0.001),
 }
 # rail: (low, high) tolerance at the load
 TOL = {
-    "VSYS": (4.0, 16.5), "V5P6": (5.45, 5.77), "V3P8": (3.68, 3.90),
+    "VSYS": (4.0, 16.5), "V5P6": (5.45, 5.77), "V5P6_TX": (5.45, 5.77),
+    "V3P8": (3.68, 3.90),
     "3V3_D": (3.20, 3.40), "1V1_CORE": (1.045, 1.155), "1V2_FX3": (1.15, 1.25),
     "1V8_D": (1.71, 1.89), "2V5_AUX": (2.375, 2.625), "3V3_A": (3.20, 3.40),
     "3V3_CLK": (3.135, 3.465), "3V3_LO1": (3.0, 3.6), "3V3_LO2": (3.0, 3.6),
     "1V8_A": (1.70, 1.90), "5V0_LNA": (4.75, 5.25), "5V0_IF": (4.75, 5.25),
-    "5V0_HF": (4.75, 5.25), "5V0_TX": (4.75, 5.25), "5V0_USBC": (4.5, 5.5),
+    "5V0_HF": (4.75, 5.25), "5V0_TX": (4.75, 5.25), "5V0_IQ": (4.75, 5.25),
+    "5V0_IQ2": (4.75, 5.25), "5V0_USBC": (4.5, 5.5),
 }
+# Rails that are on only with the DC input (transmit).
+TX_RAILS = ("V5P6_TX", "5V0_TX", "5V0_IQ", "5V0_IQ2")
 # Sources: ECP5 VCC 1.1 V +-5 % (FPGA-DS-02012 Table 3.3), VCCAUX 2.5 V +-5 %,
 # FX3 VDD 1.15-1.25 V (001-52136 Table 8), MAX2871 3.0-3.6 V, LMK00105/SiT9365
 # 3.3 V +-5 %, AD9251 1.7-1.9 V, HD3SS3220 VDD5 4.5-5.5 V, RF MMIC 5 V +-5 %.
@@ -68,7 +84,8 @@ PORTS = {"TPS7A20": (0, 2), "LP5907": (0, 3), "TPS62A02": (0, 1),
          "TPS62933": (0, 3), "TPS63070": (0, 3), "TPS2121": (None, 2)}
 RATING = {"TPS7A20": 0.300, "LP5907": 0.250, "TPS62A02": 2.0, "TPS62933": 3.0,
           "TPS63070": 2.0, "TPS2121": 3.0}
-EN_NETS = ("EN_5V0_LNA", "EN_5V0_IF", "EN_5V0_HF", "EN_5V0_TX")
+EN_NETS = ("EN_5V0_LNA", "EN_5V0_IF", "EN_5V0_HF", "EN_5V0_TX", "EN_5V0_IQ")
+EN_TX = ("EN_5V0_TX", "EN_5V0_IQ")
 
 
 def prepare():
@@ -89,7 +106,7 @@ def prepare():
                 out.append(f"R{toks[0]}_osc {nodes[0]} 0 1.8k")
                 continue
             ref = toks[0][1:]
-            if model in PORTS and re.match(r"^U1\d\d$", ref):
+            if model in PORTS:
                 pi, po = PORTS[model]
                 params = [t for t in toks if "=" in t]
                 new = list(nodes)
@@ -105,16 +122,52 @@ def prepare():
     return ("\n".join(out + extra) + "\n", unmod), regs
 
 
+def _value(tok):
+    """Numeric value of a SPICE value token (None if it is not a number)."""
+    m = re.match(r"^([0-9.]+(?:e[-+]?\d+)?)(meg|[fpnumk])?", tok, re.I)
+    if not m:
+        return None
+    mult = {None: 1, "f": 1e-15, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3,
+            "k": 1e3, "meg": 1e6}[(m.group(2) or "").lower() or None]
+    return float(m.group(1)) * mult
+
+
 def modelled_rails(text):
-    """Rails that have a consumer model on another sheet."""
-    have = set()
+    """Rails that have a consumer model (an X instance that is not a
+    regulator model) on the rail itself or behind 0 ohm links (1 mohm after
+    sim.fix), inductors or ferrite bead models (FB*)."""
+    parent = {}
+
+    def find(a):
+        while parent.get(a, a) != a:
+            parent[a] = parent.get(parent[a], parent[a])
+            a = parent[a]
+        return a
+
+    def join(a, b):
+        parent[find(a)] = find(b)
+
+    consumers = []
     for line in text.splitlines():
         toks = line.split()
-        if not line.startswith("X") or re.match(r"^XU1\d\d$", toks[0]):
+        if not toks or toks[0][0] in "*.":
             continue
-        for t in toks[1:]:
-            have.add(t.upper())
-    return {r for r in BUDGET if r.upper() in have}
+        kind = toks[0][0].upper()
+        if kind == "R" and len(toks) >= 4:
+            v = _value(toks[3])
+            if v is not None and v <= 1.0:
+                join(toks[1].upper(), toks[2].upper())
+        elif kind == "L" and len(toks) >= 4:
+            join(toks[1].upper(), toks[2].upper())
+        elif kind == "X":
+            plain = [t.upper() for t in toks if "=" not in t]
+            model = plain[-1]
+            if model.startswith("FB") and len(plain) == 4:
+                join(plain[1], plain[2])
+            elif model not in PORTS:
+                consumers.append(plain[1:-1])
+    have = {find(n) for nodes in consumers for n in nodes}
+    return {r for r in BUDGET if find(r.upper()) in have}
 
 
 def loads(text, mode):
@@ -156,13 +209,22 @@ def meas_regs(regs, t0, t1):
     return "\n".join(m)
 
 
-def fpga_en(level, t_on=None):
-    """The FPGA drives the RF enables through 1 kohm (3.3 V bank)."""
+def fpga_en(level, t_on=None, tx_off=None):
+    """The FPGA drives the RF enables through 1 kohm (3.3 V bank).
+    tx_off: time at which the FPGA sets the transmit enables low."""
     if t_on is None:
         src = f"Vfpga int_fpga 0 dc {level}"
     else:
         src = f"Vfpga int_fpga 0 pwl(0 0 {t_on} 0 {t_on + 1e-6} 3.3)"
-    return "\n".join([src] + [f"Rfpga_{n} int_fpga {n} 1k" for n in EN_NETS])
+    lines = [src]
+    if tx_off is not None:
+        # 50 us edge: a 1 us step of 600 mA load stops the solver
+        # (timestep too small in the V3P8 buck model).
+        lines.append(f"Vfpga_tx int_fpga_tx 0 pwl(0 {level} {tx_off} {level} {tx_off + 50e-6} 0)")
+    for n in EN_NETS:
+        node = "int_fpga_tx" if (tx_off is not None and n in EN_TX) else "int_fpga"
+        lines.append(f"Rfpga_{n} {node} {n} 1k")
+    return "\n".join(lines)
 
 
 def steady(dc, vbus, en, mode):
@@ -251,7 +313,8 @@ def main():
          title="DC 16 V, maximum load (OV1 must not trip)", show_regs=True)
 
     # ---- USB only
-    no_rf = {f"v_{r.lower()}": TOL[r] for r in TOL if not r.startswith("5V0_") or r == "5V0_USBC"}
+    no_rf = {f"v_{r.lower()}": TOL[r] for r in TOL
+             if (not r.startswith("5V0_") or r == "5V0_USBC") and r not in TX_RAILS}
     no_rf["v_vsys"] = (4.6, 5.0)
     r = case("usb_base", steady(None, 5.0, False, "typ"), "typ", no_rf,
              title="USB 5.0 V only, RF chains off (digital base)")
@@ -313,6 +376,9 @@ def main():
     m.append(".meas tran lmk_vddo_minus_vdd max par('v(1v8_clk)-v(3v3_clk)') from=0 to=100m")
     m.append(".meas tran v1v1_end find v(1v1_core) at=99m")
     m.append(".meas tran v5p6_end find v(v5p6) at=99m")
+    m.append(".meas tran v5p6tx_end find v(v5p6_tx) at=99m")
+    m.append(".meas tran v5p6tx_before max v(v5p6_tx) from=0 to=79m")
+    m.append(".meas tran iq_end find v(5v0_iq) at=99m")
     for p in ("vhd_gap", "core_after_io", "aux_after_io", "rst_margin", "sw_before_1v8",
               "fx3_ramp_1v2", "fx3_ramp_3v3", "fx3_ramp_1v8", "ecp5_ramp_1v1",
               "if_ramp", "tx_ramp"):
@@ -347,6 +413,8 @@ def main():
         "tx_ramp_vms": (None, 20.0),
         "lmk_vddo_minus_vdd": (None, 0.3),  # LMK00105 VDDO <= VDD (sheet 02)
         "v1v1_end": TOL["1V1_CORE"], "v5p6_end": TOL["V5P6"],
+        "v5p6tx_end": TOL["V5P6_TX"], "iq_end": TOL["5V0_IQ"],
+        "v5p6tx_before": (None, 0.5),       # transmit converter off before EN_5V0_TX
     }, "power-up sequence from 0 V (DC 12 V)")
     for k in ("t_vsys_4", "t_v5p6_90", "t_usbc_95", "t_v3p8_90", "t_3v3a_vit", "t_3v3d_10",
               "t_3v3d_95", "t_1v8d_10", "t_1v8d_95", "t_1v1_10", "t_2v5_10", "t_1v2_95",
@@ -360,7 +428,7 @@ def main():
     drop = [
         "Vdc PWR_DCIN_RAW 0 pwl(0 0 0.2m 0 1.2m 12 35m 12 36m 0)",
         "Vbus VBUS 0 pwl(0 0 0.2m 0 1.2m 5.0)",
-        fpga_en(3.3),
+        fpga_en(3.3, tx_off=36e-3),
         loads(text, "typ"),
         common,
         ".tran 10u 55m 0 20u",
@@ -368,14 +436,15 @@ def main():
         ".meas tran st_after find v(pwr_st_dc) at=54m",
         ".meas tran vsys_min min v(vsys) from=34m to=55m",
         ".meas tran vsys_end find v(vsys) at=54m",
-    ] + [f".meas tran min_{r.lower()} min v({r}) from=34m to=55m" for r in TOL if r != "VSYS"]
+    ] + [f".meas tran min_{r.lower()} min v({r}) from=34m to=55m" for r in TOL
+         if r != "VSYS" and r not in TX_RAILS]
     res = sim.run(cir, "\n".join(drop), "bench_power_dcdrop", clocks=False)
     lim = {"st_before": (3.0, None), "st_after": (None, 0.4), "vsys_min": (4.3, None),
            "vsys_end": (4.6, 5.0)}
     for r in TOL:
-        if r != "VSYS":
+        if r != "VSYS" and r not in TX_RAILS:
             lim[f"min_{r.lower()}"] = (TOL[r][0], None)
-    ok &= sim.check(res, lim, "DC removed at 35 ms, USB 5 V remains")
+    ok &= sim.check(res, lim, "DC removed at 35 ms, USB 5 V remains (TX enables off at 36 ms)")
 
     print("RESULT:", "PASS" if ok else "FAIL")
     return 0 if ok else 1

@@ -134,7 +134,7 @@
    "bank_v": 3.3,
    "clock": false,
    "group": "power",
-   "note": "TPS7A2050 enable of 5V0_IQ (ADL5375), 10 kohm pull-down"
+   "note": "TPS7A2050 enable of 5V0_IQ (ADL5375) and 5V0_IQ2 (pre-driver), 10 kohm pull-down; the input V5P6_TX is on only with EN_5V0_TX"
   },
   {
    "net": "WBTX_SB_V1",

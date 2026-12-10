@@ -199,13 +199,17 @@ Gin int_in int_vb int_in int_vb 0.01667
 Bp int_p GND V = V(int_in, int_vb)
 Rp int_p int_f 1k
 Cp int_f GND 0.1061p
-* DC bias current from the low-passed drain voltage (0.16 Hz): the
-* 0.0338 mA/mV supply sensitivity is a DC property, it must not load the
-* RF output (33.8 mS would be a 30 ohm output resistance).
+* DC bias current from the low-passed drain voltage (160 Hz, as PGA103 in
+* rf.lib): the 0.0338 mA/mV supply sensitivity is a DC property, it must
+* not load the RF output (33.8 mS would be a 30 ohm output resistance; at
+* 1.8 MHz the filter leaves 3 uS). Both branches use the filtered voltage.
+* (Before 2026-12-10: 1 Mohm x 1 uF = 1 s. In a power-up transient of
+* 40-100 ms the filter output stayed below 2.5 V, so the start-up branch
+* V(RFOUT) x 0.1389 / 2.5 gave 278 mA at 5 V, twice the data sheet value.)
 Bvd int_vd GND V = V(RFOUT,GND)
-Rvd int_vd int_vf 1e6
+Rvd int_vd int_vf 1k
 Cvd int_vf GND 1u
-Bo RFOUT GND I = (V(int_vf,GND) > 2.5 ? 0.1389 + 0.0338*(V(int_vf,GND)-5) : V(RFOUT,GND)*0.1389/2.5)
+Bo RFOUT GND I = (V(int_vf,GND) > 2.5 ? 0.1389 + 0.0338*(V(int_vf,GND)-5) : V(int_vf,GND)*0.1389/2.5)
 + + 0.13 * tanh(0.52 * V(int_f) / 0.13)
 Ro RFOUT int_o 200
 Co int_o GND 10n

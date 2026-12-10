@@ -32,29 +32,31 @@ VBUS (USB-C, 5 V) -------------------------------------------+
 DC_IN (XT30, 9-16 V) - fuse 3 A - P-FET (AO3407A) - TVS1800 -+-> TPS2121 (IN1 = DC, priority; IN2 = VBUS)
                                                                  |
                                                                VSYS (4.3-16 V)
-                              +----------------------------------+----------------------+
-                     TPS63070 buck-boost                                   TPS62933F buck, 500 kHz
-                     V5P6 (5.61 V)                                         V3P8 (3.79 V)
-                              |                                                      |
-  TPS7A2050 (EN from FPGA): 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_TX    TPS62A02A: 3V3_D --> LP5907-2.5: 2V5_AUX (ECP5 VCCAUX)
-  TPS7A2050 (always on):    5V0_USBC (HD3SS3220 VDD5)                           --> TPS7A2018: 1V8_D
-  V5P6 direct: TPS2553 bias-tee, relay coils                   TPS62A02A: 1V1_CORE (ECP5 VCC)
-                                                               TPS62A02A: 1V2_FX3 (FX3 VDD, AVDD, U3 PHY)
-                                                               TPS7A2033: 3V3_LO1, 3V3_LO2 (MAX2871 #1, #2)
-                                                               LP5907-3.3: 3V3_CLK (sheet 02)
-                                                               LP5907-3.3: 3V3_A --> TPS7A2018: 1V8_A (AD9251 AVDD)
+              +--------------------------------------------------+--------------------------------+
+     TPS63070 buck-boost                   TPS62933F buck, 500 kHz                  TPS62933F buck, 500 kHz
+     V5P6 (5.61 V)                         V5P6_TX (5.61 V), EN = EN_5V0_TX         V3P8 (3.79 V)
+              |                            (DC input only)                                   |
+  TPS7A2050 (EN from FPGA):                          |                 TPS62A02A: 3V3_D --> LP5907-2.5: 2V5_AUX (ECP5 VCCAUX)
+    5V0_LNA, 5V0_IF, 5V0_HF          TPS7A2050: 5V0_TX (EN_5V0_TX)                     --> TPS7A2018: 1V8_D
+  TPS7A2050 (always on):             TPS7A2050 x2 (sheet 07): 5V0_IQ,  TPS62A02A: 1V1_CORE (ECP5 VCC)
+    5V0_USBC (HD3SS3220 VDD5)          5V0_IQ2 (EN_5V0_IQ)             TPS62A02A: 1V2_FX3 (FX3 VDD, AVDD, U3 PHY)
+  V5P6 direct: TPS2553 bias-tee,                                       TPS7A2033: 3V3_LO1, 3V3_LO2 (MAX2871 #1, #2)
+    relay coils (TPL7407LA)                                            LP5907-3.3: 3V3_CLK (sheet 02)
+                                                                       LP5907-3.3: 3V3_A --> TPS7A2018: 1V8_A (AD9251 AVDD)
 ```
 
 Rail loads:
 
-| Rail | Loads |
+| Rail | Loads (max mA, use of the regulator rating) |
 |---|---|
-| 5V0_LNA | PGA-103+ x2 (LNA1, LNA2) |
-| 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ), IF amplifier |
-| 5V0_HF | PHA-13LN+ HF preamp |
-| 5V0_TX | PHA-1+ driver, LTC5510 TX (EN = rail through 10 kΩ) |
-| 5V0_IQ | ADL5375-05 (203 mA max). Own TPS7A2050 on sheet 07 from V5P6, EN_5V0_IQ from the FPGA |
-| V5P6 | TPS2553 bias-tee, relay coils through TPL7407L |
+| 5V0_LNA | PGA-103+ (LNA1) 120, TQL9092 (LNA2) 85: 205 mA, 68 % |
+| 5V0_IF | LTC5510 RX (EN = rail through 10 kΩ) 113, PGA-103+ IF amplifier 120: 233 mA, 78 % |
+| 5V0_HF | PHA-13LN+ HF preamp: 162 mA, 54 %. The preamp bypass relays K307/K308 are on V5P6 |
+| 5V0_TX | PHA-1+ driver 180, LTC5510 TX (EN = rail through 10 kΩ) 113: 293 mA, 98 %. Input V5P6_TX |
+| 5V0_IQ | ADL5375-05: 203 mA, 68 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ from the FPGA |
+| 5V0_IQ2 | PGA-103+ TX pre-driver: 120 mA, 40 %. TPS7A2050 on sheet 07 from V5P6_TX, EN_5V0_IQ |
+| V5P6 | 5V0_LNA, 5V0_IF, 5V0_HF, 5V0_USBC LDOs; TPS2553 bias-tee 347; relay coils through TPL7407LA (6 on at most: 147): 1095 mA, TPS63070 55 % |
+| V5P6_TX | 5V0_TX, 5V0_IQ, 5V0_IQ2 LDOs: 616 mA, TPS62933F 21 % |
 | 3V3_LO1, 3V3_LO2 | MAX2871 #1, #2 |
 | 3V3_CLK | SiT9365, LMK00105, TCXO, 1V8_CLK LDO (sheet 02) |
 | 3V3_A | AD9744 analog, PE4312, PE42420, SKY13418 VDD (switch VDD rail), 1V8_A |
@@ -64,27 +66,44 @@ Rail loads:
 
 - The DC input range is 9-16 V. The TPS2121 OV1 turns the DC input off above
   16.6/17.4/18.0 V (min/typ/max).
+- CHANGE 2026-12-10 (transmit converter): the transmit rails 5V0_TX,
+  5V0_IQ and 5V0_IQ2 (616 mA max) moved from V5P6 to V5P6_TX, a second
+  TPS62933F (same part, same circuit as V3P8, FB 300k/49.9k). Reason: with
+  the TQL9092, the 5V0_IQ/5V0_IQ2 rails and six relay coils, V5P6 would
+  carry 1.71 A max (86 % of the TPS63070 2 A). Now V5P6 carries 1.10 A max.
+  The buck needs VSYS of about 5.8 V or more, so the transmit rails work
+  only from the DC input. Its EN is EN_5V0_TX: each transmit mode needs the
+  PHA-1+ driver on 5V0_TX, so the converter is on only when a transmit path
+  can be on and does not switch during receive. FPGA rule: EN_5V0_TX and
+  EN_5V0_IQ stay low when PWR_ST_DC is low (USB only), and go low within
+  1 ms when PWR_ST_DC falls.
 - CHANGE 2026-12-10: TPS62A02 (VIN max 5.5 V) and LP5907 (VIN max 5.5 V)
   cannot run from V5P6 (5.46-5.76 V). They run from the new V3P8 rail.
   5V0_RX is split into 5V0_LNA, 5V0_IF and 5V0_HF; 3V3_A is split into
   3V3_LO1, 3V3_LO2, 3V3_CLK and 3V3_A.
-- USB-only mode (bench_power.py): digital base 3.4 W, with HF receive
-  4.3 W (fits a USB 3 default port, 4.5 W, with little margin), with WB
-  receive 6.3 W (needs a Type-C 1.5 A source). The HD3SS3220 reports the
-  advertised current over I2C (USBC_SCL/SDA).
+- USB-only mode (bench_power.py): digital base 3.35 W, with HF receive
+  4.25 W (in the Type-C 1.5 A case, 7.5 W; also fits a USB 3 default port,
+  4.5 W, with little margin), with WB receive 5.71 W (needs a Type-C 1.5 A
+  source). No transmit on USB only. The HD3SS3220 reports the advertised
+  current over I2C (USBC_SCL/SDA).
 - Relay coils (G6K-2F-Y, 5 V) operate from V5P6 through TPL7407LA drivers
-  (sheets 03, 04, 05; COM = V5P6). 5.6 V is 112 % of the nominal coil
-  voltage; the Omron maximum voltage is 150 % (K106-E1-11 p.3, defined as a
-  short-time value). Each coil has 22 Ω in series: 5.00–5.27 V at the coil
+  (sheets 03, 04, 05; COM = V5P6). Eleven relays; at most six are on at the
+  same time (one HF band relay, K307 + K308 preamp, K401, K501, K502).
+  5.6 V is 112 % of the nominal coil voltage; the Omron maximum voltage is
+  150 % (K106-E1-11 p.3, defined as a short-time value). Each coil has 22 Ω in series: 5.00–5.27 V at the coil
   over the V5P6 range (100–105 %). TPL7407LA, not TPL7407L: full drive
   from VCOM 6.5 V instead of 8.5 V.
 - Power-good and enables to the FPGA: `main/nets/01_power.json`
-  (PWR_ST_DC, PG_V5P6, PG_3V3_A, EN_5V0_LNA/IF/HF/TX, PWR_SYNC_V5P6).
+  (PWR_ST_DC, PG_V5P6, PG_3V3_A, EN_5V0_LNA/IF/HF/TX, PWR_SYNC_V5P6) and
+  `main/nets/07_wb_tx.json` (EN_5V0_IQ). EN_5V0_TX is also the EN of the
+  V5P6_TX converter.
 - Sequencing (bench `sim/bench_power.py`): V5P6 and 5V0_USBC before 3V3_D
   (HD3SS3220 VDD5 2 ms before VCC33); 3V3_A (switch VDD) before 1V8_D
   (TPS3808G33 on 3V3_A enables 1V8_D); 3V3_D and 1V8_D before 1V1_CORE,
   2V5_AUX and 1V2_FX3 (Lattice: VCCIO before or with VCC/VCCAUX); FX3
-  RESET# (PG_DIG + RC on sheet 10) after all FX3 rails.
+  RESET# (PG_DIG + RC on sheet 10) after all FX3 rails. V5P6_TX starts
+  only with EN_5V0_TX (after FPGA configuration); the 5V0_TX, 5V0_IQ and
+  5V0_IQ2 LDOs follow its soft start (33 nF: 4.8 ms).
 - TPS2553 (bias-tee): RILIM = 86.6 kΩ (271 / 306 / 347 mA min / nom / max).
   Supply from V5P6 (absolute maximum 7 V). EN has a pull-down, so the bias-tee
   stays off at power-up. FAULT is open drain and needs a pull-up.

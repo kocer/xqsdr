@@ -203,21 +203,23 @@ W.r(b, "150", "WBTX_PRE_PAD", "GND")
 # 01, rated 300 mA). 5V0_TX already carries 293 mA max (PHA-1+, LTC5510).
 # 5V0_IQ: ADL5375 203 mA max (Rev. D Table 1). 5V0_IQ2: pre-driver
 # PGA-103+ 120 mA max. One enable (EN_5V0_IQ from the FPGA, 10 kohm
-# pull-down: off at power-up). V5P6 min 5.46 V: dropout margin 0.24 V.
+# pull-down: off at power-up). Input V5P6_TX (sheet 01, TPS62933F, on only
+# with EN_5V0_TX: the PHA-1+ driver is needed in every transmit mode).
+# V5P6_TX min 5.46 V: dropout margin 0.24 V.
 b.ic("Regulator_Linear:TPS7A20xxxDQN", "TPS7A2050PDQNR",
-     {"4": "V5P6", "3": "EN_5V0_IQ", "1": "5V0_IQ", "2": "GND", "5": "GND"},
+     {"4": "V5P6_TX", "3": "EN_5V0_IQ", "1": "5V0_IQ", "2": "GND", "5": "GND"},
      fp="Package_SON:Texas_X2SON-4_1x1mm_P0.65mm",
      fields={"LCSC": "C2866499", "MPN": "TPS7A2050PDQNR", "Sim.Device": "SUBCKT",
              "Sim.Library": "../sim/models/power.lib", "Sim.Name": "TPS7A20",
              "Sim.Pins": "4=IN 3=EN 1=OUT 2=GND", "Sim.Params": "VOUT=5.0"})
 b.ic("Regulator_Linear:TPS7A20xxxDQN", "TPS7A2050PDQNR",
-     {"4": "V5P6", "3": "EN_5V0_IQ", "1": "5V0_IQ2", "2": "GND", "5": "GND"},
+     {"4": "V5P6_TX", "3": "EN_5V0_IQ", "1": "5V0_IQ2", "2": "GND", "5": "GND"},
      fp="Package_SON:Texas_X2SON-4_1x1mm_P0.65mm",
      fields={"LCSC": "C2866499", "MPN": "TPS7A2050PDQNR", "Sim.Device": "SUBCKT",
              "Sim.Library": "../sim/models/power.lib", "Sim.Name": "TPS7A20",
              "Sim.Pins": "4=IN 3=EN 1=OUT 2=GND", "Sim.Params": "VOUT=5.0"})
 W.r(b, "10k", "EN_5V0_IQ", "GND")
-W.dec(b, "V5P6", ["1uF", "1uF"])
+W.dec(b, "V5P6_TX", ["1uF", "1uF"])
 W.dec(b, "5V0_IQ", ["10uF", "10uF"])
 W.dec(b, "5V0_IQ2", ["10uF"])
 
@@ -290,7 +292,8 @@ NETS = [
     {"net": "WBTX_PRE_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
      "note": "TX pre-driver: high = PGA-103+ in the path, low = bypass (100 kohm pull-down)"},
     {"net": "EN_5V0_IQ", "dir": "out", "bank_v": 3.3, "clock": False, "group": "power",
-     "note": "TPS7A2050 enable of 5V0_IQ (ADL5375), 10 kohm pull-down"},
+     "note": "TPS7A2050 enable of 5V0_IQ (ADL5375) and 5V0_IQ2 (pre-driver), 10 kohm "
+             "pull-down; the input V5P6_TX is on only with EN_5V0_TX"},
     {"net": "WBTX_SB_V1", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
      "note": "SKY13418 V1 (TX pair), MSB; 1 kohm at each switch, 100 kohm pull-down"},
     {"net": "WBTX_SB_V2", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",

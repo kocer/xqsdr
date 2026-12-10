@@ -30,7 +30,9 @@ import conv_bench as C
 HERE = os.path.dirname(os.path.abspath(__file__))
 CALC = os.path.normpath(os.path.join(HERE, "..", "..", "calc"))
 RAILS = dict(C.RAILS)
-RAILS.update({"3V3_LO1": 3.3, "3V3_LO2": 3.3})
+# V5P6_TX: input of the 5V0_IQ / 5V0_IQ2 LDOs (sheet 01 TPS62933F, off
+# without the DC input; this bench has no board input).
+RAILS.update({"3V3_LO1": 3.3, "3V3_LO2": 3.3, "V5P6_TX": 5.6})
 
 
 def drive(ac_i=False, ac_q=False):
@@ -111,13 +113,14 @@ print vpp110
         if "tx_iq" not in e:
             continue
         rows = e["tx_iq"]
-        best = min(rows, key=lambda x: max(x["sideband_cal_dbc"], x["lo_cal_dbc"]))
+        # JSON keys from calc/wb_filters.py: "..._dBc" (capital B).
+        best = min(rows, key=lambda x: max(x["sideband_cal_dBc"], x["lo_cal_dBc"]))
         lo_b, hi_b = e["band_MHz"]
         res = {"pout_max_dbm": max(x["pout_dBm_min_max"][1] for x in rows),
                "pout_min_dbm": best["pout_dBm_min_max"][0],
-               "sideband_cal_dbc": best["sideband_cal_dbc"], "lo_cal_dbc": best["lo_cal_dbc"],
-               "sideband_uncal_dbc": best["sideband_uncal_dbc"],
-               "lo_uncal_dbc": best["lo_uncal_dbc"]}
+               "sideband_cal_dbc": best["sideband_cal_dBc"], "lo_cal_dbc": best["lo_cal_dBc"],
+               "sideband_uncal_dbc": best["sideband_uncal_dBc"],
+               "lo_uncal_dbc": best["lo_uncal_dBc"]}
         print(f"== TX IQ {lo_b:.0f}-{hi_b:.0f} MHz ({port}), best baseband offset "
               f"{best['f_bb_MHz']:.0f} MHz")
         ok &= sim.check(res, {"pout_min_dbm": (10.0, None),
