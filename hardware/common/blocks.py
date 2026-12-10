@@ -11,7 +11,11 @@ Rules:
 - An unknown pin number or a missing pin raises an error. Thus a generator
   cannot forget a pin.
 - References are numbered per sheet: sheet 02 gives R201, C201, U201 ...
+  The reference lock (reflock.py, <board>/ref_lock.json) keeps a reference
+  when parts are added, removed or changed before it on the sheet.
 """
+import os
+import reflock
 import schlib
 from schlib import pins
 
@@ -43,6 +47,13 @@ class Board:
         self.s = sheet
         self.n = number
         self.count = {}
+        self._numberer = None    # replaced numbering (b.ref = f), see ref
+        self._items = []         # reflock.Item, creation order
+        self._by_token = {}
+        self._by_literal = {}
+        self.lock_path = os.path.join(os.path.dirname(schlib.UUID_FILE),
+                                      "ref_lock.json")
+        sheet.resolvers.append(self._resolve)
         self.x, self.y = 25.4, 38.1
         self.col_w = 0.0
         self.parts = []          # (ref, lib_id, value, fields) for the BOM check
@@ -51,10 +62,89 @@ class Board:
         # it in its sheet() function.
         self.auto_parts = False
 
-    def ref(self, prefix):
+    # ------------------------------------------------------------------
+    # References. ic() and two() do not number a part when they place
+    # it: they write a placeholder, and Sheet.write() gets the reference
+    # from the lock (reflock.resolve) when all parts of the sheet are
+    # known.
+    #
+    # b.ref(prefix) gives the placeholder of a new reference. Give it to
+    # each unit of a multi-unit part (ic(..., ref=REF, unit=n)). A text
+    # (ref="U901") is an explicit reference: it wins over the lock and
+    # the lock records it.
+    #
+    # A generator can replace the numbering (b.ref = f, for example
+    # wb_common.wide_refs): f(prefix) then gives the numbers for new
+    # parts; the placeholders stay.
+
+    @property
+    def ref(self):
+        return self._new_ref
+
+    @ref.setter
+    def ref(self, fn):
+        self._numberer = fn
+
+    def _number(self, prefix):
+        """Next number of the sheet numbering (it advances the counter)."""
+        if self._numberer is not None:
+            return self._numberer(prefix)
         k = self.count.get(prefix, 0) + 1
         self.count[prefix] = k
         return f"{prefix}{self.n * 100 + k}"
+
+    def _new_ref(self, prefix):
+        tok = f"@@REF{len(self._items)}@@"
+        it = reflock.Item(tok, prefix, len(self._items))
+        self._items.append(it)
+        self._by_token[tok] = it
+        return tok
+
+    def _place(self, ref, prefix, unit, fp, nets, value, lib_id):
+        """Return the text to write as the reference of a placed unit."""
+        if ref is None:
+            ref = self._new_ref(prefix)
+        if schlib.REF_TOKEN.fullmatch(ref):
+            it = self._by_token[ref]
+        else:
+            it = self._by_literal.get(ref)
+            if it is None:
+                it = reflock.Item(ref, reflock.prefix_of(ref), len(self._items),
+                                  explicit=ref)
+                self._items.append(it)
+                self._by_literal[ref] = it
+        if any(str(u) == str(unit) for u, *_ in it.units):
+            raise SystemExit(f"{self.s.name}: unit {unit} of {ref} ({lib_id}) "
+                             f"is placed twice")
+        it.units.append((unit, fp, tuple(sorted(set(nets))), value, lib_id))
+        return ref
+
+    def _resolve(self, sheet):
+        # A placeholder of b.ref() that a generator gives to Sheet.sym()
+        # directly (not through ic() or two()), for example a BOM-only
+        # item: take the key from the symbol text (no nets).
+        import re
+        for it in self._items:
+            if it.units:
+                continue
+            mark = f'(property "Reference" "{it.token}"'
+            for text in sheet.items:
+                if mark in text and text.lstrip().startswith("(symbol "):
+                    def get(rx):
+                        m = re.search(rx, text)
+                        return m.group(1) if m else ""
+                    unit = get(r"\(unit (\d+)\)")
+                    it.units.append((int(unit) if unit else 1,
+                                     get(r'\(property "Footprint" "([^"]*)"'), (),
+                                     get(r'\(property "Value" "([^"]*)"'),
+                                     get(r'\(lib_id "([^"]*)"\)')))
+        refs = reflock.resolve(
+            self.lock_path, sheet.name, self._items, self._number,
+            literal_refs=[r for r in getattr(sheet, "_used_refs", {})
+                          if not schlib.REF_TOKEN.fullmatch(r)
+                          and r not in self._by_literal and not r.startswith("#")])
+        self.parts = [(refs.get(r, r), *rest) for r, *rest in self.parts]
+        return refs
 
     # ------------------------------------------------------------------
     def _next(self, w, h):
@@ -89,7 +179,8 @@ class Board:
         w = max(xs) - min(xs) + 30.48
         h = max(ys) - min(ys) + 15.24
         x, y = self._next(w, h)
-        r = ref or self.ref(prefix)
+        r = self._place(ref, prefix, unit, fp or schlib.default_fp(lib_id),
+                        [netmap[k] for k in unit_set], value, lib_id)
         # A test point is a copper pad, not a part: not in the BOM.
         in_bom = not (self.auto_parts and lib_id.startswith("Connector:TestPoint"))
         if self.auto_parts and not (fields or {}).get("LCSC"):
@@ -130,7 +221,7 @@ class Board:
                 fields = {**got, **{k: v for k, v in (fields or {}).items()
                                     if k not in ("LCSC", "MPN")}}
         x, y = self._next(7.62, 15.24)
-        r = ref or self.ref(prefix)
+        r = self._place(ref, prefix, 1, fpd, (n1, n2), value, lib)
         self.s.sym(lib, r, value, x, y, rot=0, fp=fpd, fields=fields, dnp=dnp)
         p = pins(lib)
         nums = sorted(p, key=lambda v: (len(v), v))
