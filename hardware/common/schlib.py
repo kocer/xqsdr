@@ -268,7 +268,7 @@ class Sheet:
         return str(uuid.uuid4())
 
     def sym(self, lib_id, ref, val, x, y, rot=0, fp="", unit=1, mirror=None,
-            dnp=False):
+            dnp=False, fields=None, sim=True):
         """dnp=True: the board gets the pads, but the part is not
         assembled.
 
@@ -301,15 +301,22 @@ class Sheet:
         if lib_id not in self.used:
             self.used.append(lib_id)
         m = f" (mirror {mirror})" if mirror else ""
+        # Extra hidden properties: MPN, LCSC code and the KiCad simulator
+        # fields (Sim.Device, Sim.Library, Sim.Name, Sim.Pins, Sim.Params).
+        # The SPICE netlist export reads the Sim fields directly.
+        extra = "".join(
+            f'\n    (property "{k}" "{v}" (at {x} {y} 0)\n'
+            f'      (effects (font (size 1.27 1.27)) (hide yes)))'
+            for k, v in (fields or {}).items())
         self.items.append(f'''  (symbol (lib_id "{lib_id}") (at {x} {y} {rot}){m} (unit {unit})
-    (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp {"yes" if dnp else "no"})
+    (exclude_from_sim {"no" if sim else "yes"}) (in_bom yes) (on_board yes) (dnp {"yes" if dnp else "no"})
     (uuid "{self._u()}")
     (property "Reference" "{ref}" (at {x} {y-5.08} 0)
       (effects (font (size 1.27 1.27))))
     (property "Value" "{val}" (at {x} {y-2.54} 0)
       (effects (font (size 1.27 1.27))))
     (property "Footprint" "{fp}" (at {x} {y} 0)
-      (effects (font (size 1.27 1.27)) (hide yes)))
+      (effects (font (size 1.27 1.27)) (hide yes))){extra}
     (instances (project "{self.project}"
       (path "{self.path}" (reference "{ref}") (unit {unit}))))
   )''')

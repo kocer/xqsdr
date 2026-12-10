@@ -118,6 +118,31 @@ DC_IN (XT30, 9-16 V) - fuse - reverse-polarity FET - TVS -+-> TPS2121 (IN1 = DC,
   (AN70707 pad size). ECP5 `Package_BGA:BGA-256_14.0x14.0mm_Layout16x16_P0.8mm_Ball0.45mm_Pad0.32mm_NSMD`.
   OPEN: check the ECP5 pad size against the Lattice package drawing.
 
+## 3.2 Rules from the RF part datasheets
+
+- LTC5510 (5510fa p.22): a voltage on EN before VCC can damage the part.
+  Thus EN connects to the mixer's own supply rail through 10 kΩ, and the LDO
+  enable of that rail turns the mixer on and off (5V0_TX LDO EN for the TX
+  mixer, 5V0_IF LDO EN for the RX mixer). The FPGA never drives an LTC5510 EN.
+- SKY13418 and the pSemi switches: sequence VDD, then control, then RF. The
+  switch VDD comes from a rail that rises before 1V8_D. Each control line has
+  a 1 kΩ series resistor at the switch. It limits the current into the control
+  pin if the FPGA bank is powered and the switch is not.
+- PE4312C-Z (DOC-81482-5): 10 kΩ in series at pin 1 (C16) and pin 3 (Data),
+  at the pin. In serial mode the parallel pins set the power-up attenuation,
+  so they connect to defined levels (all high = 31.5 dB at power-up).
+- PHA-13LN+: absolute maximum input +6 dBm at 1–10 MHz, +8 dBm at
+  10–1000 MHz. The HF preamp sits after the step attenuator and after a
+  diode limiter. Application circuit: 15 µH choke, 1 nF + 10 µF on the supply,
+  2.2 µF DC blocks, 1500 Ω + 0.1 µF feedback from pin 3 to pin 1.
+- PHA-1+ and PHA-13LN+ have no internal bias resistor: pin 3 takes about 5 V
+  through the choke.
+- MAX2871: MUX and LD outputs swing to about 3.3 V (VOH = VCC − 0.4 V). They
+  stay on a 3.3 V bank. The loop filter must be recalculated for an 80 MHz PFD
+  (the EV kit values are for 25 MHz).
+- PE42420 (LGA, MSL3): internal negative-voltage generator near 11 MHz, spurs
+  at or below −110 dBm in 20–100 MHz.
+
 ## 4. Clock distribution
 
 | LMK00105 output | Bank (VDDO) | Load |
