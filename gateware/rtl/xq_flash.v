@@ -93,7 +93,10 @@ module xq_flash #(
                     !(addr_class(opcode) && addr < GOLDEN_END && !golden_unlock));
 
     // ---- shifter
-    localparam S_IDLE = 3'd0, S_CS = 3'd1, S_BYTE = 3'd2, S_NEXT = 3'd3, S_END = 3'd4;
+    localparam S_IDLE = 3'd0, S_CS = 3'd1, S_BYTE = 3'd2, S_NEXT = 3'd3, S_END = 3'd4,
+               S_CHK = 3'd5;
+    reg allowed_r = 1'b0;            // registered protection decision
+    always @(posedge clk) allowed_r <= allowed;
     reg [2:0]  st = S_IDLE;
     reg [7:0]  hc = 0;           // half-period counter
     reg [2:0]  bitn = 0;
@@ -118,8 +121,14 @@ module xq_flash #(
         S_IDLE: begin
             cs_n <= 1'b1; sck <= 1'b0; sck_oe <= 1'b0; mosi_oe <= 1'b0;
             if (start) begin
-                if (!allowed) begin
-                    refused <= 1'b1;
+                busy <= 1'b1;
+                st <= S_CHK;                 // inputs are held by the caller
+            end
+        end
+        S_CHK: begin
+            begin
+                if (!allowed_r) begin
+                    refused <= 1'b1; busy <= 1'b0; st <= S_IDLE;
                 end else begin
                     refused <= 1'b0;
                     busy <= 1'b1;

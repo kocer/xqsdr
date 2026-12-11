@@ -17,8 +17,8 @@ fi
 PY=${PY:-/usr/bin/python3}
 mkdir -p "$out"
 cd "$here"
-IV=(iverilog -g2012 "-I$here" "-DXQ_NCO_LUT=\"$rtl/nco_qlut.hex\"")
-ALL=(nco decim duc iq_eq stream gpif ptt flash adc spi uart gpsdo core)
+IV=(iverilog -g2012 "-I$here")
+ALL=(nco decim ddcdelay duc txburst iq_eq stream cmd gpif ptt flash adc spi uart gpsdo core)
 TESTS=("${@:-${ALL[@]}}")
 declare -A RES
 
@@ -34,7 +34,7 @@ for t in "${TESTS[@]}"; do
   ok=1
   case $t in
   nco)
-    comp nco tb_nco tb_nco.v "$rtl/xq_nco.v" || ok=0
+    comp nco tb_nco tb_nco.v "$rtl/xq_nco.v" "$rtl/xq_nco_rom.v" || ok=0
     run nco +freq=1234C000 +dither=0 +out="$out/nco0.txt" > "$out/nco.log" &&
       $PY check_nco.py "$out/nco0.txt" 1234C000 82 >> "$out/nco.log" || ok=0
     run nco +freq=1234C000 +dither=1 +out="$out/nco1.txt" >> "$out/nco.log" &&
@@ -83,10 +83,19 @@ EOF
   stream)
     comp stream tb_stream tb_stream.v "$rtl"/xq_stream.v "$rtl"/xq_fifo.v "$rtl"/xq_cdc.v || ok=0
     : > "$out/stream.log"
-    for p in 0 1; do
-      run stream +pack=$p +out="$out/stream$p.txt" >> "$out/stream.log" &&
+    for p in 0 1 2; do
+      run stream +fmt=$p +out="$out/stream$p.txt" >> "$out/stream.log" &&
         $PY check_stream.py "$out/stream$p.txt" $p >> "$out/stream.log" || ok=0
     done ;;
+  cmd)   comp cmd tb_cmd tb_cmd.v "$rtl"/xq_cmd.v "$rtl"/xq_fifo.v "$rtl"/xq_cdc.v || ok=0
+         run cmd > "$out/cmd.log"; grep -q "^PASS" "$out/cmd.log" || ok=0 ;;
+  ddcdelay)
+    comp ddcdelay tb_ddcdelay tb_ddcdelay.v "$rtl"/xq_ddc.v "$rtl"/xq_fir.v "$rtl"/xq_cic.v \
+      "$rtl"/xq_nco.v "$rtl"/xq_nco_rom.v "$rtl"/xq_mul.v "$rtl"/xq_coefs.v "$rtl"/xq_fifo.v "$rtl"/xq_cdc.v || ok=0
+    run ddcdelay > "$out/ddcdelay.log"; grep -q "^PASS" "$out/ddcdelay.log" || ok=0 ;;
+  txburst)
+    comp txburst tb_txburst tb_txburst.v "$rtl"/*.v || ok=0
+    run txburst > "$out/txburst.log"; grep -q "^PASS" "$out/txburst.log" || ok=0 ;;
   ptt)   comp ptt tb_ptt tb_ptt.v "$rtl"/xq_ptt.v "$rtl"/xq_cdc.v || ok=0
          run ptt > "$out/ptt.log"; grep -q "^PASS" "$out/ptt.log" || ok=0 ;;
   flash) comp flash tb_flash tb_flash.v w25q_model.v "$rtl"/xq_flash.v "$rtl"/xq_fifo.v || ok=0

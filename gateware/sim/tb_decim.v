@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // CIC decimator + compensating FIR: random input, dump input and both
 // outputs for the bit-exact model in check_decim.py.
-// +rlog=<2..7> +gain=<0..3> +n=<input samples> +out=<prefix>
+// +rlog=<2..7> +gain=<0..7> +n=<input samples> +out=<prefix>
 `timescale 1ns/1ps
 module tb_decim;
     reg clk = 0;
@@ -11,7 +11,7 @@ module tb_decim;
     integer rl, gn, n, i, fi, fc, ff, seed;
     reg [1023:0] pfx;
     reg [2:0] rlog = 2;
-    reg [1:0] gain = 0;
+    reg [2:0] gain = 0;
     reg signed [17:0] xi = 0, xq = 0;
     wire cv, fv, sat;
     wire signed [16:0] ci, cq;

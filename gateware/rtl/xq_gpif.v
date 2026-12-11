@@ -152,6 +152,26 @@ module xq_gpif #(
     end
     wire ret_v = rp_v[rd_lat];
     wire ret_t = rp_t[rd_lat];
+    // expected training word of each read: its position in the FX3 buffer
+    // (a wrong latency shifts the data against this tag: every word fails)
+    reg  [7:0] rd_idx = 0;
+    reg  [7:0] rp_i [0:15];
+    integer ri;
+`ifndef SYNTHESIS
+    initial for (ri = 0; ri < 16; ri = ri + 1) rp_i[ri] = 0;
+`endif
+    always @(posedge clk) begin
+        rp_i[0] <= rd_idx;
+        for (ri = 1; ri < 16; ri = ri + 1) rp_i[ri] <= rp_i[ri-1];
+    end
+    wire [7:0] ret_i = rp_i[rd_lat];
+    reg        chk_v = 1'b0, chk_bad = 1'b0;
+    reg [15:0] chk_w = 0;
+    always @(posedge clk) begin
+        chk_v   <= ret_v && !ret_t && train && !rst && !train_clr;
+        chk_bad <= (din != {8'd0, ret_i});
+        chk_w   <= din;
+    end
     always @(posedge clk) begin
         tx_wr  <= ret_v && !ret_t && !train && !rst;
         cmd_wr <= ret_v &&  ret_t && !rst;
@@ -160,12 +180,14 @@ module xq_gpif #(
         if (rst || train_clr) begin
             train_words <= 0;
             train_errs  <= 0;
-        end else if (ret_v && !ret_t && train) begin
-            // pattern: 0, 1, .. 255 in each 256-word buffer (8-bit wrap)
-            if (train_words == 0) train_first <= din;
-            else if ((din[7:0] != tx_word[7:0] + 1'b1 || din[15:8] != 8'd0) && !(&train_errs))
-                train_errs <= train_errs + 1'b1;
-            if (!(&train_words)) train_words <= train_words + 1'b1;
+        end else begin
+            // pattern: 0, 1, .. 255 in each 256-word buffer; each word must
+            // equal its position in the buffer (compare registered first)
+            if (chk_v) begin
+                if (train_words == 0) train_first <= chk_w;
+                if (chk_bad && !(&train_errs)) train_errs <= train_errs + 1'b1;
+                if (!(&train_words)) train_words <= train_words + 1'b1;
+            end
         end
     end
 
@@ -274,6 +296,7 @@ module xq_gpif #(
                     rd_n <= 1'b0; gd2 <= guard; st <= S_DRAIN; wcnt <= {1'b0, rd_lat} + 5'd2;
                 end else if (left1 != 0 && bleft != 0 && tx_room && (tx_en || train)) begin
                     rd_n <= 1'b0;
+                    rd_idx <= buf_words[7:0] - left1[7:0];
                     bleft <= bleft - 1'b1;
                     if (left1 == 16'd1) begin
                         left1 <= buf_words; gd1 <= guard; st <= S_DRAIN; wcnt <= {1'b0, rd_lat} + 5'd2;
@@ -329,10 +352,12 @@ module xq_gpif_train (
     reg [3:0] ret = T_COARSE;        // state after a test
     reg [3:0] mret = T_TEST;         // state after a move
     reg [1:0] dset = 0;
-    reg [5:0] mv = 0;                // taps still to move
+    reg [6:0] mv = 0;                // taps still to move
     reg       mdir = 1'b0;           // 0 up, 1 down
     reg [7:0] w = 0;
     reg       pass = 1'b0;
+    wire [7:0] eye_sum = {1'b0, eye_lo} + {1'b0, eye_hi};
+    wire [6:0] eye_mid = eye_sum[7:1];
     always @(posedge clk) begin
         train_clr <= 1'b0;
         dly_wr <= 1'b0;
@@ -364,7 +389,7 @@ module xq_gpif_train (
                 if ({edge_sel, lat} == 5'h1f) begin
                     if (dset == 2'd3) begin active <= 1'b0; st <= T_DONE; end   // failed
                     else begin
-                        dset <= dset + 1'b1; mv <= 6'd32; mdir <= 1'b0; mret <= T_SETL;
+                        dset <= dset + 1'b1; mv <= 7'd32; mdir <= 1'b0; mret <= T_SETL;
                         st <= T_MOVE;
                     end
                 end
@@ -380,25 +405,26 @@ module xq_gpif_train (
         T_DOWN: begin                                // previous test result in pass
             if (pass && dly_pos >= 7'd4) begin
                 eye_lo <= dly_pos;
-                mv <= 6'd4; mdir <= 1'b1; mret <= T_SETL; ret <= T_DOWN; w <= 0; st <= T_MOVE;
+                mv <= 7'd4; mdir <= 1'b1; mret <= T_SETL; ret <= T_DOWN; w <= 0; st <= T_MOVE;
             end else begin
                 if (pass) eye_lo <= dly_pos;
-                // go up to the low edge, then search the high edge
-                mv <= eye_lo + 6'd4 - dly_pos; mdir <= 1'b0; mret <= T_UP; w <= 0; st <= T_MOVE;
-                pass <= 1'b1;
+                // go 4 taps above the highest tested good tap, test there,
+                // and continue upwards (T_UP)
+                mv <= eye_hi + 7'd4 - dly_pos; mdir <= 1'b0; mret <= T_SETL; ret <= T_UP;
+                w <= 0; st <= T_MOVE;
             end
         end
         T_UP: begin
             if (pass && dly_pos <= 7'd123) begin
                 eye_hi <= dly_pos;
-                mv <= 6'd4; mdir <= 1'b0; mret <= T_SETL; ret <= T_UP; w <= 0; st <= T_MOVE;
+                mv <= 7'd4; mdir <= 1'b0; mret <= T_SETL; ret <= T_UP; w <= 0; st <= T_MOVE;
             end else begin
                 if (pass) eye_hi <= dly_pos;
                 st <= T_CTR;
             end
         end
         T_CTR: begin                                 // move down to the centre
-            mv <= dly_pos - ((eye_lo + eye_hi) >> 1); mdir <= 1'b1; mret <= T_DONE; w <= 0;
+            mv <= dly_pos - eye_mid; mdir <= 1'b1; mret <= T_DONE; w <= 0;
             st <= T_MOVE;
             ok <= 1'b1;
         end

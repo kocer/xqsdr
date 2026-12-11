@@ -1,4 +1,6 @@
-// Generated from hardware/main/nets/*.json for tb_core.v
+// SPDX-FileCopyrightText: 2026 kocer
+// SPDX-License-Identifier: GPL-3.0-only
+// Generated from hardware/main/nets/*.json for tb_core.v (tools/gen_tb_nets.py)
     reg  PWR_ST_DC = 1'b1;
     reg  PG_V5P6 = 1'b1;
     reg  PG_3V3_A = 1'b1;
@@ -25,6 +27,7 @@
     wire HFRX_ATT_CLK;
     wire HFRX_ATT_DATA;
     wire HFRX_ATT_LE;
+    wire HFRX_LF_ON;
     wire ADC_D0;
     wire ADC_D1;
     wire ADC_D2;
@@ -69,6 +72,8 @@
     wire WBRX_L1_SEL;
     wire WBRX_L2_SEL;
     wire WBRX_IF_SEL;
+    wire WBRX_LOOP_SEL;
+    wire WBRX_WIDE_SEL;
     wire WBRX_BT_EN;
     reg  WBRX_BT_FAULT_N = 1'b1;
     wire TXQ_D0;
@@ -123,8 +128,6 @@
     wire EXP_IO14;
     wire EXP_IO15;
     wire EXP_IO16;
-    wire EXP_IO17;
-    wire EXP_IO18;
     wire EXP_SCL;
     wire EXP_SDA;
     wire EXP_PTT_OUT;

@@ -350,6 +350,11 @@ Gateware notes on that range:
 - WBRX_LNA bit 0 -> WBRX_L1_SEL, bit 1 -> WBRX_L2_SEL (high = LNA in the
   path, NOTES 3.7); reset value 3. WBRX_IF 1 -> WBRX_IF_SEL low.
 - WBRX_LOOP bit 1 = CAL (section 4).
+- HF_BPF 7 = LW/MW arm: HFRX_LF_ON high (ball P12); 1-6 = K301-K306;
+  only one band line is high at a time. Values above 7 select 0 (bypass).
+- 0x004A WBRX_WIDE (RW, new, PROTOCOL.md to add): bit 0 = 1 wide path
+  (WBRX_WIDE_SEL high, ball R16), 0 = sub-band bank (reset value; the LPF
+  pull-down holds the bank path until PG_3V3_A).
 - LOx_WRITE with address bits 2:0 = 6 also shifts LOx_MUX into LOx_READ
   (one bit per rising clock). CHECK the MAX2871 read-back timing.
 - GPS_CTRL bits 31:8 = baud rate; the divider is computed with a
@@ -381,7 +386,7 @@ Gateware registers (not in PROTOCOL.md 1.0):
 | 0x0130 | GW_EXP_UART | RW | write: byte to EXP_UART_TX; read: bit 8 valid, 7:0 byte (pop), 9 TX full, 10 overflow |
 | 0x0131 | GW_EXP_DIV | RW | expansion UART divider (clk100 / baud) |
 | 0x0132 | GW_OD | RW | open-drain low: bit 0 TEMP_SCL, 1 TEMP_SDA, 2 USBC_SCL, 3 USBC_SDA, 4 EXP_SCL, 5 EXP_SDA; read: pin levels in bits 13:7 |
-| 0x0133-0x0135 | GW_GPIO_OE, _OUT, _IN | RW/RW/RO | EXP_IO0-18 |
+| 0x0133-0x0135 | GW_GPIO_OE, _OUT, _IN | RW/RW/RO | EXP_IO0-16 (EXP_IO17/18 balls now carry HFRX_LF_ON and WBRX_WIDE_SEL) |
 | 0x0136 | GW_EXP_CTRL | RW | bit 0 EXP_PWR_EN, 1 EXP_VSYS_EN, 2 PPS to EXP_PPS_N, 3 EXP_PTT_OUT follows TX |
 | 0x0137 | GW_MISC | RO | clock activity (DCO, TCXO, EXP_REF_IN, PCLK_FB), GPIF flags, UART overflows, EXP_PWR_FAULT, EXP_PTT_IN, EXP_TRIG_IN |
 | 0x0138 | GW_PA_DIV | RW | RS-485 PA link divider (clk100 / baud, 868 = 115200) |
@@ -434,7 +439,52 @@ must stay Hi-Z while the FPGA uses the flash.
 
 ## 8. Resources and timing
 
-RESULTS_FINAL
+Core runs with `syn/build_core.sh` (yosys + nextpnr-ecp5, LFE5U-25F
+CABGA256 speed 7, scratch LPF = generated LPF of 2026-12-11 plus the
+three bank 8 flash pins). Final RTL (this version), run 31: router2,
+seed 1, bounded run (PNR_TIMEOUT 2400 s):
+
+| Resource | Used | Available | % |
+|---|---|---|---|
+| LUT4 (TRELLIS_COMB) | 19685 | 24288 | 81 |
+| FF | 16319 | 24288 | 67 |
+| DP16KD (EBR) | 42 | 56 | 75 |
+| MULT18X18D | 27 | 28 | 96 |
+| TRELLIS_IO | 187 | 197 | 94 |
+| IOLOGIC / SIOLOGIC | 53 / 14 | 128 / 69 | |
+| EHXPLLL, OSCG, USRMCLK | 1, 1, 1 | 2, 1, 1 | |
+
+| Clock | Target | Run 31 (router2) | Best router1 run of this rework |
+|---|---|---|---|
+| ADC_DCO | 80 MHz | 66.6 FAIL | 86.8 (run 20) PASS |
+| clk_dac_i | 160 MHz | 93.3 FAIL | 145.8 (run 24, seed 2) |
+| clk100 | 100 MHz | 67.5 FAIL | 100.2 (run 22) PASS |
+| clk_osc | 2.42 MHz | 74.5 PASS | |
+| CLK_TCXO_SQ | 40 MHz | 195.1 PASS | |
+
+Routing: with router1 the final RTL does NOT route (runs 28 and 29:
+the router stayed at about 137 k overused wires for hours; the
+main session stopped them). Before routing: LUT4 18410 (75 %), FF 16319
+(67 %), DSP 27/28, EBR 42/56, IO 187/197. router2 routes it, but with
+much lower Fmax. Run 27 (one revision earlier, router1) still routed:
+COMB 82 %, DSP 28/28, clk100 96.5, clk_dac_i 77.7 (index arithmetic
+mapped to a DSP; fixed in the final RTL). Before the PROTOCOL.md rework
+(run 19, router1) the core reached clk_dac_i 155.3, clk100 99.3, ADC 106.
+
+Status: timing closure is OPEN. The PROTOCOL.md interface (16-bit
+register map, command buffers, packets, time counters, burst control),
+the G10 equaliser (11 DSP) and the PA protection cost about 2000 LUT4
+and pushed routing congestion up. Next steps: (1) find the congested
+region (nextpnr --placer-heap-cell-placement-timeout / a heat map from
+report.json); (2) pipeline the remaining control paths (cal_s/pps_ok
+compare, DUC burst control drst/own/hit, DDC gain window); (3) router1
+with a lower placer utilisation target or a few seeds; (4) if that is
+not enough, cut logic: GPS UART divider and seqdiv (fixed table), the
+expansion UART, LO read-back, the 2-stage read mux pages.
+
+Not built in this version: 20 MSPS, 40 MSPS, sweep sequencer (section
+11). 40 MSPS does not fit the DSP and timing budget of the ECP5-25 as
+explained there; nothing of it is in the RTL, so no build define exists.
 
 Timing work done (each item found by a run, see `syn/report.py`):
 - Multipliers: the registers are the MULT18X18D's own input and output
@@ -549,18 +599,37 @@ G10 equaliser 11). EBR 42 of 56, COMB 78 %.
 | RX 40 MSPS CS12 packed | as above | as above | 120 MB/s (71 %) | format cheap (packer like RAW14P), filter does not fit |
 | RX 40 MSPS CS8 | as above | as above | 80 MB/s | 8 bit: about 48 dB dynamic range |
 
-The cheapest path to 20 MSPS RX: CIC R = 2 + a halfband FIR (most taps
-zero) with 4 MAC per rail, plus the G10 equaliser taps 0, 1, 6, 7 as LUT
-multipliers (frees 4 DSP). Timing at 160 MHz with LUT multipliers needs a
-new closure run. Packed formats CS12 (2 samples in 3 words) and CS8 cost
+The DDC is already one DDC with an input mux (A or B); the coupler
+sample for DPD uses the same DDC (RX_ADC_SEL = 1, ADCB_SRC = 1) while HF
+receive is off, so a second low-rate path is not needed for the DSP
+count. Time multiplexing (coordinator proposal): move the decimating FIR
+from the 80 MHz ADC clock to a 160 MHz clock (2 clocks per input sample,
+small dual-clock FIFO after the CIC). Then with the same 6 FIR DSP:
+- 20 MSPS (D = 4): CIC R = 2, 48-tap FIR /2 at 160 MHz: one output per 8
+  clocks with 3 MAC per rail: no extra DSP.
+- 40 MSPS (D = 2): CIC bypassed, halfband FIR /2 (zero taps skipped):
+  47 taps = 12 distinct non-zero products per output per rail, one output
+  per 4 clocks: 3 MAC per rail, no extra DSP (alias rejection about 70 dB
+  at +-0.4 fs; 55 taps for 85 dB: 4 MAC per rail, +2 DSP = 29 of 28:
+  then 2 equaliser taps go to LUT multipliers).
+- Mixer: stays at 80 MHz (2 DSP).
+Resources on paper: DSP 27-28 of 28, EBR +2-4 (halfband delay line with
+output registers), LUT +1500-2500 (second FIR control, CDC FIFO, CS12
+packer), COMB about 85 %. Risk: timing. The FIR then runs at 160 MHz, and
+the DAC domain already misses 160 MHz (section 8); the FIR delay-line
+block RAM needs its output register (clock-to-out 5 ns otherwise). GPIF:
+40 MSPS CS16 is 160 MB/s (94 % of the 170 MB/s budget, PROTOCOL.md 6
+rule 1 allows it for RX alone); CS12 gives 120 MB/s. Status: not built
+in this version; the order is 20 MSPS first (no filter change), then the
+halfband mode, then CS12. Packed formats CS12 (2 samples in 3 words) and CS8 cost
 only LUTs and are independent of the filters.
 
 ### 11.2 Sweep sequencer (hackrf_sweep in the FPGA)
 Proposal: a step table in block RAM (host loads it through registers):
 per step the MAX2871 words (1-3 x 32 bit; from software/tuning, including
 the VCO band so that the VCO autoselect can be skipped), the RX switch
-word (WBRX_ARM, LNA, IF, ADCB_SRC, and the coming LW/MW and wide-path
-controls), a settle time and a step tag (LO frequency). Per step: SPI
+word (WBRX_ARM, LNA, IF, ADCB_SRC, and HF_BPF 7 = LW/MW, and WBRX_WIDE: a sweep
+uses the wide path so that no bank switch is needed per step), a settle time and a step tag (LO frequency). Per step: SPI
 writes (LO SPI master), switch update, wait (fixed time, or LO1_LD high
 plus a minimum), discard 2 x DDC_DELAY, capture N samples, send one
 packet (new format code, header word 3 = step index, payload word 0-3 =

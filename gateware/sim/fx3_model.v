@@ -54,6 +54,16 @@ module fx3_model #(
     integer rsp_n = 0, rsp_pkts = 0, t3_cur = 0;
     integer seed = 11;
 
+    // thread 1 data from t1_mem (TX packets) when t1_src = 1
+    integer t1_src = 0;
+    reg [15:0] t1_mem [0:65535];
+    // a command buffer of len words already written at cq[cq_wr ...]
+    task queue_pkt(input integer len);
+        begin
+            cq_wr = cq_wr + len;
+            cpk_len[cpk_wr % 1024] = len; cpk_wr = cpk_wr + 1;
+        end
+    endtask
     task queue_cmd(input [15:0] w0, input [15:0] w1, input [15:0] w2);
         begin
             cq[cq_wr % 4096] = w0; cq[(cq_wr + 1) % 4096] = w1; cq[(cq_wr + 2) % 4096] = w2;
@@ -129,7 +139,7 @@ module fx3_model #(
                     errors = errors + 1; $display("FX3 ERROR %0t: thread 1 read without data", $time);
                     rd_d1 <= 16'hdead;
                 end else begin
-                    rd_d1 <= t1_pat ? (t1_next % BUF1) : t1_next[15:0];
+                    rd_d1 <= t1_pat ? (t1_next % BUF1) : t1_src ? t1_mem[t1_next % 65536] : t1_next[15:0];
                     t1_next = t1_next + 1;
                     t1_avail = t1_avail - 1;
                     t1_words = t1_words + 1;

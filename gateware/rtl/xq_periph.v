@@ -194,3 +194,57 @@ module xq_dly_ctl #(
 endmodule
 
 `default_nettype wire
+
+// Sequential multiply: p = (a * b) >>> 15, a unsigned 17 bit, b signed
+// 18 bit; 18 clocks after start (shift and add). For settings only.
+module xq_seqmul (
+    input  wire               clk,
+    input  wire               start,
+    input  wire        [16:0] a,
+    input  wire signed [17:0] b,
+    output reg  signed [17:0] p = 0,
+    output wire               busy
+);
+    reg [4:0]  n = 0;
+    reg [16:0] ar = 0;
+    reg signed [35:0] acc = 0, bx = 0;
+    assign busy = (n != 0);
+    wire signed [35:0] r = (acc + 36'sd16384) >>> 15;
+    always @(posedge clk) begin
+        if (start) begin
+            n <= 5'd17; ar <= a; acc <= 0; bx <= b;
+        end else if (n != 0) begin
+            if (ar[0]) acc <= acc + bx;
+            ar <= ar >> 1; bx <= bx <<< 1; n <= n - 1'b1;
+        end else begin
+            p <= (r > 36'sd131071) ? 18'sd131071 : (r < -36'sd131072) ? -18'sd131072 : r[17:0];
+        end
+    end
+endmodule
+
+// Sequential divide: q = num / den (unsigned 32 bit), 33 clocks.
+module xq_seqdiv (
+    input  wire        clk,
+    input  wire        start,
+    input  wire [31:0] num,
+    input  wire [31:0] den,
+    output reg  [31:0] q = 0,
+    output wire        busy
+);
+    reg [5:0]  n = 0;
+    reg [31:0] nr = 0, d = 0, qq = 0;
+    reg [32:0] rem = 0;
+    assign busy = (n != 0);
+    wire [32:0] t = {rem[31:0], nr[31]};
+    always @(posedge clk) begin
+        if (start) begin
+            n <= 6'd32; nr <= num; d <= den; rem <= 0; qq <= 0;
+        end else if (n != 0) begin
+            if (t >= {1'b0, d}) begin rem <= t - {1'b0, d}; qq <= {qq[30:0], 1'b1}; end
+            else begin rem <= t; qq <= {qq[30:0], 1'b0}; end
+            nr <= nr << 1;
+            n <= n - 1'b1;
+            if (n == 6'd1) q <= (t >= {1'b0, d}) ? {qq[30:0], 1'b1} : {qq[30:0], 1'b0};
+        end
+    end
+endmodule

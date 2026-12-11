@@ -16,19 +16,20 @@ module tb_duc;
     wire take;
     wire uflow;
     wire [13:0] d1, d2;
-    reg mode;
-    reg [15:0] gain_i, gain_q;
+    reg [1:0] mode;
+    reg signed [17:0] gain_i, gain_q;
     reg signed [15:0] phase;
     reg signed [13:0] dc_i, dc_q;
     reg [31:0] freq;
     reg src_const = 0;
-    xq_duc dut (.clk(clk), .rst(rst), .rlog(rlog), .freq(freq), .dither(1'b0), .mode(mode),
+    xq_duc dut (.clk(clk), .rst(rst), .rlog(rlog), .freq(freq), .dither(1'b0), .out_mode(mode),
         .gate(gate), .src_const(src_const), .const_i(16'sd16000), .const_q(16'sd0),
         .gain_i(gain_i), .gain_q(gain_q), .phase(phase),
-        .eq_t1(16'sd0), .eq_t3(16'sd0), .i_dly(idly[2:0]), .q_dly(qdly[2:0]),
-        .dc_i(dc_i), .dc_q(dc_q),
-        .s_valid(1'b1), .s_i(si), .s_q(sq), .s_take(take), .underflow(uflow),
-        .dac1(d1), .dac2(d2));
+        .taps({72'd0, 18'h10000, 54'd0}), .i_dly(idly[2:0]), .q_dly(qdly[2:0]),
+        .dc_i(dc_i), .dc_q(dc_q), .lim(13'd8191), .mute(1'b0),
+        .s_valid(1'b1), .s_d({4'b0000, si, sq}), .s_take(take),
+        .ts_valid(1'b0), .ts_data(64'd0), .ts_take(), .t_now(64'd0), .start_lat(16'd0),
+        .underflow(uflow), .late(), .running(), .dac1(d1), .dac2(d2));
     // stream model: next tone sample on each take
     real w;
     integer sidx = 0;
@@ -56,7 +57,7 @@ module tb_duc;
         if (!$value$plusargs("qdly=%d", qdly)) qdly = 0;
         if (!$value$plusargs("n=%d", n)) n = 65536;
         if (!$value$plusargs("out=%s", fname)) fname = "duc.txt";
-        rlog = rl; mode = md[0]; gain_i = gi; gain_q = gq; phase = ph; dc_i = dci; dc_q = dcq;
+        rlog = rl; mode = md[0] ? 2'd2 : 2'd1; gain_i = gi; gain_q = gq; phase = ph; dc_i = dci; dc_q = dcq;
         src_const = cst[0];
         uf = 0;
         freq = k0 * 65536;
@@ -65,10 +66,10 @@ module tb_duc;
         fd = $fopen(fname, "w");
         repeat (10) @(posedge clk);
         rst = 0;
-        // gate closed: outputs must stay mid-scale, no samples taken
+        // gate closed: outputs must stay mid-scale (samples are taken and dropped)
         repeat (2000) @(posedge clk);
-        if (takes != 0 || d1 != 14'h2000 || d2 != 14'h2000) begin
-            $display("FAIL gate closed: takes %0d d1 %h d2 %h", takes, d1, d2);
+        if (d1 != 14'h2000 || d2 != 14'h2000) begin
+            $display("FAIL gate closed: d1 %h d2 %h", d1, d2);
             $finish;
         end
         gate = 1;
@@ -83,7 +84,7 @@ module tb_duc;
         repeat (3) @(posedge clk);
         if (d1 != 14'h2000 || d2 != 14'h2000) $display("FAIL gate off: d1 %h d2 %h", d1, d2);
         else $display("gate off OK, takes %0d (expected about %0d), underflows %0d",
-                      takes, (20000 + n) / (1 << (rl + 1)), uf);
+                      takes, (22000 + n) / (1 << (rl + 1)), uf);
         $finish;
     end
 endmodule

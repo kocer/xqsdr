@@ -25,7 +25,7 @@ module xq_fir_dec2 #(
 ) (
     input  wire                 clk,
     input  wire                 rst,
-    input  wire [1:0]           gain,    // output gain 2**gain
+    input  wire [2:0]           gain,    // output gain 2**gain (0-7)
     input  wire                 in_v,
     input  wire signed [IW-1:0] in_i,
     input  wire signed [IW-1:0] in_q,
@@ -155,16 +155,11 @@ module xq_fir_dec2 #(
         s_q <= fin_q[0] + fin_q[1] + fin_q[2];
     end
     // DC gain of the coefficients is 2**17. Output scale: input / 2 * 2**gain.
-    // Shift 18 - gain (four values): a 4:1 mux on the output window only.
-    function signed [OW+1:0] win(input signed [AW-1:0] v, input [1:0] g);
+    // Shift 18 - gain (eight values): an 8:1 mux on the output window only.
+    function signed [OW+1:0] win(input signed [AW-1:0] v, input [2:0] g);
         reg signed [AW-1:0] t;
         begin
-            case (g)
-                2'd0: t = (v + (1 <<< 17)) >>> 18;
-                2'd1: t = (v + (1 <<< 16)) >>> 17;
-                2'd2: t = (v + (1 <<< 15)) >>> 16;
-                default: t = (v + (1 <<< 14)) >>> 15;
-            endcase
+            t = (v + ((1 <<< 17) >>> g)) >>> (18 - g);
             // saturate to OW + 2 bits first (the window), then to OW
             if (t > ((1 <<< (OW + 1)) - 1)) win = (1 <<< (OW + 1)) - 1;
             else if (t < -(1 <<< (OW + 1))) win = -(1 <<< (OW + 1));
@@ -228,14 +223,17 @@ module xq_fir_int2 #(
     // room test is registered (one clock late: queue of 16, limit 12)
     reg room = 1'b0;
     always @(posedge clk) room <= ({1'b0, q_cnt} + 2 * inflight + 4) <= 12;
-    wire can_start = !rst && (!run || j == H - 1) && room;
+    reg  jlast = 1'b0;            // registered: j == H - 1 in this clock
+    wire can_start = !rst && (!run || jlast) && room;
     assign in_req = can_start;
 
     always @(posedge clk) begin
         if (rst) begin
             run <= 1'b0;
             j   <= 0;
+            jlast <= 1'b0;
         end else if (can_start) begin
+            jlast <= 1'b0;
             for (n = H - 1; n > 0; n = n - 1) begin di[n] <= di[n-1]; dq[n] <= dq[n-1]; end
             di[0] <= in_i;
             dq[0] <= in_q;
@@ -243,20 +241,43 @@ module xq_fir_int2 #(
             j     <= 0;
         end else if (run) begin
             j <= j + 1'b1;
-            if (j == H - 1) run <= 1'b0;
+            jlast <= (j == H - 2);
+            if (j == H - 1) begin run <= 1'b0; jlast <= 1'b0; end
         end
     end
 
     wire signed [17:0] coef;
     xq_coef_duc u_c (.k(j), .c(coef));
+    reg signed [IW-1:0] gai [0:3];
+    reg signed [IW-1:0] gaq [0:3];
+    reg signed [IW-1:0] gbi [0:3];
+    reg signed [IW-1:0] gbq [0:3];
+    reg [3:0] j1 = 0;
+    wire [1:0] jn = ~j[1:0];      // 2-bit: ~ inside a wider expression widens first
+    wire [1:0] jh = ~j1[3:2];
+    reg signed [17:0] c0 = 0;
+    reg v0 = 0, f0 = 0, l0 = 0;
+    integer m;
+`ifndef SYNTHESIS
+    initial for (m = 0; m < 4; m = m + 1) begin gai[m] = 0; gaq[m] = 0; gbi[m] = 0; gbq[m] = 0; end
+`endif
     reg signed [17:0] c1 = 0;
     reg signed [IW-1:0] a_i = 0, a_q = 0, b_i = 0, b_q = 0;
     reg v1 = 0, f1 = 0, l1 = 0, v2 = 0, f2 = 0, l2 = 0, v3 = 0, f3 = 0, l3 = 0;
     always @(posedge clk) begin
-        c1  <= coef;
-        a_i <= di[j];        a_q <= dq[j];
-        b_i <= di[H-1-j];    b_q <= dq[H-1-j];
-        v1 <= run; f1 <= run && (j == 0); l1 <= run && (j == H - 1);
+        // operand select in two registered 4:1 stages (timing at 160 MHz):
+        // a = d[j], b = d[15 - j] = d[~j]
+        for (m = 0; m < 4; m = m + 1) begin
+            gai[m] <= di[4 * m + j[1:0]];   gaq[m] <= dq[4 * m + j[1:0]];
+            gbi[m] <= di[4 * m + jn];       gbq[m] <= dq[4 * m + jn];
+        end
+        j1  <= j;
+        c0  <= coef;
+        v0 <= run; f0 <= run && (j == 0); l0 <= run && (j == H - 1);
+        c1  <= c0;
+        a_i <= gai[j1[3:2]];   a_q <= gaq[j1[3:2]];
+        b_i <= gbi[jh];        b_q <= gbq[jh];
+        v1 <= v0;  f1 <= f0; l1 <= l0;
         v2 <= v1;  f2 <= f1; l2 <= l1;
         v3 <= v2;  f3 <= f2; l3 <= l2;
     end
@@ -288,29 +309,34 @@ module xq_fir_int2 #(
 
     // scale: coefficient sum per phase 2**16; output = input * 2 (one bit of
     // head room in OW = 18 for the compensator boost and overshoot)
-    function signed [OW-1:0] scale(input signed [AW-1:0] a);
-        reg signed [AW-1:0] t;
-        begin
-            t = (a + (1 <<< 14)) >>> 15;
-            if (t > ((1 <<< (OW - 1)) - 1))   scale = (1 <<< (OW - 1)) - 1;
-            else if (t < -(1 <<< (OW - 1)))  scale = -(1 <<< (OW - 1));
-            else                             scale = t[OW-1:0];
-        end
-    endfunction
 
-    // write y0 then y1 into the queue
-    reg        wr2 = 1'b0;
-    reg signed [OW-1:0] y1i = 0, y1q = 0;
-    wire       q_wr = done || wr2;
-    wire signed [OW-1:0] q_di = done ? scale(r0i) : y1i;
-    wire signed [OW-1:0] q_dq = done ? scale(r0q) : y1q;
+    // round (stage A), saturate (stage B), then write y0 then y1 into the
+    // queue (one carry chain per clock at 160 MHz)
+    function signed [AW-1:0] rnd(input signed [AW-1:0] a);
+        rnd = (a + (1 <<< 14)) >>> 15;
+    endfunction
+    function signed [OW-1:0] sat(input signed [AW-1:0] t);
+        if (t > ((1 <<< (OW - 1)) - 1))   sat = (1 <<< (OW - 1)) - 1;
+        else if (t < -(1 <<< (OW - 1)))  sat = -(1 <<< (OW - 1));
+        else                             sat = t[OW-1:0];
+    endfunction
+    reg        da = 1'b0, wr1 = 1'b0, wr2 = 1'b0;
+    reg signed [AW-1:0] t0i = 0, t0q = 0, t1i = 0, t1q = 0;
+    reg signed [OW-1:0] y0i = 0, y0q = 0, y1i = 0, y1q = 0;
     always @(posedge clk) begin
-        wr2 <= done;
+        da  <= done;
+        wr1 <= da;
+        wr2 <= wr1;
         if (done) begin
-            y1i <= scale(r1i);
-            y1q <= scale(r1q);
+            t0i <= rnd(r0i); t0q <= rnd(r0q); t1i <= rnd(r1i); t1q <= rnd(r1q);
+        end
+        if (da) begin
+            y0i <= sat(t0i); y0q <= sat(t0q); y1i <= sat(t1i); y1q <= sat(t1q);
         end
     end
+    wire       q_wr = wr1 || wr2;
+    wire signed [OW-1:0] q_di = wr1 ? y0i : y1i;
+    wire signed [OW-1:0] q_dq = wr1 ? y0q : y1q;
     always @(posedge clk) begin
         if (rst) inflight <= 0;
         else inflight <= inflight + {2'b0, can_start} - {2'b0, wr2};

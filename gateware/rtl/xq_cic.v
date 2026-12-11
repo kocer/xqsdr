@@ -147,21 +147,36 @@ module xq_cic_int #(
 );
     localparam W = WIN + (K - 1) * RLMAX + 1;
 
+    // in_req is a register (no reset or compare logic in front of the
+    // consumer's FIFO): high in the clock after cnt == last
     reg [RLMAX-1:0] cnt = 0;
-    wire [RLMAX-1:0] last = (1 << rlog) - 1;
-    assign in_req = !rst && (cnt == 0);
+    reg [RLMAX-1:0] last = 0;
+    reg             req = 1'b0;
+    assign in_req = req;
     always @(posedge clk) begin
-        if (rst) cnt <= 0;
-        else     cnt <= (cnt == last) ? {RLMAX{1'b0}} : cnt + 1'b1;
+        last <= (1 << rlog) - 1;
+        if (rst) begin
+            cnt <= 0; req <= 1'b0;
+        end else begin
+            cnt <= (cnt == last) ? {RLMAX{1'b0}} : cnt + 1'b1;
+            req <= (cnt == last);
+        end
     end
 
     // ---------------- combs (input rate)
     wire signed [W-1:0] cb_i [0:K];
     wire signed [W-1:0] cb_q [0:K];
     wire [K:0] cb_v;
-    assign cb_i[0] = {{(W-WIN){in_i[WIN-1]}}, in_i};
-    assign cb_q[0] = {{(W-WIN){in_q[WIN-1]}}, in_q};
-    assign cb_v[0] = in_req;
+    // input register (the sample comes from a LUT RAM read)
+    reg signed [WIN-1:0] xi = 0, xq = 0;
+    reg xv = 1'b0;
+    always @(posedge clk) begin
+        xv <= in_req;
+        if (in_req) begin xi <= in_i; xq <= in_q; end
+    end
+    assign cb_i[0] = {{(W-WIN){xi[WIN-1]}}, xi};
+    assign cb_q[0] = {{(W-WIN){xq[WIN-1]}}, xq};
+    assign cb_v[0] = xv && !rst;
     genvar g;
     generate for (g = 0; g < K; g = g + 1) begin : g_comb
         reg signed [W-1:0] zi = 0, zq = 0, yi = 0, yq = 0;

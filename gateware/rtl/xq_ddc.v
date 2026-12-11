@@ -22,12 +22,21 @@ module xq_ddc (
     input  wire        [31:0] freq,
     input  wire               dither,
     input  wire        [2:0]  rlog,
-    input  wire        [1:0]  gain,
+    input  wire        [2:0]  gain,       // 0-7 (RX_DDC_GAIN)
     output wire               out_v,
     output wire signed [15:0] out_i,
     output wire signed [15:0] out_q,
-    output wire               sat
+    output wire               sat,
+    output reg         [15:0] delay_ticks = 0   // DDC_DELAY: group delay, input to output (sim/tb_ddcdelay.v)
 );
+    always @(posedge clk) case (rlog)
+        3'd2: delay_ticks <= 16'd134;
+        3'd3: delay_ticks <= 16'd237;
+        3'd4: delay_ticks <= 16'd445;
+        3'd5: delay_ticks <= 16'd861;
+        3'd6: delay_ticks <= 16'd1693;
+        default: delay_ticks <= 16'd3357;
+    endcase
     wire signed [17:0] nco_c, nco_s;
     xq_nco u_nco (.clk(clk), .rst(rst), .ce(1'b1), .freq(freq), .dither(dither),
                   .cos_o(nco_c), .sin_o(nco_s));

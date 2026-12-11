@@ -34,8 +34,11 @@ files=$(ls "$rtl"/*.v | tr '\n' ' ')
 } > core.ys
 yosys -q -l yosys.log core.ys > /dev/null
 echo "DUC NCO block RAMs with OUTREG: $(grep -oE '[0-9]+ objects' yosys.log | tail -1)"
-nextpnr-ecp5 --25k --package CABGA256 --speed 7 --json core.json --lpf "$lpf" \
+# bounded run (a stuck router never ends): PNR_TIMEOUT seconds, PNR_ROUTER
+# router1 or router2 (default router2)
+timeout "${PNR_TIMEOUT:-2400}" nextpnr-ecp5 --25k --package CABGA256 --speed 7 --json core.json --lpf "$lpf" \
   --textcfg core.config --seed "$seed" --timing-allow-fail --report report.json \
+  --router "${PNR_ROUTER:-router2}" \
   --log nextpnr.log > /dev/null 2>&1 || { grep -E "ERROR" nextpnr.log | head -20; exit 1; }
 grep -A40 "Device utilisation" nextpnr.log | grep -E "TRELLIS_COMB|TRELLIS_FF|DP16KD|MULT18X18D|EHXPLLL|TRELLIS_IO|IOLOGIC|DELAYF|OSCG|USRMCLK|TRELLIS_RAMW" || true
 grep -E "Max frequency for clock" nextpnr.log | tail -12

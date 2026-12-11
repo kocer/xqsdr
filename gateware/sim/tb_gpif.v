@@ -70,10 +70,10 @@ module tb_gpif;
 
     // ---- start-up trainer (as in the core) drives train/rd_lat/edge/delay
     wire t_act, t_ok, t_clr, t_edge, t_dwr;
-    wire [3:0] t_lat; wire [2:0] t_dcmd; wire [6:0] g_pos;
+    wire [3:0] t_lat; wire [2:0] t_dcmd; wire [6:0] g_pos, eye_lo, eye_hi;
     xq_gpif_train u_tr (.clk(clk), .rst(rst), .enable(1'b1), .tr_first(tf), .tr_words(tw),
-        .tr_errs(te), .active(t_act), .ok(t_ok), .train_clr(t_clr), .lat(t_lat),
-        .edge_sel(t_edge), .dly_cmd(t_dcmd), .dly_wr(t_dwr));
+        .tr_errs(te), .dly_pos(g_pos), .active(t_act), .ok(t_ok), .train_clr(t_clr), .lat(t_lat),
+        .edge_sel(t_edge), .dly_cmd(t_dcmd), .dly_wr(t_dwr), .eye_lo(eye_lo), .eye_hi(eye_hi));
     xq_dly_ctl #(.START(16)) u_dc (.clk(clk), .wr(t_dwr), .cmd(t_dcmd), .loadn(g_loadn),
         .move(g_move), .dir(g_dir), .pos(g_pos));
     assign train = t_act, train_clr = t_clr, rd_lat = t_lat, rd_edge = t_edge;
@@ -89,8 +89,8 @@ module tb_gpif;
         t_start = $realtime;
         wait (!t_act);
         if (!t_ok) begin $display("FAIL gpif training: no setting works"); $finish; end
-        $display("training: delay %0d taps, edge %0d, rd_lat %0d, %0d buffers, %0.1f us",
-                 g_pos, t_edge, t_lat, fx3.t1_bufs, ($realtime - t_start) / 1000.0);
+        $display("training: eye %0d..%0d taps, centre %0d, edge %0d, rd_lat %0d, %0d buffers, %0.1f us",
+                 eye_lo, eye_hi, g_pos, t_edge, t_lat, fx3.t1_bufs, ($realtime - t_start) / 1000.0);
         // the host switches to normal data; restart the TX check after the
         // buffer that was in progress (one discontinuity is expected there)
         fx3.t1_pat = 0;
