@@ -1,0 +1,17 @@
+xqsdr is open source hardware and open source software.
+
+Copyright (c) 2026 kocer (github.com/kocer)
+
+Hardware and its documentation (schematics, PCB layout, BOM, the scripts that
+generate them, design documents):
+    CERN Open Hardware Licence Version 2 - Strongly Reciprocal (CERN-OHL-S-2.0)
+    Full text: LICENSE-CERN-OHL-S-v2
+
+Gateware, firmware and software (FPGA HDL, FX3 firmware, PA MCU firmware,
+host software, simulation and calculation tools):
+    GNU General Public License version 3 only (GPL-3.0-only)
+    Full text: LICENSE-GPL-3.0
+    The FX3 firmware has an additional permission under GPL-3.0 section 7
+    (linking with the Cypress / Infineon EZ-USB FX3 SDK), see COPYRIGHT.
+
+COPYRIGHT gives the details and the third-party parts.
