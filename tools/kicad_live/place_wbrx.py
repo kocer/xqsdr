@@ -171,6 +171,7 @@ def main():
             continue
         occ.append(bx)
     occ += list(boxes.values())
+    occ.append(info['J6001']['box'])          # the edge connector is an obstacle too
 
     def free(rr):
         return all(not (rr[0] < o[2] + CLR and o[0] - CLR < rr[2] and rr[1] < o[3] + CLR and
@@ -448,7 +449,7 @@ def main():
                 if r != ref and r in moves:
                     pts.append(pad_at(r, k))
         return pts
-    rails = re.compile(r'^(3V3_A|1V8_D|5V0_LNA|5V0_IF|V5P6|3V3_D)$')
+    rails = re.compile(r'^(\dV\d(_\w+)?|V\dP\d\w*)$')
     for _ in range(2):
         rest.sort(key=lambda r: -len(targets(r)))
         left = []
@@ -459,6 +460,8 @@ def main():
                 # decoupling: nearest IC supply pin of this block
                 cand = [pad_at(r, k) for n in ns for r, k in on_net.get(n, [])
                         if r in moves and r.startswith('U') and r in wb]
+                if not cand:      # rail entry: the block IC nearest to the rail's other parts
+                    cand = [pad_at(r, k) for n in ns for r, k in on_net.get(n, []) if r in moves and r in wb]
                 if cand:
                     pts = [min(cand, key=lambda p: (p[0] - (pts[0][0] if pts else p[0])) ** 2)]
             if not pts:
