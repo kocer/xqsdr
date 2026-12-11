@@ -1270,15 +1270,30 @@ def if_bpf_il(designs, if_mhz):
 KT0 = 1.380649e-23 * 290.0
 
 
+def wide_il(f):
+    """Insertion loss (dB) of the wide-path filter (calc/wb_wide.json, the
+    values on the board; nominal part models of wb_wide.py)."""
+    import wb_wide
+    d = json.load(open(os.path.join(HERE, "wb_wide.json")))
+    lad = [tuple(a) for a in d["ladder"]]
+    s21, _ = sparams(lad, np.atleast_1d(np.asarray(f, float)), Env(wb_wide.IND))
+    return -db(s21)
+
+
 def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None, old_if=False,
-               lna1=True):
+               lna1=True, wide=False):
     """Gain and noise figure from RF_WB_RX_IN to IF_RX_AMP and with the ADC.
     old_if=True: the IF order before review round 3 (1:1 output balun, IF
     band-pass, then PGA-103+ with no filter after it, PE42420 before the
-    filter) for the before/after comparison."""
+    filter) for the before/after comparison (no wide-path switches).
+    wide=True: the wide path (2026-12-11): the PE42420 pair selects the
+    wide filter (calc/wb_wide.json) in place of the sub-band bank."""
     f_if = IF1 if if_mhz == 140 else IF0
-    m, l = bank_path(arms, sw, port, np.array([f]), designs)
-    bank = arm_il if arm_il is not None else float(-db(m + l)[0])
+    if wide:
+        bank = float(wide_il(f)[0])
+    else:
+        m, l = bank_path(arms, sw, port, np.array([f]), designs)
+        bank = arm_il if arm_il is not None else float(-db(m + l)[0])
     pe = interp_db(PE_IL, f)
     pe_if = interp_db(PE_IL, f_if)
     # Follow-up 1: LNA2 (TQL9092) sits in front of the sub-band switch
@@ -1294,7 +1309,10 @@ def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None, old_if=Fal
     st += [(-pe, pe)]
     if not old_if:
         st += [(-pe, pe)]          # loop-back select PE42420 (review round 3 M5)
-    st += [(-bank, bank), (-LIM_IL, LIM_IL), (-MIX_PAD, MIX_PAD)]
+        st += [(-pe, pe), (-bank, bank), (-pe, pe)]   # bank / wide PE42420 pair (2026-12-11)
+    else:
+        st += [(-bank, bank)]
+    st += [(-LIM_IL, LIM_IL), (-MIX_PAD, MIX_PAD)]
     ifl = if_bpf_il(designs, if_mhz)
     if old_if:
         st += [(-BALUN_IL, BALUN_IL), (0.0, interp_db(MIX_NF, f)), (-BALUN_IL, BALUN_IL),
@@ -1329,25 +1347,35 @@ def rx_cascade(arms, sw, port, designs, f, lna2, if_mhz, arm_il=None, old_if=Fal
             "fold_dBm_in_40MHz": round(10 * math.log10(max(p_fold, 1e-30) / 1e-3), 1),
             "adc_snr_dBFS": round(snr, 1), "bank_il_dB": round(bank, 2),
             "adc_clip_input_dBm": round(ADC_FS_DBM - g, 1),
-            "ifamp_out_at_fs_dBm": round(amp_out, 1), "lna2": bool(lna2)}
+            "ifamp_out_at_fs_dBm": round(amp_out, 1), "lna2": bool(lna2), "lna1": bool(lna1),
+            "wide": bool(wide)}
 
 
-def mixer_in_max(arms, sw, port, designs, f, lna2, pad=None, lim=True):
+def mixer_in_max(arms, sw, port, designs, f, lna2, pad=None, lim=True, wide=False):
     """Highest power at the LTC5510 input (RF_WB_MIX_RF) for a strong
     in-band signal: the last amplifier saturated, then the lowest loss of
     the path to the mixer, the limiter and the pi pad.
     pad: attenuation of the pi pad (default MIX_PAD); pad=0 and lim=False
-    give the level without protection."""
+    give the level without protection. Bank: the loss of the loop-back
+    select and of the bank / wide PE42420 pair is not counted
+    (conservative). wide=True: wide filter in place of the bank; the wide
+    filter has almost no loss, so there all PE42420 in the path count
+    (typical loss, PE_IL): loop-back select and the pair (3 x pe)."""
     pad = MIX_PAD if pad is None else pad
     pe = interp_db(PE_IL, f)
-    m, l = bank_path(arms, sw, port, np.array([f]), designs)
-    bank = float(-db(m + l)[0])
+    if wide:
+        bank = float(wide_il(f)[0])
+    else:
+        m, l = bank_path(arms, sw, port, np.array([f]), designs)
+        bank = float(-db(m + l)[0])
     if lna2:                 # TQL9092 output -> PE42420 (LNA2 out) -> bank
         psat = TQL_P1DB + PSAT_OVER_P1DB
         loss = pe
     else:                    # PGA-103+ out -> PE42420 (LNA1 out) -> 2 x PE42420 (LNA2 bypass)
         psat = interp_db([(a * 1e9, b) for a, b in PGA_P1DB], f) + PSAT_OVER_P1DB
         loss = 3 * pe
+    if wide:
+        loss += 3 * pe
     avail = psat - loss - bank
     lim_out = (float(np.interp(avail, [a for a, _ in LIMITER], [b for _, b in LIMITER]))
                if lim else avail)
@@ -1646,9 +1674,45 @@ def cascade_only():
                       f"ADC clip {r['adc_clip_input_dBm']} dBm")
         v = ent["mix_in_max"]["mix_in_max_dBm"]
         worst = v if worst is None else max(worst, v)
+    res["rx_wide"] = rx_wide(designs, sw)
+    worst = max(worst, res["rx_wide"]["mix_in_max"]["mix_in_max_dBm"])
     json.dump(res, open(path, "w"), indent=1, default=float)
     print(f"worst mixer input {worst:+.1f} dBm (limit {MIX_IN_LIMIT:+.1f} dBm, abs max +15 dBm)")
     return 0 if worst < MIX_IN_LIMIT else 1
+
+
+WIDE_FREQS = [50e6, 75e6, 100e6, 145e6, 300e6, 435e6, 1000e6, 1575e6, 2440e6, 3000e6, 4000e6]
+WIDE_IF140_BELOW = 100e6     # planner rule (software/tuning/xqsdr_tuning.py)
+
+
+def rx_wide(designs, sw):
+    """Wide path: gain, noise figure, ADC clip level (calc/wb_wide.json
+    filter). LNA settings as on the arms: LNA1 on, LNA2 from 430 MHz
+    (its 330 MHz high-pass). IF: 140 MHz below 100 MHz, else 60 MHz (the
+    planner rule). No image rejection: the image is in the pass band."""
+    out = {"note": "wide path (PE42420 pair, wb_wide.json); LNA1 on, LNA2 above "
+                   f"{LNA2_MIN / M:.0f} MHz; image rejection about 0 dB", "cascade": []}
+    for f in WIDE_FREQS:
+        ifm = 140 if f < WIDE_IF140_BELOW else 60
+        c = rx_cascade(ARMS_RX, sw, "RF1", designs, f, f > LNA2_MIN, ifm, wide=True)
+        out["cascade"].append(c)
+        print(f"rx wide {f/M:6.0f} MHz IF {ifm}: NF {c['nf_total_dB']} dB (front end "
+              f"{c['nf_frontend_dB']}), gain {c['gain_dB']} dB, ADC clip "
+              f"{c['adc_clip_input_dBm']} dBm, filter IL {c['bank_il_dB']} dB")
+    mx = [mixer_in_max(ARMS_RX, sw, "RF1", designs, f, f > LNA2_MIN, wide=True)
+          for f in np.geomspace(50e6, 4000e6, 41)]
+    out["mix_in_max"] = max(mx, key=lambda r: r["mix_in_max_dBm"])
+    # LNA2 bypassed above 430 MHz (a register setting the planner does not
+    # use): PGA-103+ is the last stage, information only (firmware rule
+    # in firmware/NOTES.md 3.12 when it is above the design limit)
+    mx2 = [mixer_in_max(ARMS_RX, sw, "RF1", designs, f, False, wide=True)
+           for f in np.geomspace(430e6, 4000e6, 21)]
+    out["mix_in_max_lna1_only_above_430MHz"] = max(mx2, key=lambda r: r["mix_in_max_dBm"])
+    print(f"rx wide: mixer input max {out['mix_in_max']['mix_in_max_dBm']:+.1f} dBm at "
+          f"{out['mix_in_max']['f_MHz']} MHz (limiter and pad); LNA1 only above 430 MHz: "
+          f"{out['mix_in_max_lna1_only_above_430MHz']['mix_in_max_dBm']:+.1f} dBm at "
+          f"{out['mix_in_max_lna1_only_above_430MHz']['f_MHz']} MHz")
+    return out
 
 
 def main():
@@ -1736,6 +1800,7 @@ def main():
                           f"gain {c['gain_dB']} dB, ADC clip {c['adc_clip_input_dBm']} dBm, "
                           f"SNR {c['adc_snr_dBFS']} dBFS; worst spur {ent['spurs'][0]}")
             result[bank][port] = ent
+    result["rx_wide"] = rx_wide(designs, sw)
     json.dump(result, open(os.path.join(HERE, "wb_filters.json"), "w"), indent=1,
               default=float)
     print("wrote wb_filters.json")

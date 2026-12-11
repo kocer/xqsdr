@@ -24,15 +24,21 @@ constexpr double kVcoMax = 6000e6;
 constexpr int kDivs[] = {1, 2, 4, 8, 16, 32, 64, 128};
 constexpr long long kNMin = 16;
 constexpr long long kNMax = 65535;
-constexpr double kHfMin = 1.8e6;
+constexpr double kHfMin = 40e3;      // LW/MW arm (HF_BPF code 7) from 40 kHz
 constexpr double kHfMax = 54e6;
+constexpr double kTxHfMin = 1.8e6;   // HF transmit from 160 m (the LW/MW arm is RX only)
+constexpr int kHfLwMw = 7;
+constexpr double kWideMin = 54e6;    // wide RX path (sheet 06, calc/wb_wide.py)
+constexpr double kWideMax = 4000e6;
+constexpr double kWideIf140Below = 100e6;
 
 constexpr int LOW = 1;
 constexpr int HIGH = -1;
 
 struct Band { int code; double lo, hi; };
 const Band kHfBpf[] = {{1, 1.8e6, 2.0e6}, {2, 3.5e6, 4.0e6}, {3, 5.25e6, 7.3e6},
-                       {4, 10.1e6, 14.35e6}, {5, 18.0e6, 29.7e6}, {6, 50e6, 54e6}};
+                       {4, 10.1e6, 14.35e6}, {5, 18.0e6, 29.7e6}, {6, 50e6, 54e6},
+                       {7, 40e3, 1.71e6}};
 const Band kPaBands[] = {{1, 1.8e6, 2.0e6}, {2, 3.5e6, 4.0e6}, {3, 5.25e6, 7.3e6},
                          {4, 10.1e6, 14.35e6}, {5, 18.068e6, 21.45e6},
                          {6, 24.89e6, 29.7e6}, {7, 50e6, 54e6}};
@@ -186,10 +192,11 @@ LoSetting loSetting(const LoPick &p, bool outputB)
     return s;
 }
 
-std::vector<std::pair<double, double>> merge(std::vector<std::pair<double, double>> spans)
+std::vector<std::pair<double, double>> merge(std::vector<std::pair<double, double>> spans,
+                                             double hfMin)
 {
     std::sort(spans.begin(), spans.end());
-    std::vector<std::pair<double, double>> r = {{kHfMin, kHfMax}};
+    std::vector<std::pair<double, double>> r = {{hfMin, kHfMax}};
     for (const auto &s : spans) {
         if (s.first <= r.back().second)
             r.back().second = std::max(r.back().second, s.second);
@@ -226,15 +233,63 @@ std::vector<std::pair<double, double>> rxRanges()
 {
     std::vector<std::pair<double, double>> s;
     for (const auto &a : rxArms()) s.emplace_back(a.lo, a.hi);
-    return merge(s);
+    s.emplace_back(kWideMin, kWideMax);
+    return merge(s, kHfMin);
 }
 
 std::vector<std::pair<double, double>> txRanges()
 {
     std::vector<std::pair<double, double>> s;
     for (const auto &a : txArms()) s.emplace_back(a.lo, a.hi);
-    return merge(s);
+    return merge(s, kTxHfMin);
 }
+
+namespace {
+
+// Wide path (no sub-band arm): below 100 MHz IF 140 with high-side LO, from
+// 100 MHz IF 60 with low-side LO (rule and reason: xqsdr_tuning.py).
+RxPlan planRxWide(RxPlan p, double f)
+{
+    const bool if140 = f < kWideIf140Below;
+    const IfWindow *w0 = if140 ? &kIf140 : &kIf60;
+    const IfWindow *w1 = if140 ? &kIf60 : &kIf140;
+    const int s0 = if140 ? HIGH : LOW;
+    // Fallbacks (integer-N grid gaps): other side, then the other IF.
+    const struct { const IfWindow *w; int s; } tries[] = {
+        {w0, s0}, {w0, -s0}, {w1, s0}, {w1, -s0}};
+    LoPick pick{};
+    int s = 0;
+    const IfWindow *wp = nullptr;
+    for (const auto &t : tries) {
+        if (pickLo(f, t.s, t.w->min, t.w->max, t.w->centre, false, pick)) {
+            s = t.s;
+            wp = t.w;
+            break;
+        }
+    }
+    if (!wp) {
+        p.error = "no integer-N LO with the IF in its window";
+        return p;
+    }
+    if (wp != w0 || s != s0) p.warnings.push_back("preferred IF or LO side not available");
+    const IfWindow &w = *wp;
+    p.path = RxPath::Wb;
+    p.arm = 0;
+    p.wide = true;
+    p.if_sel = w.reg;
+    p.if_hz = pick.off;
+    p.adc_channel = 1;
+    p.side = s > 0 ? LoSide::Low : LoSide::High;
+    p.lo = loSetting(pick, false);
+    p.image_hz = f - s * 2 * pick.off;
+    p.warnings.push_back("wide path: low image rejection (use a dual-LO scan)");
+    p.nco_hz = fold(s * pick.off, kAdcFs);
+    p.nco_ftw = ftw(p.nco_hz, kAdcFs);
+    p.valid = true;
+    return p;
+}
+
+}  // namespace
 
 RxPlan planRx(double rf_hz, double xo_ppb)
 {
@@ -249,6 +304,10 @@ RxPlan planRx(double rf_hz, double xo_ppb)
         }
         p.nco_hz = fold(f, kAdcFs);
         p.nco_ftw = ftw(p.nco_hz, kAdcFs);
+        if (p.hf_bpf == kHfLwMw) {
+            p.hf_pre_allowed = false;
+            p.warnings.push_back("LW/MW arm: preamp off, PE4312 bypassed (HF_ATT has no effect)");
+        }
         if (p.hf_bpf == 0 && f > kAdcFs - kHfMax)
             p.warnings.push_back("alias: 80 MHz - f is in the pass band (bypass, no band filter)");
         if (std::fabs(p.nco_hz) > 0.95 * kAdcFs / 2)
@@ -264,6 +323,7 @@ RxPlan planRx(double rf_hz, double xo_ppb)
         if (!arm || key < bestKey) { arm = &a; bestKey = key; }
     }
     if (!arm) {
+        if (kWideMin < f && f <= kWideMax) return planRxWide(p, f);
         p.error = "frequency not in a supported RX band";
         return p;
     }
@@ -310,7 +370,7 @@ TxPlan planTx(double rf_hz, double xo_ppb)
     const double f = rf_hz / (1.0 + xo_ppb * 1e-9);
     TxPlan p;
     p.rf_hz = rf_hz;
-    if (kHfMin <= f && f <= kHfMax) {
+    if (kTxHfMin <= f && f <= kHfMax) {
         p.path = TxPath::Hf;
         p.out_mode = 1;
         p.offset_hz = f;

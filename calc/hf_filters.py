@@ -64,6 +64,17 @@ SPECS = {
         "pass": [(50 * M, 54 * M, 3.0, 10)],
         # 26-30 MHz and 106-110 MHz alias onto 50-54 MHz at 80 MSPS
         "stop": [(0.1 * M, 30 * M, 45), (106 * M, 110 * M, 45), (80 * M, 400 * M, 30)]}),
+    # LW/MW arm (user decision 2026-12-11, spec change: DCF77). Pass band
+    # 40 kHz (JJY 40 kHz, MSF 60 kHz, DCF77 77.5 kHz, 2200 m, LW, NDB,
+    # 630 m) to 1.71 MHz (MW to 1705 kHz). Low-pass only: the high-pass
+    # corner is the DC block (1 uF at the SMA, about 1.6 kHz in 100 ohm).
+    # Stop band: >= 40 dB from 3.5 MHz (80 m and all higher HF bands with
+    # the strong broadcast signals) to 60 MHz; >= 30 dB at 60-200 MHz
+    # (78-82 MHz folds onto 0-2 MHz at 80 MSPS: the AAF adds >= 50 dB from
+    # 80 MHz). IL <= 3 dB, RL >= 10 dB (as the 160 m and 80 m filters).
+    "lpf_lw_mw": dict(fam="LQW2UAS", lmin=1.0e-6, lmax=5.6e-6, margin=(0.3, 2.5, 3.0), mask={
+        "pass": [(0.04 * M, 1.71 * M, 3.0, 10)],
+        "stop": [(3.5 * M, 60 * M, 40), (60 * M, 200 * M, 30)]}),
     "aaf_54m": dict(fam="LQW2UAS", lmin=0.033e-6, lmax=1.0e-6, margin=(0.3, 3.0, 3.0), n_lcand=3, max_ltol=0.02, mask={
         # IL 1.5 dB (was 1.2 dB): see FILTERS.md section 3, note 2
         "pass": [(1.0 * M, 54 * M, 1.5, 15)],
@@ -131,6 +142,13 @@ def candidates(name):
         else:
             for n in (3, 5):
                 out.append((f"BP{n} cheb", bp_ladder(cheby_proto(n, 0.1), f1 * 0.95, f2 * 1.05)))
+    elif name.startswith("lpf"):    # LW/MW: elliptic low-pass only
+        for n in (5, 7):
+            for rp in (0.05, 0.1):
+                for rs in (45, 50, 55):
+                    for sl in (1.03, 1.08, 1.13):
+                        out.append((f"LP{n}e rp{rp} rs{rs} x{sl}",
+                                    lp_ladder(ellip_proto(n, rp, rs), f2 * sl)))
     elif name in ("aaf_54m", "dac_lpf_54m"):
         for n in (5, 7, 9):
             for rp in (0.02, 0.05):

@@ -128,6 +128,10 @@ P.r(b, "120", "PA_PTT_A", "PA_PTT_B")
 b.ic("Diode:SM712_SOT23", "PSM712-LF-T7", {"1": "PA_PTT_A", "2": "PA_PTT_B", "3": "GND"},
      prefix="D", fp="Package_TO_SOT_SMD:SOT-23", sim=False, fields=P.fields("PSM712-LF-T7"))
 P.tp(b, "PA_PTT_RX_N")
+# System review P2: below about 2.8 V VCC the THVD1450 receiver output is
+# not driven, and PA_PTT_RX_N floated (PA_PTT_ACT 2.55 V for 0.2 ms at
+# power-up). 100 kohm to PA_3V3 holds the inactive level (high = no PTT).
+P.r(b, "100k", "PA_PTT_RX_N", "PA_3V3")
 
 # ---------------------------------------------------------------- interlock relay
 P.relay(b, "PA_INTLK_COIL", "PA_INTLK_SRC", "NC", "PA_INTLK_RET",

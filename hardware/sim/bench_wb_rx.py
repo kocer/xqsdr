@@ -24,6 +24,16 @@ Checks (limits from the data sheets and DECISIONS.md):
    RF_WB_TX_OUT (sheet 07 tap 2.2 kohm / 49.9 ohm, PE42420 on sheet 06)
    to RF_WB_SB_IN: 28-42 dB below the TX output at 145 / 435 / 2441 MHz;
    select low: >= 60 dB.
+7. Wide path (2026-12-11, WBRX_WIDE_SEL high, 3.3 V): gain and noise
+   figure to RF_WB_MIX_RF at 75 / 300 MHz (LNA2 bypassed) and 1000 /
+   2440 / 3800 MHz (LNA2 on); HF rejection at 10 / 27 MHz relative to
+   145 MHz (calc/wb_wide.py mask 40 / 25 dB minus 3 dB: the bench includes
+   the PGA-103+ gain slope, about +1 dB at 27 MHz); the bank is off:
+   145 MHz with the bank selected but WBRX_WIDE_SEL high and the RF8 arm
+   selected passes only through the wide filter. The wide filter is drawn
+   with ideal parts in SPICE (like the GHz LC arms): above 2 GHz the
+   values are information; calc/wb_wide.py has the part models.
+   WBRX_WIDE_SEL low (all other cases): bank path, default.
 
 The mixer itself is a load in .ac (no conversion). Conversion gain, image
 rejection and the complete cascade: calc/wb_filters.py.
@@ -48,10 +58,10 @@ BANDS = {
 }
 
 
-def ctrl(v123, l1=1, l2=1, bt=0):
+def ctrl(v123, l1=1, l2=1, bt=0, wide=0):
     v = [f"Vc_v{k} WBRX_SB_V{k} 0 dc {1.8 * x}" for k, x in enumerate(v123, 1)]
     v += [f"Vc_l1 WBRX_L1_SEL 0 dc {1.8 * l1}", f"Vc_l2 WBRX_L2_SEL 0 dc {1.8 * l2}",
-          f"Vc_bt WBRX_BT_EN 0 dc {3.3 * bt}"]
+          f"Vc_bt WBRX_BT_EN 0 dc {3.3 * bt}", f"Vc_wd WBRX_WIDE_SEL 0 dc {3.3 * wide}"]
     return "\n".join(v) + "\n"
 
 
@@ -211,6 +221,56 @@ print lb_{tag}
         lim = (-42, -28) if sel else (None, -60)
         ok &= sim.check(r, {"lb_145": lim, "lb_435": lim, "lb_2441": lim},
                         "TX -> RX loop-back " + ("selected" if sel else "off (receive)"))
+
+    # ---------------------------------------------------------------- 7. wide path
+    # RF8 code (1,1,1) on the SKY13418 pair in every case: with the wide path
+    # selected the bank must not carry the signal.
+    res = {}
+    for tag, f, l2 in (("75", 75e6, 0), ("300", 300e6, 0), ("1000", 1000e6, 1),
+                       ("2440", 2440e6, 1), ("3800", 3800e6, 1)):
+        bench = ctrl((1, 1, 1), l1=1, l2=l2, wide=1) + f"""
+Vsrc int_src 0 dc 0 ac 1
+Rsrc int_src RF_WB_RX_IN 50
+.control
+ac lin 1 {f} {f}
+let g_{tag} = db(2 * v(rf_wb_mix_rf) / v(int_src))
+print g_{tag}
+noise v(rf_wb_mix_rf) vsrc lin 1 {f} {f}
+setplot noise1
+let nf_{tag} = 10 * log10(inoise_spectrum^2 / (4 * 1.380649e-23 * 300.15 * 50))
+print nf_{tag}
+.endc
+"""
+        res.update(sim.run(cir, bench, f"bench_wb_rx_wide_{tag}", rails=RAILS, clocks=False))
+    # limits: LNA1 (PGA-103+ 22-26 dB below 400 MHz) - 3 x PE42420 - filter -
+    # limiter - 3 dB pad; with LNA2 +20-24 dB (calc/wb_filters.py rx_wide:
+    # gain to the mixer input 2-4 dB above the arms). NF: the arms' limits.
+    ok &= sim.check(res, {"g_75": (17, 28), "nf_75": (0, 1.5), "g_300": (17, 28),
+                          "nf_300": (0, 1.5), "g_1000": (32, 46), "nf_1000": (0, 1.5),
+                          "g_2440": (15, 40), "nf_2440": (0, 2.5),
+                          "g_3800": (None, None), "nf_3800": (None, None)},
+                    "wide path (WBRX_WIDE_SEL high): gain and NF to RF_WB_MIX_RF")
+    r = {}
+    for tag, f, wide in (("ref", 145e6, 1), ("10", 10e6, 1), ("27", 27e6, 1),
+                         ("bank145", 145e6, 0)):
+        bench = ctrl((1, 1, 1), l1=1, l2=0, wide=wide) + f"""
+Vsrc int_src 0 dc 0 ac 1
+Rsrc int_src RF_WB_RX_IN 50
+.control
+ac lin 1 {f} {f}
+let w_{tag} = db(2 * v(rf_wb_mix_rf) / v(int_src))
+print w_{tag}
+.endc
+"""
+        r.update(sim.run(cir, bench, f"bench_wb_rx_wide_rej_{tag}", rails=RAILS, clocks=False))
+    if r.get("w_ref") is not None:
+        for tag in ("10", "27", "bank145"):
+            if r.get(f"w_{tag}") is not None:
+                r[f"rej_{tag}"] = r["w_ref"] - r[f"w_{tag}"]
+    ok &= sim.check(r, {"w_ref": (17, 28), "rej_10": (37, None), "rej_27": (22, None),
+                        "rej_bank145": (-1.5, 1.5)},
+                    "wide path: HF rejection (dB below 145 MHz); rej_bank145 = wide minus "
+                    "bank (RF8) gain at 145 MHz")
     return ok
 
 

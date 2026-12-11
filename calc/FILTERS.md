@@ -106,6 +106,7 @@ The masks are in `calc/hf_filters.py` (`SPECS`) and `calc/pa_lpf.py`.
 | bpf_30_20m | 10.1-14.35 MHz, IL ≤ 2.5 dB, RL ≥ 12 dB | ≤ 5.0 MHz: 30 dB; 28.7-60 MHz: 30 dB | None |
 | bpf_17_10m | 18-29.7 MHz, IL ≤ 2.5 dB, RL ≥ 12 dB | ≤ 9.0 MHz: 30 dB; 50-62 MHz: 55 dB; 62-120 MHz: 30 dB | Was 59-120 MHz: 30 dB. See note 4. |
 | bpf_6m | 50-54 MHz, IL ≤ 3.0 dB, RL ≥ 10 dB | ≤ 30 MHz: 45 dB; 106-110 MHz: 45 dB; 80-400 MHz: 30 dB | Was 80-200 MHz: 45 dB. See note 1. |
+| lpf_lw_mw | 0.04-1.71 MHz, IL ≤ 3.0 dB, RL ≥ 10 dB | 3.5-60 MHz: 40 dB; 60-200 MHz: 30 dB | New (2026-12-11). See note 5. |
 | aaf_54m | 1-54 MHz, IL ≤ 1.5 dB, RL ≥ 15 dB | 80-400 MHz: 50 dB | IL was 1.2 dB. Only 1-2 % inductors. See note 2. |
 | dac_lpf_54m | 1-54 MHz, IL ≤ 1.2 dB, RL ≥ 15 dB | 106-400 MHz: 50 dB | None |
 | if_rx_bpf | 45-75 MHz, IL ≤ 3.0 dB, RL ≥ 12 dB | ≤ 33 MHz: 25 dB; 88-400 MHz: 25 dB | None |
@@ -144,6 +145,26 @@ bpf_17_10m): 120 -> 130 pF (code of bpf_6m), 6.2 pF to the GJM part. The
 worst-case return loss is 12.1 dB (limit 12 dB). The 98-110 MHz alias band
 gets 37 dB here plus >= 50 dB from the anti-alias LPF.
 
+Note 5 (LW/MW arm, 2026-12-11). Low-pass only; the high-pass corner is
+the 1 µF DC block at the SMA (about 1.6 kHz). Pass band 40 kHz (JJY,
+MSF, DCF77) to 1.71 MHz (MW). The stop band starts at 3.5 MHz (80 m and
+the higher HF bands with the strong broadcast signals). 78-82 MHz folds
+onto 0-2 MHz at 80 MSPS: this filter gives >= 57 dB there (MC worst case
+at 60-200 MHz) and the
+anti-alias LPF adds ≥ 50 dB from 80 MHz. Above 364 MHz the capacitor ESL
+makes a resonance near 400 MHz (model: 6.6 dB); the anti-alias LPF gives
+≥ 50 dB there. Candidates: elliptic LP5 and LP7 (36). Two inductor
+families were compared. LQW2UAS (ceramic core, the parts of bpf_160m and
+bpf_80m, no new part code): LP5e, 2 inductors, IL 1.87 / 2.39 dB (nominal
+/ MC worst), 41.3 dB worst case at 3.5-60 MHz. TDK NLV32T-PF (ferrite
+core, 1210, Q about 30 at 2 MHz; model in parts.py): LP5e, 2 inductors,
+IL 0.77 / 1.0 dB, 41.0 dB worst case. LQW2UAS is used: a ferrite core
+in front of the limiter makes intermodulation with strong MW stations
+(no data sheet value), the NLV32T-PF catalogue page has the TDK
+end-of-production banner, and the extra 1.1 dB loss has no effect on
+the sensitivity at LW/MW, where the external noise is far above the
+noise of the receiver (ITU-R P.372).
+
 ## 4. Main board filters
 
 All main-board filters use Murata LQW2UAS (1008, ceramic core) inductors and
@@ -171,12 +192,13 @@ minimum from 60 to 400 MHz.
 | bpf_30_20m | HP5e+LP3e rs30 x0.85 | 3 | 1.45 / 1.77 dB (≤ 2.5) | 15.1 / 13.2 dB (≥ 12) | 0.1-5 MHz: 34.3 / 32.3 dB (≥ 30)<br>28.7-60 MHz: 34.0 / 33.6 dB (≥ 30) | PASS | 0.0000 dB |
 | bpf_17_10m | HP3e+LP7e rs65 x0.92 xl1.04 | 4 | 1.37 / 1.67 dB (≤ 2.5) | 14.9 / 12.1 dB (≥ 12) | 0.1-9 MHz: 33.7 / 33.1 dB (≥ 30)<br>50-62 MHz: 59.5 / 55.6 dB (≥ 55)<br>62-120 MHz: 36.4 / 35.5 dB (≥ 30) | PASS | 0.0000 dB |
 | bpf_6m | HP5e+LP3e rs30 x0.85 | 3 | 1.59 / 2.11 dB (≤ 3) | 17.9 / 11.4 dB (≥ 10) | 0.1-30 MHz: 49.3 / 47.1 dB (≥ 45)<br>106-110 MHz: 51.6 / 48.6 dB (≥ 45)<br>80-400 MHz: 33.9 / 31.9 dB (≥ 30) | PASS | 0.0000 dB |
+| lpf_lw_mw | LP5e rp0.05 rs45 x1.03 | 2 | 1.87 / 2.39 dB (≤ 3) | 17.7 / 14.6 dB (≥ 10) | 3.5-60 MHz: 44.6 / 41.3 dB (≥ 40)<br>60-200 MHz: 58.3 / 57.5 dB (≥ 30) | PASS | 0.0000 dB |
 | aaf_54m | LP7e rp0.02 rs70 x1.02 | 3 | 1.02 / 1.24 dB (≤ 1.5) | 20.5 / 17.7 dB (≥ 15) | 80-400 MHz: 53.8 / 52.1 dB (≥ 50) | PASS | 0.0000 dB |
 | dac_lpf_54m | LP7e rp0.02 rs50 x1.06 | 3 | 0.43 / 0.53 dB (≤ 1.2) | 26.0 / 23.3 dB (≥ 15) | 106-400 MHz: 53.8 / 50.2 dB (≥ 50) | PASS | 0.0000 dB |
 | if_rx_bpf | HP5e+LP5e rs35 x0.9 | 4 | 1.67 / 2.35 dB (≤ 3) | 17.2 / 12.8 dB (≥ 12) | 1-33 MHz: 29.2 / 25.2 dB (≥ 25)<br>88-400 MHz: 29.7 / 28.2 dB (≥ 25) | PASS | 0.0000 dB |
 | if_tx_bpf | HP5e+LP5e rs45 x0.9 | 4 | 1.79 / 2.48 dB (≤ 3) | 16.7 / 13.2 dB (≥ 12) | 1-30 MHz: 36.8 / 35.4 dB (≥ 30)<br>90-400 MHz: 44.7 / 40.4 dB (≥ 40) | PASS | 0.0000 dB |
 
-Total inductors on the main board: 34.
+Total inductors on the main board: 36.
 
 ### 4.2 Components (from the input port to the output port)
 
@@ -284,6 +306,18 @@ pLC shunt arm L in series with C; pLpC shunt arm L parallel C.
 | 6 | sLC | L | 82 nH | LQW2UAS82NG00L | C703708 |
 | 6 | sLC | C | 30 pF | 0603CG300J500NT | C1658 |
 | 7 | pC | C | 130 pF | CC0402JRNPO9BN131 | C576705 |
+
+**lpf_lw_mw** (LQW2UAS):
+
+| Arm | Position | Part | Value | MPN | JLC |
+|---|---|---|---|---|---|
+| 0 | pC | C | 820 pF | CC0805FRNPO9BN821 | C527190 |
+| 1 | sLC | L | 4.7 µH | LQW2UAS4R7J00L | C703710 |
+| 1 | sLC | C | 430 pF | CC0603JRNPO9BN431 | C309472 |
+| 2 | pC | C | 2.2 nF | CL21C222JBFNNNE | C28260 |
+| 3 | sLC | L | 5.6 µH | LQW2UAS5R6J0CL | C3224634 |
+| 3 | sLC | C | 150 pF | CC0402FRNPO9BN151 | C541469 |
+| 4 | pC | C | 1.2 nF | CC0603GRNPO9BN122 | C576796 |
 
 **aaf_54m** (LQW2UAS):
 

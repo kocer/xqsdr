@@ -2196,6 +2196,279 @@
     }
    }
   },
+  "lpf_lw_mw": {
+   "topology": "LP5e rp0.05 rs45 x1.03",
+   "inductor_family": "LQW2UAS",
+   "inductors": 2,
+   "mask": {
+    "pass": [
+     [
+      40000.0,
+      1710000.0,
+      3.0,
+      10
+     ]
+    ],
+    "stop": [
+     [
+      3500000.0,
+      60000000.0,
+      40
+     ],
+     [
+      60000000.0,
+      200000000.0,
+      30
+     ]
+    ]
+   },
+   "pass_mc": true,
+   "pass_nominal": true,
+   "report": {
+    "pass": [
+     {
+      "band_MHz": [
+       0.04,
+       1.71
+      ],
+      "IL_nom_dB": 1.87,
+      "IL_mc_dB": 2.39,
+      "RL_nom_dB": 17.7,
+      "RL_mc_dB": 14.6,
+      "spec_IL_max_dB": 3.0,
+      "spec_RL_min_dB": 10
+     }
+    ],
+    "stop": [
+     {
+      "band_MHz": [
+       3.5,
+       60.0
+      ],
+      "att_nom_dB": 44.6,
+      "att_mc_dB": 41.3,
+      "spec_att_min_dB": 40
+     },
+     {
+      "band_MHz": [
+       60.0,
+       200.0
+      ],
+      "att_nom_dB": 58.3,
+      "att_mc_dB": 57.5,
+      "spec_att_min_dB": 30
+     }
+    ]
+   },
+   "info_attenuation_dB": {
+    "att_88_108_MHz": 64.4,
+    "att_60_400_MHz": 6.6
+   },
+   "components": [
+    {
+     "arm": 0,
+     "pos": "pC",
+     "type": "C",
+     "value_pF": 820.0,
+     "count": 1,
+     "part_value_pF": 820,
+     "mpn": "CC0805FRNPO9BN821",
+     "jlc": "C527190",
+     "stock": 501,
+     "pkg": "0805",
+     "volt": 50,
+     "tol": 0.01
+    },
+    {
+     "arm": 1,
+     "pos": "sLC",
+     "type": "L",
+     "value_nH": 4700.0,
+     "count": 1,
+     "mpn": "LQW2UAS4R7J00L",
+     "jlc": "C703710",
+     "stock": 1312,
+     "tol": 0.05
+    },
+    {
+     "arm": 1,
+     "pos": "sLC",
+     "type": "C",
+     "value_pF": 430.0,
+     "count": 1,
+     "part_value_pF": 430,
+     "mpn": "CC0603JRNPO9BN431",
+     "jlc": "C309472",
+     "stock": 124765,
+     "pkg": "0603",
+     "volt": 50,
+     "tol": 0.05
+    },
+    {
+     "arm": 2,
+     "pos": "pC",
+     "type": "C",
+     "value_pF": 2200.0,
+     "count": 1,
+     "part_value_pF": 2200,
+     "mpn": "CL21C222JBFNNNE",
+     "jlc": "C28260",
+     "stock": null,
+     "pkg": "0805",
+     "volt": 50,
+     "tol": 0.05
+    },
+    {
+     "arm": 3,
+     "pos": "sLC",
+     "type": "L",
+     "value_nH": 5600.0,
+     "count": 1,
+     "mpn": "LQW2UAS5R6J0CL",
+     "jlc": "C3224634",
+     "stock": 1415,
+     "tol": 0.05
+    },
+    {
+     "arm": 3,
+     "pos": "sLC",
+     "type": "C",
+     "value_pF": 150.0,
+     "count": 1,
+     "part_value_pF": 150,
+     "mpn": "CC0402FRNPO9BN151",
+     "jlc": "C541469",
+     "stock": 22999,
+     "pkg": "0402",
+     "volt": 50,
+     "tol": 0.01
+    },
+    {
+     "arm": 4,
+     "pos": "pC",
+     "type": "C",
+     "value_pF": 1200.0,
+     "count": 1,
+     "part_value_pF": 1200,
+     "mpn": "CC0603GRNPO9BN122",
+     "jlc": "C576796",
+     "stock": 2843,
+     "pkg": "0603",
+     "volt": 50,
+     "tol": 0.02
+    }
+   ],
+   "ladder": [
+    [
+     "pC",
+     8.2e-10
+    ],
+    [
+     "sLC",
+     4.700000000000001e-06,
+     4.3e-10
+    ],
+    [
+     "pC",
+     2.2e-09
+    ],
+    [
+     "sLC",
+     5.599999994399998e-06,
+     1.5e-10
+    ],
+    [
+     "pC",
+     1.2e-09
+    ]
+   ],
+   "summary": "pC:820p sLC:4.70u/430p pC:2.2e+03p sLC:5.60u/150p pC:1.2e+03p",
+   "ngspice": {
+    "points": [
+     {
+      "f_MHz": 0.04,
+      "S21_python_dB": -0.677,
+      "S21_ngspice_dB": -0.677,
+      "S11_python_dB": -22.52,
+      "S11_ngspice_dB": -22.52,
+      "band": "pass"
+     },
+     {
+      "f_MHz": 0.4575,
+      "S21_python_dB": -0.798,
+      "S21_ngspice_dB": -0.798,
+      "S11_python_dB": -22.49,
+      "S11_ngspice_dB": -22.49,
+      "band": "pass"
+     },
+     {
+      "f_MHz": 0.875,
+      "S21_python_dB": -0.992,
+      "S21_ngspice_dB": -0.992,
+      "S11_python_dB": -22.23,
+      "S11_ngspice_dB": -22.23,
+      "band": "pass"
+     },
+     {
+      "f_MHz": 1.2925,
+      "S21_python_dB": -1.302,
+      "S21_ngspice_dB": -1.302,
+      "S11_python_dB": -18.54,
+      "S11_ngspice_dB": -18.54,
+      "band": "pass"
+     },
+     {
+      "f_MHz": 1.71,
+      "S21_python_dB": -1.865,
+      "S21_ngspice_dB": -1.865,
+      "S11_python_dB": -19.21,
+      "S11_ngspice_dB": -19.21,
+      "band": "pass"
+     },
+     {
+      "f_MHz": 3.5,
+      "S21_python_dB": -47.788,
+      "S21_ngspice_dB": -47.788,
+      "S11_python_dB": -0.38,
+      "S11_ngspice_dB": -0.38,
+      "band": "stop"
+     },
+     {
+      "f_MHz": 60.0,
+      "S21_python_dB": -58.299,
+      "S21_ngspice_dB": -58.299,
+      "S11_python_dB": -0.0,
+      "S11_ngspice_dB": -0.0,
+      "band": "stop"
+     },
+     {
+      "f_MHz": 60.0,
+      "S21_python_dB": -58.299,
+      "S21_ngspice_dB": -58.299,
+      "S11_python_dB": -0.0,
+      "S11_ngspice_dB": -0.0,
+      "band": "stop"
+     },
+     {
+      "f_MHz": 200.0,
+      "S21_python_dB": -92.972,
+      "S21_ngspice_dB": -92.972,
+      "S11_python_dB": -0.0,
+      "S11_ngspice_dB": -0.0,
+      "band": "stop"
+     }
+    ],
+    "max_dS21_pass_dB": 0.0,
+    "max_dS21_stop_dB": 0.0,
+    "accept_pass_0p2dB": true,
+    "netlist": ".subckt DUT in out\nCc1 in c1_ma 8.200000e-10\nRc1q c1_ma c1_mb R='1/(6.283185307*max(hertz,1)*8.200000e-10*500.0)'\nLc1e c1_mb 0 5.000000e-10\nRx2s in x2_ma 4.000000e+00\nRx2a x2_ma x2_mb R='1.070457e-06*pow(max(hertz,1),1.0)'\nLx2 x2_mb n2 4.700000e-06\nCx2p x2_ma n2 9.581199e-13\nCc2 in c2_ma 4.300000e-10\nRc2q c2_ma c2_mb R='1/(6.283185307*max(hertz,1)*4.300000e-10*500.0)'\nLc2e c2_mb n2 5.000000e-10\nCc3 n2 c3_ma 2.200000e-09\nRc3q c3_ma c3_mb R='1/(6.283185307*max(hertz,1)*2.200000e-09*500.0)'\nLc3e c3_mb 0 5.000000e-10\nRx4s n2 x4_ma 4.000000e+00\nRx4a x4_ma x4_mb R='1.306077e-06*pow(max(hertz,1),1.0)'\nLx4 x4_mb n4 5.600000e-06\nCx4p x4_ma n4 9.569887e-13\nCc4 n2 c4_ma 1.500000e-10\nRc4q c4_ma c4_mb R='1/(6.283185307*max(hertz,1)*1.500000e-10*500.0)'\nLc4e c4_mb n4 5.000000e-10\nCc5 n4 c5_ma 1.200000e-09\nRc5q c5_ma c5_mb R='1/(6.283185307*max(hertz,1)*1.200000e-09*500.0)'\nLc5e c5_mb 0 5.000000e-10\nVlink n4 out 0\n.ends DUT",
+    "fixed_esr_variant": {
+     "Q_at_centre": 2.0,
+     "f_centre_MHz": 0.262,
+     "max_dS21_pass_dB": 0.547
+    }
+   }
+  },
   "aaf_54m": {
    "topology": "LP7e rp0.02 rs70 x1.02",
    "inductor_family": "LQW2UAS",

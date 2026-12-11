@@ -36,7 +36,7 @@
 using namespace xqsdr;
 
 static const char *RX_COLS =
-    "dir,rf_hz,valid,path,hf_bpf,arm,if_sel,side,if_hz,lo_hz,r_div,n,out_div,"
+    "dir,rf_hz,valid,path,hf_bpf,hf_pre_allowed,wide,arm,if_sel,side,if_hz,lo_hz,r_div,n,out_div,"
     "nco_hz,nco_ftw,image_hz,reg0,reg1,reg2,reg3,reg4,reg5";
 static const char *TX_COLS =
     "dir,rf_hz,valid,path,pa_band,arm,pre_driver,side,offset_hz,lo_hz,r_div,n,"
@@ -54,13 +54,14 @@ static void dumpRx(double f, double ppb)
 {
     RxPlan p = planRx(f, ppb);
     if (!p.valid) {
-        std::printf("rx,%.3f,0,0,0,0,0,0,0.000,0.000,0,0,0,0.000,0,0.000", f);
+        std::printf("rx,%.3f,0,0,0,0,0,0,0,0,0.000,0.000,0,0,0,0.000,0,0.000", f);
         printRegs(p.lo, false);
         return;
     }
     const LoSetting &lo = p.lo;
-    std::printf("rx,%.3f,1,%d,%d,%d,%d,%d,%.3f,%.3f,%d,%" PRIu32 ",%d,%.3f,%" PRId32 ",%.3f",
-                f, static_cast<int>(p.path), p.hf_bpf, p.arm, p.if_sel,
+    std::printf("rx,%.3f,1,%d,%d,%d,%d,%d,%d,%d,%.3f,%.3f,%d,%" PRIu32 ",%d,%.3f,%" PRId32 ",%.3f",
+                f, static_cast<int>(p.path), p.hf_bpf, p.hf_pre_allowed ? 1 : 0,
+                p.wide ? 1 : 0, p.arm, p.if_sel,
                 static_cast<int>(p.side), p.if_hz,
                 lo.enabled ? lo.freq_hz : 0.0, lo.enabled ? lo.r_div : 0,
                 lo.enabled ? lo.n : 0u, lo.enabled ? lo.out_div : 0,

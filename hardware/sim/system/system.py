@@ -184,7 +184,10 @@ def led_polarity(lines):
     reversed and the 2N7002 drain nodes float (singular matrix in the
     transmit operating point). A D line whose first node ends in _K and
     second in _A, or whose first node is GND and second ends in _A, is
-    swapped to anode-first. Remove this when the generator sets Sim.Pins."""
+    swapped to anode-first. Remove this when the generator sets Sim.Pins.
+    Off by default (XQSDR_SYS_LEDFIX=1 turns it on): with the LEDs forward
+    the transmit .op from the settle .nodeset did not converge (2026-12-11
+    snapshot, 20 m and 6 m); with them reversed it converged on 20 m."""
     out, fixed = [], []
     for line in lines:
         t = line.split()
@@ -206,7 +209,9 @@ def boards(probe=True):
         t0 = time.time()
         mb, mi, mu, md = export("main")
         pb, pi, pu, pd = export("pa")
-        pb, fixed = led_polarity(pb)
+        fixed = []
+        if os.environ.get("XQSDR_SYS_LEDFIX"):
+            pb, fixed = led_polarity(pb)
         if probe:
             pb = PB.probe_devices("\n".join(pb)).splitlines()
         pb = rename(pb)

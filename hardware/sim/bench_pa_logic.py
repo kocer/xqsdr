@@ -14,6 +14,8 @@ Cases (CONNECTIONS.md 6, DECISIONS.md 6):
                                     operating point of the open pair does
                                     not converge)
   D MCU enable low               -> TX off, interlock loop open
+                                    (transient: transmit state, MCU
+                                    enable low at 1 ms, read at 8 ms)
   E heat-sink NTC at 80 C        -> fault latch set -> TX off, loop open
   F PA_3V3 shorted (logic dead)  -> KILL high from PA_V8 -> Id 0
   G PA_5V and PA_3V3 shorted     -> Id 0 (INA240 dead: servo would run
@@ -45,13 +47,14 @@ import pa_bench as PB
 
 def case(text, name, tx_expected, extra="", ns=None, **kw):
     band = kw.pop("band", "60-40m")
-    wk = {k: v for k, v in kw.items() if k not in ("ptt_open", "short")}
+    wk = {k: v for k, v in kw.items() if k not in ("ptt_open", "short", "mcu_drop")}
     if kw.get("ptt_open"):
         wk["ptt"] = False
     w = PB.world(band, **wk)
     analysis = "op"
     post_opts = ""
     short = kw.pop("short", None)
+    mcu_drop = kw.pop("mcu_drop", False)
     wk.pop("short", None)
     T_END = 3e-3
     if short:
@@ -67,6 +70,15 @@ def case(text, name, tx_expected, extra="", ns=None, **kw):
         # short) in F or G, depending on the step limit.
         post_opts = ".options reltol=1e-3 abstol=1e-8"     # after PB.opts(): the last one counts
         tx_expected = True          # start values: the transmit state
+    if mcu_drop:
+        # case D as a transient (the DC operating point with PTT on and the
+        # MCU enable low stopped converging on 2026-12-11): transmit state
+        # first, MCU enable low at 1 ms, values at 8 ms (relays released)
+        T_END = 8e-3
+        w = PB.world(band, mcu_pwl="0 3.3 1m 3.3 1.001m 0")
+        analysis = "tran 2u 8m 0 20u\nrun"
+        post_opts = ".options reltol=1e-3 abstol=1e-8"
+        tx_expected = True
     if kw.get("ptt_open"):
         # Power-up with the cable unplugged (10 Mohm instead of the driver):
         # the operating point of the open pair does not converge, so this case
@@ -79,11 +91,12 @@ def case(text, name, tx_expected, extra="", ns=None, **kw):
                        *([f"meas tran {n} find {e} at={T_END - 0.01e-3:.6g}" for n, e in
                           (("tx_en", "v(pa_tx_en)"), ("kill", "v(pa_kill)"), ("bias_1", "v(pa_bias_1)"),
                            ("bias_2", "v(pa_bias_2)"), ("id1", "i(vmd1)"), ("id2", "i(vmd2)"),
-                           ("tr_coil", "v(pa_tr_coil)"), ("ptt_rx_n", "v(pa_ptt_rx_n)")
+                           ("tr_coil", "v(pa_tr_coil)"), ("ptt_rx_n", "v(pa_ptt_rx_n)"),
+                           ("intlk_ret", "v(pa_intlk_ret)"), ("fault_n", "v(pa_fault_n)")
                            )] + ([f"meas tran id_before find i(vmd1) at=0.9m",
                                   f"meas tran id1_pk max i(vmd1) from=1m to={T_END:.6g}",
                                   "meas tran t_kill when i(vmd1)=0.1 fall=1 td=1m"] if short else [])
-                         if (kw.get("ptt_open") or short) else
+                         if (kw.get("ptt_open") or short or mcu_drop) else
                          ["print v(pa_tx_en) v(pa_bias_en) v(pa_kill) v(pa_fault_n) v(pa_intlk_ok)",
                           "print i(vmd1) i(vmd2) v(pa_vdrain) v(pa_tr_coil) v(pa_intlk_ret) v(pa_ptt_rx_n)",
                           "print v(pa_bias_1) v(pa_bias_2) v(pa_isns_1) v(pa_bias_set)"]),
@@ -134,7 +147,7 @@ def main():
         ("A_all_true", True, text, "", {}),
         ("B_ptt_off", False, text, "", {"ptt": False}),
         ("C_ptt_open", False, text, "", {"ptt_open": True}),
-        ("D_mcu_off", False, text, "", {"mcu_en": False}),
+        ("D_mcu_off", False, text, "", {"mcu_drop": True}),
         ("E_ntc_80C", False, ntc80, "", {}),
         ("F_3v3_dead", False, text, "", {"short": "PA_3V3"}),
         ("G_5v_dead", False, text, "", {"short": "PA_5V"}),
@@ -176,7 +189,8 @@ def main():
             vals[m.group(1).lower()] = float(m.group(2))
         names = {"tx_en": "v(pa_tx_en)", "kill": "v(pa_kill)", "bias_1": "v(pa_bias_1)",
                  "bias_2": "v(pa_bias_2)", "id1": "i(vmd1)", "id2": "i(vmd2)",
-                 "tr_coil": "v(pa_tr_coil)", "ptt_rx_n": "v(pa_ptt_rx_n)"}
+                 "tr_coil": "v(pa_tr_coil)", "ptt_rx_n": "v(pa_ptt_rx_n)",
+                 "intlk_ret": "v(pa_intlk_ret)", "fault_n": "v(pa_fault_n)"}
         for k, v in r.items():
             if k in names:
                 vals[names[k]] = v

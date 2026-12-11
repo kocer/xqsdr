@@ -287,10 +287,22 @@
   "stock": 2880,
   "type": "expand"
  },
+ "0402WGF7502TCE": {
+  "lcsc": "C25798",
+  "name": "厚膜电阻 75kΩ ±1% 62.5mW",
+  "stock": 399474,
+  "type": "expand"
+ },
  "0402WGF8201TCE": {
   "lcsc": "C25924",
   "name": "厚膜电阻 8.2kΩ ±1% 62.5mW",
   "stock": 383764,
+  "type": "expand"
+ },
+ "0402WGF8661TCE": {
+  "lcsc": "C270576",
+  "name": "厚膜电阻 8.66kΩ ±1% 62.5mW",
+  "stock": 12603,
   "type": "expand"
  },
  "0805W8F160KT5E": {
@@ -365,6 +377,12 @@
   "stock": 67035,
   "type": "expand"
  },
+ "AO4485": {
+  "lcsc": "C51499",
+  "name": "AO4485 (Alpha & Omega)",
+  "stock": 31603,
+  "type": "expand"
+ },
  "ARG03BTC1872": {
   "lcsc": "C2686443",
   "name": "薄膜电阻 18.7kΩ ±0.1% 100mW",
@@ -401,6 +419,12 @@
   "stock": 1950,
   "type": "expand"
  },
+ "CC0805JKNPO0BN222": {
+  "lcsc": "C513663",
+  "name": "2.2nF ±5% 100V",
+  "stock": 4083,
+  "type": "expand"
+ },
  "CL05B102KB5NNNC": {
   "lcsc": "C14442",
   "name": "1nF ±10% 50V",
@@ -418,6 +442,12 @@
   "name": "100nF ±10% 50V",
   "stock": 22717490,
   "type": "base"
+ },
+ "CL05B473KB5VPNC": {
+  "lcsc": "C307339",
+  "name": "47nF ±10% 50V",
+  "stock": 24490,
+  "type": "expand"
  },
  "CL10B474KA8NNNC": {
   "lcsc": "C1623",
@@ -591,6 +621,12 @@
   "lcsc": "C353386",
   "name": "TVS 16V截止 峰值浪涌电流：23.1A",
   "stock": 105875,
+  "type": "expand"
+ },
+ "SMBJ24A": {
+  "lcsc": "C908801",
+  "name": "单向TVS 24V截止 峰值脉冲电流：15.4A",
+  "stock": 48344,
   "type": "expand"
  },
  "SMBJ28A": {

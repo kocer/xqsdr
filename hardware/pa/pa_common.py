@@ -115,10 +115,12 @@ CAP = {
     # 5.6), so 2 x 58 V needs more than 100 V: Murata GQM C0G 250 V, 0603.
     "8.2pF/250V": ("8.2pF", FPC["0603"], "GQM1875C2E8R2CB12D"),
     "100pF": ("100pF", FPC["0402"], "0402CG101J500NT"),        # C0G 50 V
+    # Drain clamp hold capacitor: up to 37.9 V (TVS at 3 A), 2 x -> 100 V.
+    "2.2nF/100V": ("2.2nF", FPC["0805"], "CC0805JKNPO0BN222"),   # C0G 100 V, Yageo
     "1nF/C0G": ("1nF", FPC["0402"], "0402CG102J500NT"),        # C0G 50 V
     "1nF": ("1nF", FPC["0402"], "0402CG102J500NT"),            # C0G 50 V (one 1 nF part)
     "10nF": ("10nF", FPC["0402"], "CL05B103KB5NNNC"),          # X7R 50 V
-    "47nF": ("47nF", FPC["0402"], "CL05B473KB5NNNC"),          # X7R 50 V, integrator
+    "47nF": ("47nF", FPC["0402"], "CL05B473KB5VPNC"),          # X7R 50 V
     "100nF": ("100nF", FPC["0402"], "CL05B104KB54PNC"),        # X7R 50 V
     "470nF": ("470nF", FPC["0603"], "CL10B474KA8NNNC"),        # X7R 25 V (2.8 V max)
     "1uF": ("1uF", FPC["0805"], "CL21B105KBFNNNE"),            # X7R 50 V

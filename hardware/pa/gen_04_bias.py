@@ -73,12 +73,32 @@ Trip sources (LM339, open collector, wired OR):
     1.5 Mohm = -22 C). Open NTC: PA_NTC_HS is held at 0 V by 15 kohm;
     the LM339 input bias currents (2 x 250 nA max, out of the pins) give
     7.5 mV max, below the threshold.
+  7 PA_VIN under-voltage, 8 PA_VIN over-voltage (input window; system
+    review P3 and user request 2026-12-11). Divider PA_VIN - 75 k -
+    PA_VIN_UV - 8.66 k - PA_VIN_OV - 15 k - GND (98.66 k), against
+    PA_OVP_REF (2.500 V):
+      UV: PA_VIN_UV = PA_VIN x 23.66 / 98.66 < 2.5 V: below 10.42 V
+          (hysteresis 1 Mohm from PA_FAULT_TRIP_N into 18.0 kohm: trips
+          at about 10.36 V falling, releases at about 10.61 V rising).
+      OV: PA_VIN_OV = PA_VIN x 15 / 98.66 > PA_VIN_OV_TH (2.5 V through
+          10 kohm, 1 Mohm from PA_FAULT_TRIP_N): above about 16.49 V,
+          release below about 16.27 V.
+    1 nF on each node (18 us): fast enough for a hot plug (the bias is
+    killed within tens of microseconds; the SMBJ24A takes the edge).
+    Both outputs go into the PA_FAULT_TRIP_N wired OR: latch set, bias
+    killed, PA_TX_EN low (drain switch and driver supply off), interlock
+    open. The latch holds until the MCU re-arms with PA_VIN back in the
+    window (11-16 V; PA_VIN_MON on the ADC). At power-up the reference
+    rises with PA_3V3 after PA_VIN, so the UV trip does not set the
+    latch at a normal power-up. At 24 V PA_VIN_UV is 5.76 V, above the
+    LM339 common-mode range (VCC - 2 V) but below its 36 V input rating;
+    the output stays correct because the other input (2.5 V) is inside
+    the range (LM339 data sheet). Benches: bench_pa_vin.
   6 drain over-voltage: PA_CLAMP_SNS (clamp node x 0.0855, 0.1 %
     divider, sheet 03) > PA_OVP_REF (REF3325, 2.500 V +-0.15 %,
     30 ppm/K): clamp node above 29.24 V nominal, 28.89-29.54 V worst
     case (tolerance stack on sheet 03), between the normal clamp node
-    (27.9 V) and the TVS conduction (30.0 V at -10 C). LM339 U3; the
-    other three comparators unused. The reference is a precision part,
+    (27.9 V) and the TVS conduction (30.0 V at -10 C). LM339 U3 unit 1. The reference is a precision part,
     not a PA_3V3 divider: PA_3V3 (+-1.5 %) alone takes half of the
     window. With the 2.5 V reference the LM339 offset (9 mV) is 0.36 %.
     PA_CLAMP_SNS above 3.0 V (clamp node above 35 V) is outside the
@@ -256,15 +276,26 @@ b.ic("xqsdr:LM339_1U", "LM339DR2G",
      fp="Package_SO:SOIC-14_3.9x8.7mm_P1.27mm", fields=CMP)
 P.dec(b, "PA_5V", ["100nF"])
 P.r(b, "10k", "PA_FAULT_TRIP_N", "PA_3V3")
-# U3: drain over-voltage trip (sheet 03 clamp node divider); units 2-4 unused
+# U3: unit 1 drain over-voltage trip (sheet 03 clamp node divider);
+# unit 2 PA_VIN under-voltage, unit 3 PA_VIN over-voltage (input window,
+# docstring trips 7 and 8); unit 4 unused
 b.ic("xqsdr:LM339_1U", "LM339DR2G",
      {"5": "PA_OVP_REF", "4": "PA_CLAMP_SNS", "2": "PA_FAULT_TRIP_N",
-      "7": "GND", "6": "PA_LOGIC_TH", "1": "NC",
-      "9": "GND", "8": "PA_LOGIC_TH", "14": "NC",
+      "7": "PA_VIN_UV", "6": "PA_OVP_REF", "1": "PA_FAULT_TRIP_N",
+      "9": "PA_VIN_OV_TH", "8": "PA_VIN_OV", "14": "PA_FAULT_TRIP_N",
       "11": "GND", "10": "PA_LOGIC_TH", "13": "NC",
       "3": "PA_5V", "12": "GND"},
      fp="Package_SO:SOIC-14_3.9x8.7mm_P1.27mm", fields=CMP)
 P.dec(b, "PA_5V", ["100nF"])
+# Input window divider: PA_VIN - 75k - PA_VIN_UV - 8.66k - PA_VIN_OV - 15k - GND
+P.r(b, "75k", "PA_VIN", "PA_VIN_UV")
+P.r(b, "8.66k", "PA_VIN_UV", "PA_VIN_OV")
+P.r(b, "15k", "PA_VIN_OV", "GND")
+P.c(b, "1nF", "PA_VIN_UV")
+P.c(b, "1nF", "PA_VIN_OV")
+P.r(b, "1M", "PA_FAULT_TRIP_N", "PA_VIN_UV")          # UV hysteresis
+P.r(b, "10k", "PA_OVP_REF", "PA_VIN_OV_TH")
+P.r(b, "1M", "PA_FAULT_TRIP_N", "PA_VIN_OV_TH")       # OV hysteresis
 # U2: bias enable (drain PG, TX delay, valid band) and open-NTC trip
 b.ic("xqsdr:LM339_1U", "LM339DR2G",
      {"5": "PA_VD_SNS", "4": "PA_VIN_REF", "2": "PA_BIAS_EN",
@@ -340,7 +371,9 @@ P.tp(b, "GND")
 # 1 kohm from PA_3V3: (3.3 - 1.9) / 1 k = 1.4 mA. TX and FAULT through a
 # 2N7002 so the LED current does not load the logic outputs (gate input
 # only: 74HC21 output, 74LVC1G74 Q).
-LED_SIM = {"Sim.Device": "D", "Sim.Params": "is=1e-19 n=2"}
+# Sim.Pins: symbol pin 2 (A) is the model anode (system review M4: the
+# export had the cathode first, so the LEDs were reversed in SPICE).
+LED_SIM = P.sim("LED_RED", "1=K 2=A")
 
 
 def led(name, cath):

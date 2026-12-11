@@ -88,8 +88,10 @@ def lines(levels):
 
 
 def hf_ctrl(band=None, pre=True, v=3.3):
-    """band: 1..6 (BPF relay) or None (bypass)."""
+    """band: 1..6 (BPF relay), 7 (LW/MW arm, HFRX_LF_ON; register HF_BPF
+    code 7) or None (bypass)."""
     d = {f"HFRX_BPF_K{k}": (v if band == k else 0) for k in range(1, 7)}
+    d["HFRX_LF_ON"] = v if band == 7 else 0
     d["HFRX_PRE_ON"] = v if pre else 0
     d["EN_5V0_HF"] = 3.3
     return d

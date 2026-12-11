@@ -244,6 +244,51 @@ Rgs CT P 1e9
 .ends ADT1_1WT
 
 * ---------------------------------------------------------------------------
+* ADT1-6T+ 1:1 transformer with secondary centre tap (Mini-Circuits
+*   REV. F, M175723 / ED-7823/1; 50 ohm, 0.03-125 MHz; insertion loss
+*   relative to mid band (0.1 dB typ.): 3 dB 0.03-125 MHz, 2 dB
+*   0.04-75 MHz, 1 dB 0.05-50 MHz; DC current 30 mA, RF power 0.5 W).
+*   Pins: 3 primary dot, 1 primary, 4 secondary dot, 6 secondary,
+*   5 secondary centre tap, 2 not used.
+*   Fit to the "Typical Performance Data" table (0.03-125 MHz, insertion
+*   loss and input return loss; least squares, 2026-12-11): magnetising
+*   inductance 877 uH (0.17 dB at 30 kHz typ.), total leakage 88 nH with
+*   395 ohm in parallel (loss at 50-125 MHz), 0.72 ohm winding loss, 7.5 pF
+*   across the secondary (fit: IL 0.16 / 0.07 / 0.40 / 1.17 / 1.58 dB at
+*   0.03 / 1 / 50 / 100 / 125 MHz; data sheet 0.17 / 0.06 / 0.42 / 1.16 /
+*   1.58 dB; RL data sheet 16.4 / 14.6 / 9.25 / 7.66 dB at 0.03 / 50 /
+*   100 / 125 MHz). The guaranteed limit at 40 kHz is
+*   2 dB (2 dB band from 0.04 MHz): that is a magnetising inductance of
+*   about 130 uH. The leakage is split: 34 nH || 197.5 ohm on the primary,
+*   17 nH || 98.75 ohm in each secondary leg; the coupled windings use
+*   k = 0.99999 (adds about 9 nH). ngspice check of this subcircuit
+*   (50 ohm source, 50 ohm across the secondary): IL 0.15 / 0.12 / 0.33 /
+*   1.06 / 1.59 dB at 0.03 / 0.04 / 50 / 100 / 125 MHz, RL 17.0 / 14.3 /
+*   8.9 / 7.3 dB at 0.03 / 50 / 100 / 125 MHz.
+*   Each secondary half has half the turns: L = Lp / 4.
+* Pins: PD P SD S CT
+.subckt ADT1_6T PD P SD S CT
+Rw1 PD int_a 0.36
+Ll1 int_a int_p 34n
+Rl1 int_a int_p 197.5
+Lp int_p P 877u
+Ls1 int_sd CT 219.25u
+Ls2 CT int_ss 219.25u
+K1 Lp Ls1 0.99999
+K2 Lp Ls2 0.99999
+K3 Ls1 Ls2 0.99999
+Rw2 SD int_b 0.18
+Ll2 int_b int_sd 17n
+Rl2 int_b int_sd 98.75
+Rw3 S int_c 0.18
+Ll3 int_c int_ss 17n
+Rl3 int_c int_ss 98.75
+Csec SD S 7.5p
+Rpd PD P 1e7
+Rgs CT P 1e9
+.ends ADT1_6T
+
+* ---------------------------------------------------------------------------
 * ADT4-6T+ 1:4 (impedance) transformer with secondary centre tap
 *   (Mini-Circuits REV. F, M175723; 50 ohm, 0.06-300 MHz, IL 0.3 dB at
 *   1-10 MHz, 0.34 dB at 50 MHz, DC current 30 mA, RF power 0.25 W).

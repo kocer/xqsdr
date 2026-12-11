@@ -13,7 +13,7 @@ Status: draft. Items marked OPEN wait for datasheet data from the symbol work.
 | 01_power | USB-C VBUS, DC input, protection, TPS2121, TPS63070, bucks, LDOs, power-good chain |
 | 02_clock | SiT9365, LMK00105, TCXO and squarer, MAX-M10S GPS |
 | 03_hf_rx | Protection, 6-band BPF with relays, limiters, PE4312, PHA-13LN+ with relay bypass, 54 MHz anti-alias LPF |
-| 04_adc | AD9251, input transformers (ADT1-1WT+) and RC networks, references, coupler-sample relay on channel B |
+| 04_adc | AD9251, input transformers (channel A ADT1-6T+, 0.03-125 MHz, for the LW/MW arm; channel B ADT1-1WT+) and RC networks, references, coupler-sample relay on channel B, relay driver channel of the LW/MW arm |
 | 05_dac | AD9744, output transformer, reconstruction LPF, HF TX OUT, split to WB TX |
 | 06_wb_rx | Bias-tee, LNA1 with bypass, LNA2 (330 MHz high-pass, 430 MHz and up) with bypass, TX loop-back select, 8 sub-band arms (incl. GNSS SAW), LTC5510 RX with 4:1 output, IF amplifier PHA-13LN+, IF BPF 45-75 MHz or 125-155 MHz (PE42420 pair, DECISIONS 14) as the last stage before the ADC, U.FL test port |
 | 07_wb_tx | ADL5375-05 IQ modulator (I from the sheet 05 DAC via K502, Q from a second AD9744 here), 5V0_IQ LDO, LTC5510 TX (144-146 MHz, 4:1 output), PE42420 source select, sub-band filters, PHA-1+ driver, PE42420 pair with the 2 m harmonic LPF, loop-back tap, WB TX OUT, U.FL test port at IF_TX |
@@ -96,8 +96,11 @@ Rail loads:
   transmit on USB only. The HD3SS3220 reports the advertised
   current over I2C (USBC_SCL/SDA).
 - Relay coils (G6K-2F-Y, 5 V) operate from V5P6 through TPL7407LA drivers
-  (sheets 03, 04, 05; COM = V5P6). Eleven relays; at most six are on at the
-  same time (one HF band relay, K307 + K308 preamp, K401, K501, K502).
+  (sheets 03, 04, 05; COM = V5P6). Thirteen relays (2026-12-11: LW/MW
+  input and output relays K311/K312, both on U402 channel 2); at most six
+  are on at the same time (one HF band relay, K307 + K308 preamp, K401,
+  K501, K502; the LW/MW pair replaces a band relay and the preamp pair,
+  the firmware does not use the preamp with the LW/MW arm).
   5.6 V is 112 % of the nominal coil voltage; the Omron maximum voltage is
   150 % (K106-E1-11 p.3, defined as a short-time value). Each coil has 22 Ω in series: 5.00–5.27 V at the coil
   over the V5P6 range (100–105 %). TPL7407LA, not TPL7407L: full drive
@@ -162,7 +165,7 @@ is correct.
 | 0 | 24 | 3.3 V | LEDs (3), expansion P1 GPIO EXP_IO0–8, P1 I2C (2), EXP_PTT_OUT, EXP_PWR_EN, EXP_PWR_FAULT_N, debug UART (2), I2C temperature sensor (3, with ALERT), TPS2121 status PWR_ST_DC, LMK00105 output enable CLK_BUF_OE (ball A7, 10 kΩ pull-down) |
 | 1 | 32 | 3.3 V | AD9744 #2 data TXQ_D0–TXQ_D13 (Q channel, sheet 07), regulator enables EN_5V0_LNA / IF / HF / TX / TXMIX / IQ, power-good PG_V5P6 and PG_3V3_A, PWR_SYNC_V5P6, HD3SS3220 interrupt and I2C (3), P2 inputs and outputs (EXP_REF_IN on C8 PCLKT1_0, EXP_TRIG_IN, EXP_PTT_IN_N, EXP_UART_TX/RX, EXP_PPS_N) |
 | 2 | 32 | 3.3 V | AD9744 #1 data DAC_D0–DAC_D13 + DAC_SLEEP + DAC_IF_SEL (HF/IF split relay, sheet 05), MAX2871 x2 (LO_SPI_CLK, LO_SPI_DATA shared; LE, CE, RFOUT_EN, MUX, LD each), expansion P1 GPIO EXP_IO9–12 |
-| 3 | 32 | 3.3 V | PE4312 serial (3), HF BPF relay drivers (6), HF preamp bypass, ADC-B relay (ADCB_SEL), DAC I/Q relay (DAC_IQ_SEL, sheet 05), bias-tee EN and FAULT (FAULT on M16, pair rule), RS-485 (TX, RX, DE), PA_PTT_N, PA_INTLK_DRV, PA_INTLK_IN, GPS UART (2), PPS, GPS reset, TCXO clock CLK_TCXO_SQ (squared, clock pin), expansion P1 GPIO EXP_IO13–18, EXP_VSYS_EN (N12, pair ball of WBRX_BT_EN) |
+| 3 | 32 | 3.3 V | PE4312 serial (3), HF BPF relay drivers (6), HF preamp bypass, ADC-B relay (ADCB_SEL), DAC I/Q relay (DAC_IQ_SEL, sheet 05), bias-tee EN and FAULT (FAULT on M16, pair rule), RS-485 (TX, RX, DE), PA_PTT_N, PA_INTLK_DRV, PA_INTLK_IN, GPS UART (2), PPS, GPS reset, TCXO clock CLK_TCXO_SQ (squared, clock pin), expansion P1 GPIO EXP_IO13–16, LW/MW arm relay line HFRX_LF_ON (P12) and wideband wide-path switch WBRX_WIDE_SEL (R16), both former P1 GPIO (2026-12-11), EXP_VSYS_EN (N12, pair ball of WBRX_BT_EN) |
 | 8 | config | 3.3 V | Master SPI configuration from the FPGA's own flash U902 (normal); slave SPI from the FX3 as fallback: MCLK/CCLK, MOSI, MISO, CSSPIN, IO2, IO3, PROGRAMN, INITN, DONE, CFG straps |
 
 - Pair rule (`fpga_pinmap.py`, FPGA-DS-02012 v3.4 3.6): on banks 2, 3, 6,
@@ -245,7 +248,10 @@ limits: 3V3_EXP TPS2553 current limit 475 mA min (RILIM 49.9 kohm), above
 the 0.45 A rule; 5V0_EXP TPS7A2050 300 mA
 rating; VSYS_EXP PTC 0.5 A hold at 23 C, 1.0 A trip.
 
-All signals 3.3 V. The 3.3 V FPGA banks are full: P1 has 19 GPIO (target 24).
+All signals 3.3 V. The 3.3 V FPGA banks are full: P1 has 17 GPIO (target 24;
+19 until 2026-12-11: the former EXP_IO17 and EXP_IO18 balls P12 and R16 are
+now HFRX_LF_ON and WBRX_WIDE_SEL, DECISIONS.md 16). P1 pins 36 and 37 are not
+connected (reserved).
 Each GPIO and I2C line has 33 Ω at the FPGA side; TPD4E05U06 ESD arrays at
 the header pins. Every FPGA output that switches something (EXP_PWR_EN,
 EXP_VSYS_EN, EXP_PTT_OUT) has a 100 kΩ pull-down: off before configuration.
@@ -271,14 +277,14 @@ P1 (2x20, pin 1 = odd row):
 | 29 | EXP_IO12 | 30 | GND |
 | 31 | EXP_IO13 | 32 | EXP_IO14 |
 | 33 | EXP_IO15 | 34 | GND |
-| 35 | EXP_IO16 | 36 | EXP_IO17 |
-| 37 | EXP_IO18 | 38 | GND |
+| 35 | EXP_IO16 | 36 | not connected (reserved) |
+| 37 | not connected (reserved) | 38 | GND |
 | 39 | GND | 40 | GND |
 
 - EXP_IO0–8: bank 0 (A2, B3, A3, A4, E4, D4, C4, B4, A8; top bank,
-  hot-socket safe). EXP_IO9–12: bank 2 (J15, J16, K15, K16). EXP_IO13–18:
-  bank 3 (L15, M15, N11, P11, P12, R16). Banks 2 and 3 have no hot-socket
-  support: an add-on must not drive EXP_IO9–18 while the main board is
+  hot-socket safe). EXP_IO9–12: bank 2 (J15, J16, K15, K16). EXP_IO13–16:
+  bank 3 (L15, M15, N11, P11). Banks 2 and 3 have no hot-socket
+  support: an add-on must not drive EXP_IO9–16 while the main board is
   unpowered.
 - Power: 3V3_EXP = TPS2553 from 3V3_D, 475/520/565 mA limit, FAULT to
   EXP_PWR_FAULT_N; 5V0_EXP = TPS7A2050 from V5P6 (300 mA, current limit
@@ -391,7 +397,8 @@ with `CLK_`, control nets with the block name.
 
 | Path | Nets |
 |---|---|
-| HF receive | `RF_HF_RX_IN` (GDT, ESD, DC block) → `RF_HF_BPF_IN` / `RF_HF_BPF_OUT` (limiter 1) → `RF_HF_ATT_OUT` → `RF_HF_PRE_OUT` (limiter 2 at the preamp input) → `RF_HF_AAF_OUT` (50 Ω, sheet 03 → 04) → `ADC_VINA_P`, `ADC_VINA_N` |
+| HF receive | `RF_HF_RX_IN` (GDT, ESD, 1 µF DC block) → `RF_HF_BPF_IN` / `RF_HF_BPF_OUT` (limiter 1) → `RF_HF_ATT_OUT` → `RF_HF_PRE_OUT` (limiter 2 at the preamp input) → LW/MW output relay K312 (released) → `RF_HF_AAF_IN` → `RF_HF_AAF_OUT` (50 Ω, sheet 03 → 04) → ADT1-6T+ → `ADC_VINA_P`, `ADC_VINA_N` |
+| LW/MW receive (0.04-1.71 MHz) | `RF_HF_BPF_IN` → K309 (17-10 m input relay, released) → `HFRX_CIL` → K311 → `HFRX_BL_I` → lpf_lw_mw → `HFRX_BL_O` (limiter 3) → K312 → `RF_HF_AAF_IN` (PE4312 and preamp bypassed; coils `HFRX_KL_L` from U402 channel 2, sheet 04, control `HFRX_LF_ON`) |
 | WB receive | `RF_WB_RX_IN` → `WBRX_PROT` → `WBRX_LIM` → `RF_WB_LNA1_OUT` → `RF_WB_LNA2_OUT` (TQL9092, 430 MHz and up) → loop-back PE42420 → `RF_WB_SB_IN` / `RF_WB_SB_OUT` → `RF_WB_MIX_RF` → LTC5510 → TC4-1W-7ALN+ → `IF_RX` → PHA-13LN+ → `IF_RX_PRE` → (`WBRX_IF60_*` or `WBRX_IF140_*`) → `IF_RX_BPF` → `IF_RX_AMP` → `ADC_VINB_P`, `ADC_VINB_N` (review round 3: the IF amplifier is before the band-pass) |
 | TX → RX loop-back | `RF_WB_TX_OUT` → 2.2 kΩ (sheet 07) → `RF_WB_LOOP` (49.9 Ω to GND) → PE42420 RF2 at `RF_WB_SB_IN` (sheet 06), `WBRX_LOOP_SEL` high |
 | Coupler sample | `RF_CPL_IN` → relay K401 → `ADC_VINB_*` (during HF TX; released = `IF_RX_AMP`, `RF_CPL_IN` terminated in 49.9 Ω) |
@@ -421,6 +428,23 @@ PA DC supply (not part of the cable; `pa/gen_01_power.py`):
 - The PA board takes 11-15 V at about 4 A on its XT60 input. The board fuse
   is a 7.5 A mini blade fuse, Littelfuse 029707.5WXNV (breaking capacity
   1 kA at 32 VDC), in a Keystone 3568 holder (both fitted by hand).
+- GROUND WIRING RULE (system simulation P5, 2026-12-11): power both boards
+  from one supply, each board with its own positive AND negative lead to
+  the supply terminals (star point at the supply). The PA negative lead
+  is 1.5 mm2 or more, short, with a locking connector (XT60 latched or a
+  strain relief). The main board must not carry PA return current: with
+  a common negative about 22 % of the PA current (0.75 A) returns through
+  the three coax shields, the RJ45 ground pair and the main board ground;
+  with the PA negative lead lost, all of it (3.35 A: about 1 A per coax
+  shield, 0.12 A per RJ45 ground conductor, 3.35 A through the main board
+  ground and its XT30 negative, or through the USB cable to the host).
+  Do not power the PA from a supply whose negative is also the USB host
+  ground unless the PA negative lead is short and heavy.
+- INPUT WINDOW: the PA works from 10.6 to 16.3 V at its XT60 (UVLO
+  about 10.4 V, over-voltage cutoff about 16.5 V, latched fault; the MCU
+  re-arms). A 24 V supply by mistake does no damage (SMBJ24A, 40 V
+  FETs); above 24 V the TVS conducts and the fuse opens
+  (`pa/gen_01_power.py`, `pa/gen_04_bias.py`).
 - WIRING RULE: a battery lead has its own fuse at the battery terminal
   (less than 20 cm from it), 10 A, with a breaking capacity above the
   short-circuit current of the battery. A blade fuse breaks 1 kA; a large

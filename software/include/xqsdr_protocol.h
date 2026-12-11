@@ -232,6 +232,7 @@
 #define XQ_REG_WBRX_BIAS_TEE        0x0047
 #define XQ_REG_ADCB_SRC             0x0048
 #define XQ_REG_WBRX_LOOP            0x0049   /* bit 0: TX -> RX loop-back (WBRX_LOOP_SEL) */
+#define XQ_REG_WBRX_WIDE            0x004A   /* bit 0: wide path 50 MHz-4 GHz (WBRX_WIDE_SEL) */
 
 #define XQ_REG_TX_PATH              0x0050
 #define XQ_REG_WBTX_ARM             0x0051
@@ -263,6 +264,7 @@
 /* register field values */
 #define XQ_RX_PATH_HF               0
 #define XQ_RX_PATH_WB               1
+#define XQ_HF_BPF_LWMW              7        /* LW/MW arm 40 kHz-1.71 MHz (HFRX_LF_ON) */
 #define XQ_WBRX_IF_60               0
 #define XQ_WBRX_IF_140              1
 #define XQ_TX_PATH_NONE             0

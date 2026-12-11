@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: CERN-OHL-S-2.0
 """Sheet 01: PA power. DC input, protection, drain supply switch, logic rails.
 
-  XT60 - blade fuse 7.5 A - reverse P-FET - SMBJ16A - PA_VIN (11-15 V, 13.6 V nominal)
-    PA_VIN - drain switch AO4407A (gate from PA_TX_EN, the hardware gate) - PA_VDRAIN
+  XT60 - blade fuse 7.5 A - reverse P-FET - SMBJ24A - PA_VIN (11-15 V, 13.6 V nominal)
+    PA_VIN - drain switch AO4485 (gate from PA_TX_EN, the hardware gate) - PA_VDRAIN
     PA_VIN - LM317M 8.25 V - PA_V8 (servo op-amps, KILL pull-up)
                 PA_V8 - AO3401A (PA_TX_EN) - PA_V8_DRV (driver PHA-13HLN+)
     PA_VIN - LM317M 5.0 V - PA_5V (relays, INA240, comparators, coupler amps)
@@ -38,16 +38,29 @@ of the necessary breaking capacity. Wire 1.5 mm2 or more. The board fuse
 protects the board; the battery fuse protects the wire.
 
 Reverse protection (same circuit as the main board sheet 01): P-FET drain
-at the input, source on PA_VIN; BZT52C12 keeps VGS at -12 V or less
-(AO4407A VGS max +-25 V, data sheet p.1). AO4407A RDS(on) 13 mohm at
-VGS -10 V: 0.2 W at 4 A.
+at the input, source on PA_VIN; BZT52C12 keeps VGS at -12 V or less.
+P-FETs (reverse FET and drain switch): AO4485, -40 V (was AO4407A,
+-30 V; same SOIC-8 pin order: 1-3 S, 4 G, 5-8 D), VGS max +-20 V,
+RDS(on) about 15 mohm at -10 V (AOS AO4485 data sheet; CHECK the
+values; the simulation uses the AO4407A model).
 
-TVS SMBJ16A: VRWM 16 V (above the 15 V maximum supply), VC 26 V at 23 A.
-All parts on PA_VIN are rated 30 V or more (AO4407A -30 V, LM317M 40 V
-input-output, SMBJ28A at the drain, 50 V capacitors).
+INPUT WINDOW (system review P3 and user request, 2026-12-11): a 24 V
+supply connected by mistake must not damage the PA, and the TVS must not
+conduct for a slow over-voltage. TVS SMBJ24A: VRWM 24 V (no conduction
+at 24 V), VBR 26.7 V min, VC 38.9 V at 15.4 A. Everything on PA_VIN is
+rated 40 V or more for the clamp voltage: AO4485 -40 V, LM317M 40 V
+input-output, 50 V ceramic capacitors, 220 uF 35 V electrolytic (surge
+rating, CHECK), BZT52C12 + 47 kohm (12 V / 47 k at 24 V). The PA_VIN_MON
+ADC divider gives 2.57 V at 24 V (below 3.3 V). Under-voltage lockout
+(about 10.4 V) and over-voltage cutoff (about 16.4 V) on sheet 04
+(LM339 U3) set the fault latch: bias killed in microseconds, PA_TX_EN
+low, drain switch open, interlock open. So above 16.4 V the drain stage
+has no bias and its supply is switched off; up to 24 V nothing
+conducts. Above 24 V (a 24 V system on charge, 27-29 V) the SMBJ24A
+conducts and the fuse opens.
 
 Drain switch soft start: gate divider 10 k / 10 k (VGS = -VIN/2 = -6.8 V
-at 13.6 V; AO4407A RDS(on) 17 mohm max at -6 V) and 10 nF gate-drain
+at 13.6 V, -8.2 V at the 16.4 V cutoff) and 10 nF gate-drain
 (Miller) capacitor: dV/dt = (VIN/2 - 3 V) / 5 kohm / 10 nF, about
 75 V/ms: the 22 uF on PA_VDRAIN takes 1.7 A of inrush (bench_pa_power).
 PA_TX_EN low: the gate goes to the source through 10 kohm, the switch
@@ -80,12 +93,22 @@ with vias to the bottom copper (heat sink side): LAYOUT NOTE, about
 TPS7A2033 (from PA_5V): 300 mA rating, load about 60 mA (MCU 5 mA,
 THVD1450 driver 35 mA into 60 ohm, logic, I2C parts).
 
-AO4407A footprint: SOIC-8, pads 1-3 source, 4 gate, 5-8 drain (AOS
-AO4407A data sheet, page 1, SOIC-8 top view; same pin order as the
-xqsdr:AO4407A symbol).
+AO4485 footprint: SOIC-8, pads 1-3 source, 4 gate, 5-8 drain (AOS
+SOIC-8 P-FET pin order, the same as AO4407A; xqsdr:AO4407A symbol).
 
-Sources: AO4407A (AOS), AO3401A (AOS), LM317M (ST), TPS7A20 SBVS338H,
-SMBJ16A/28A (Littelfuse SMBJ series), Littelfuse 297 MINI blade fuse,
+Driver supply soft start (system review P1, 2026-12-11): Q1004 switched
+C2004 (10 uF, PA_V8_DRV) onto PA_V8 at once: charge sharing pulled
+PA_V8 from 8.2 V to 4.25 V for about 0.1 ms at each PTT (PA_V8 also
+feeds the servos and the PA_KILL pull-up). Now 47 nF gate-drain
+(Miller) on Q1004, like the drain switch: gate current about
+(4.1 V - 1 V) / 5 kohm = 0.6 mA, dV/dt = 0.6 mA / 47 nF = 13 V/ms, so
+PA_V8_DRV rises in about 0.6 ms (inrush 10 uF x 13 V/ms = 0.13 A),
+long before the 5.8 ms bias delay. Turn-off is also slower (about
+2 ms), but the drive is muted at PTT off and at a fault by the PA_KILL
+FET at the driver input (sheet 02).
+
+Sources: AO4485 and AO4407A (AOS), AO3401A (AOS), LM317M (ST), TPS7A20 SBVS338H,
+SMBJ24A/28A (Littelfuse SMBJ series), Littelfuse 297 MINI blade fuse,
 Keystone 3568, XT60PW-M (Amass).
 """
 from board import sheet, write
@@ -109,17 +132,17 @@ P.bom_only(b, "Fuse holder", "Keystone 3568", "Fuse:Fuseholder_Blade_Mini_Keysto
 # LCSC_buy: order code for the hand-fit kit, not an assembly code. JLC
 # cannot assemble them: the holder has no stock (C5249699, 0 on
 # 2026-12-10) and the blade fuse is plugged into it after soldering.
-b.ic("xqsdr:AO4407A", "AO4407A",
+b.ic("xqsdr:AO4407A", "AO4485",
      {"5": "PA_VIN_F", "6": "PA_VIN_F", "7": "PA_VIN_F", "8": "PA_VIN_F",
       "4": "PA_REV_G", "1": "PA_VIN", "2": "PA_VIN", "3": "PA_VIN"},
      prefix="Q", fp="Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-     fields=P.fields("AO4407A", P.sim("AO4407A", "5=D 4=G 1=S")))
+     fields=P.fields("AO4485", P.sim("AO4407A", "5=D 4=G 1=S")))
 P.r(b, "47k", "PA_REV_G", "GND")
 b.two("D", "BZT52C12", "PA_VIN", "PA_REV_G", lib_id="Device:D_Zener",
       fp="Diode_SMD:D_SOD-123",
       fields=P.fields("BZT52C12", P.sim("BZT52C12", "1=K 2=A", lib=P.POWER)))
-b.two("D", "SMBJ16A", "PA_VIN", "GND", lib_id="Device:D_Zener", fp="Diode_SMD:D_SMB",
-      fields=P.fields("SMBJ16A", P.sim("SMBJ16A", "1=K 2=A")))
+b.two("D", "SMBJ24A", "PA_VIN", "GND", lib_id="Device:D_Zener", fp="Diode_SMD:D_SMB",
+      fields=P.fields("SMBJ24A", P.sim("SMBJ24A", "1=K 2=A")))
 P.gnd_flag(b)
 P.c(b, "220uF/35V", "PA_VIN")
 P.dec(b, "PA_VIN", ["10uF/50V", "10uF/50V", "100nF"])
@@ -134,11 +157,11 @@ P.r(b, "12k", "PA_VIN_MON", "GND")
 P.c(b, "100nF", "PA_VIN_MON")
 
 # ====================================================================== drain switch
-b.ic("xqsdr:AO4407A", "AO4407A",
+b.ic("xqsdr:AO4407A", "AO4485",
      {"5": "PA_VDRAIN", "6": "PA_VDRAIN", "7": "PA_VDRAIN", "8": "PA_VDRAIN",
       "4": "PA_DSW_G", "1": "PA_VIN", "2": "PA_VIN", "3": "PA_VIN"},
      prefix="Q", fp="Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-     fields=P.fields("AO4407A", P.sim("AO4407A", "5=D 4=G 1=S")))
+     fields=P.fields("AO4485", P.sim("AO4407A", "5=D 4=G 1=S")))
 P.r(b, "10k", "PA_DSW_G", "PA_VIN")
 P.r(b, "10k", "PA_DSW_G", "PA_DSW_PD")
 P.c(b, "10nF", "PA_DSW_G", "PA_VDRAIN")          # Miller capacitor: soft start
@@ -186,6 +209,7 @@ b.ic("Transistor_FET:AO3401A", "AO3401A",
      fields=P.fields("AO3401A", P.sim("AO3401A", "1=G 2=S 3=D")))
 P.r(b, "10k", "PA_V8SW_G", "PA_V8")
 P.r(b, "10k", "PA_V8SW_G", "PA_V8SW_PD")
+P.c(b, "47nF", "PA_V8SW_G", "PA_V8_DRV")          # Miller soft start (docstring, P1)
 P.n7002(b, "PA_TX_EN", "GND", "PA_V8SW_PD")
 P.pwr_flag(b, "PA_V8_DRV")
 

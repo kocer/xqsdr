@@ -10,7 +10,9 @@ Signal path (CONNECTIONS.md section 5; review round 3 changes marked R3):
   - LNA2 (330 MHz 5th-order high-pass + TQL9092, R3 M7) with PE42420
     bypass pair - RF_WB_LNA2_OUT
   - loop-back select PE42420 (R3 M5; RF2 = RF_WB_LOOP from the sheet 07 tap)
-  - RF_WB_SB_IN - SKY13418 - 8 arms - SKY13418 - RF_WB_SB_OUT
+  - RF_WB_SB_IN - PE42420 (WBRX_WIDE_SEL) - SKY13418 - 8 arms - SKY13418
+    - PE42420 - RF_WB_SB_OUT, or the wide path (2026-12-11): the two
+    PE42420 RF2 ports - wide filter 50 MHz - 4 GHz (calc/wb_wide.json)
   - limiter (2 x BAT15-04W) - 3 dB pi pad (300 / 18 / 300 ohm)
   - RF_WB_MIX_RF - TCM1-83X+ balun - LTC5510 (LO from RF_LO1)
   - TC4-1W-7ALN+ 4:1 (R3 M2) - IF_RX - IF amplifier PHA-13LN+ (R3 M1)
@@ -24,9 +26,11 @@ terminates it in 50 ohm (ADC channel B full scale +10.0 dBm at IF_RX_AMP)
 and makes ADC_VINB_P/N. The IF band-pass filters are the last stage before
 the ADC (R3 M1): no wideband amplifier noise folds into the 80 MSPS output.
 Gain to IF_RX_AMP (calc/wb_filters.py --cascade-only, with the 3 dB mixer
-pad): 38.6 dB at 141.5 MHz (ADC clips at -28.6 dBm input); 435 MHz 58.6 dB
-with LNA1 + LNA2 (clip -48.6 dBm), 34.6 dB with LNA1 only; 42-45 dB at
-1.2-1.7 GHz, 39-41 dB at 2.3-2.48 GHz.
+pad and, since 2026-12-11, the bank / wide PE42420 pair): 37.8 dB at
+141.5 MHz (ADC clips at -27.8 dBm input); 435 MHz 57.7 dB with LNA1 + LNA2
+(clip -47.7 dBm), 33.8 dB with LNA1 only; 41-44 dB at 1.2-1.7 GHz,
+38-40 dB at 2.3-2.48 GHz. Wide path (wb_filters.json rx_wide): 39-42 dB at
+50-300 MHz, 62 / 53 / 46 / 43 dB at 0.435 / 1 / 2.44 / 4 GHz, NF 1.4-4.2 dB.
 
 Sources and values:
   - Bias-tee: TPS2553 (TI SLVS841) from V5P6, RILIM 86.6 kohm (271 / 306 /
@@ -58,6 +62,34 @@ Sources and values:
     does not drive the line. VDD 3V3_A, 100 nF + 22 pF (evaluation board).
   - SKY13418 (201712F): V1-V3 from bank 6 (1.8 V; abs max 3.0 V), 1 kohm at
     each pin, 100 kohm pull-down on each line, VDD 3V3_A + 100 pF.
+  - Wide path (user decision 2026-12-11; no 6 GHz, no wideband TX arm):
+    a PE42420 pair around the SKY13418 bank. RF1 = bank (SKY13418 ANT
+    ports, nets WBRX_BANK_I / WBRX_BANK_O), RF2 = wide filter
+    (WBRX_WIDE_I / WBRX_WIDE_O). Filter: calc/wb_wide.py (high-pass with
+    traps below 30 MHz, low-pass above 4 GHz; values and parts from
+    calc/wb_wide.json). The converter then receives 50 MHz - 4 GHz
+    without gaps; the image (f -+ 2 IF) is in the pass band of the wide
+    filter, so the image rejection is only the LNA gain slope (0-6 dB) and,
+    for 100-170 MHz with low-side LO, the high-pass (image below 50 MHz).
+    Signals at the IF (45-75 or 125-155 MHz) at the antenna feed through
+    the LTC5510 (23-40 dB RF-to-IF isolation). The software removes images
+    and feed-through with two LO settings (dual-LO scan,
+    firmware/NOTES.md 3.12).
+    Control: WBRX_WIDE_SEL from a 3.3 V bank (bank 3, ball R16, the ball
+    freed from P1 EXP_IO18). PE42420 DOC-89737-6 Table 3: VIH 1.17-3.6 V,
+    VIL -0.3-0.6 V; Table 4: VCTRL abs max -0.3 / +3.6 V, not referred to
+    VDD. LVCMOS33 high is 3.135-3.465 V (VCCIO 3.3 V +-5 %): inside VIH
+    max and abs max, so no divider. CTRL2 = WBRX_WIDE_SEL (3.3 V logic),
+    CTRL1 = NOT WBRX_WIDE_SEL from a 74LVC1G04 on 1V8_D (inputs 5.5 V
+    tolerant at any VCC, SCES214: VI -0.5..6.5 V; 1.8 V output > VIH 1.17 V).
+    1 kohm in series at each control pin (3V3_D can be up while 3V3_A, the
+    PE42420 VDD, is off: CONNECTIONS.md 3.2; ICTRL <= 12 uA gives 12 mV).
+    100 kohm pull-down: before the FPGA is configured CTRL1 high, CTRL2
+    low = RF1 = bank path (Table 5). Only in the state "both high" (not
+    supported) could the inverter fail: it cannot occur (CTRL1 = NOT
+    CTRL2). Cost on the bank path: two PE42420 after the LNAs (0.35-0.8 dB
+    each, Table 1), about 0.1 dB of noise figure with LNA1 on
+    (calc/wb_filters.py rx_cascade).
   - Sub-band arms: calc/wb_filters.json (calc/wb_filters.py). SAW arms have
     the data sheet shunt matching inductor at each port (RSFP2312E 4.3 nH,
     KH-SAWF244A 18 nH). Port map: see ARMS_RX in calc/wb_filters.py.
@@ -312,8 +344,8 @@ def sky(ant, arm_net, vnets, tag):
 
 
 VN = ["WBRX_SB_V1", "WBRX_SB_V2", "WBRX_SB_V3"]
-sky("RF_WB_SB_IN", lambda p: f"WBRX_SB{p[2]}_I", VN, "WBRX_SWI")
-sky("RF_WB_SB_OUT", lambda p: f"WBRX_SB{p[2]}_O", VN, "WBRX_SWO")
+sky("WBRX_BANK_I", lambda p: f"WBRX_SB{p[2]}_I", VN, "WBRX_SWI")
+sky("WBRX_BANK_O", lambda p: f"WBRX_SB{p[2]}_O", VN, "WBRX_SWO")
 for v in VN:
     W.r(b, "100k", v, "GND")
 
@@ -350,6 +382,51 @@ for p in ports:
         W.place_ladder(b, [tuple(x) for x in d["ladder"]], i, o, f"WBRX_SB{p[2]}", lp, cp)
     else:                                    # spare port: pads only
         W.r(b, "0", i, o, dnp=True)
+
+# ---------------------------------------------------------------- wide path (2026-12-11)
+# PE42420 pair: RF1 = sub-band bank, RF2 = wide filter (docstring "Wide
+# path"). WBRX_WIDE_SEL low (100 kohm pull-down, also before configuration)
+# = bank: CTRL1 = NOT sel (74LVC1G04 on 1V8_D) high, CTRL2 = sel low.
+pe42420("RF_WB_SB_IN", "WBRX_BANK_I", "WBRX_WIDE_I", "WBRX_WD_C1A", "WBRX_WD_C2A")
+pe42420("RF_WB_SB_OUT", "WBRX_BANK_O", "WBRX_WIDE_O", "WBRX_WD_C1B", "WBRX_WD_C2B")
+W.ic(b, "INV", {"1": "NC", "2": "WBRX_WIDE_SEL", "3": "GND", "4": "WBRX_WIDE_SELN",
+                "5": "1V8_D"})
+W.c(b, "100nF", "1V8_D", "GND")
+W.r(b, "100k", "WBRX_WIDE_SEL", "GND")
+for x in ("A", "B"):
+    W.r(b, "1k", "WBRX_WIDE_SELN", f"WBRX_WD_C1{x}")
+    W.r(b, "1k", "WBRX_WIDE_SEL", f"WBRX_WD_C2{x}")
+
+
+def wide_pickers(entry):
+    """Part pickers for calc/wb_wide.json (components in ladder order)."""
+    it = iter(entry["components"])
+    fps = {"0402": W.FP_L0402, "0603": FP_L0603}
+
+    def nxt(kind, v, key, scale):
+        c0 = next(it)
+        if c0["type"] != kind or abs(c0[key] * scale - v) > 0.01 * v:
+            raise SystemExit(f"wb_wide.json component order: {c0} is not {kind} {v}")
+        return c0
+
+    def lpick(v):
+        c0 = nxt("L", v, "value_nH", 1e-9)
+        return W._fmt_l(v), {"LCSC": c0["jlc"], "MPN": c0["mpn"]}, fps[c0["size"]]
+
+    def cpick(v):
+        c0 = nxt("C", v, "value_pF", 1e-12)
+        return W._fmt_c(v), {"LCSC": c0["jlc"], "MPN": c0["mpn"]}, FP_C
+    return lpick, cpick, it
+
+
+WIDE = json.load(open(os.path.join(W.CALC, "wb_wide.json")))
+if not WIDE["report"]["pass_mc"]:
+    raise SystemExit("calc/wb_wide.json: the wide filter does not meet its Monte Carlo mask")
+lp, cp, rest = wide_pickers(WIDE)
+W.place_ladder(b, [tuple(x) for x in WIDE["ladder"]], "WBRX_WIDE_I", "WBRX_WIDE_O",
+               "WBRX_WF", lp, cp)
+if list(rest):
+    raise SystemExit("calc/wb_wide.json: components not placed")
 
 # ---------------------------------------------------------------- mixer input protection
 # LTC5510 IN+/IN- absolute maximum +15 dBm (5510fa). A strong in-band signal
@@ -449,6 +526,12 @@ NETS = [
     {"net": "WBRX_LOOP_SEL", "dir": "out", "bank_v": 1.8, "clock": False, "group": "wb_sw",
      "note": "TX -> RX loop-back select (PE42420 at RF_WB_SB_IN): high = loop-back from "
              "the WB TX output tap, low = receive; 100 kohm pull-down"},
+    {"net": "WBRX_WIDE_SEL", "dir": "out", "bank_v": 3.3, "clock": False, "group": "wb_wide",
+     "ball": "R16", "pull": "down",
+     "note": "Wide path select (PE42420 pair around the RX sub-band bank): high = wide filter "
+             "50 MHz - 4 GHz, low = sub-band bank; 100 kohm pull-down (bank before "
+             "configuration). CTRL2 direct (3.3 V <= 3.6 V VIH max), CTRL1 via 74LVC1G04 "
+             "on 1V8_D; 1 kohm at each pin. Ball R16 = former P1 EXP_IO18"},
     {"net": "WBRX_BT_EN", "dir": "out", "bank_v": 3.3, "clock": False, "group": "biastee",
      "note": "TPS2553 EN, active high, 100 kohm pull-down; must be low during WB TX"},
     {"net": "WBRX_BT_FAULT_N", "dir": "in", "bank_v": 3.3, "clock": False, "group": "biastee",

@@ -57,6 +57,16 @@
    "note": "TX -> RX loop-back select (PE42420 at RF_WB_SB_IN): high = loop-back from the WB TX output tap, low = receive; 100 kohm pull-down"
   },
   {
+   "net": "WBRX_WIDE_SEL",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "wb_wide",
+   "ball": "R16",
+   "pull": "down",
+   "note": "Wide path select (PE42420 pair around the RX sub-band bank): high = wide filter 50 MHz - 4 GHz, low = sub-band bank; 100 kohm pull-down (bank before configuration). CTRL2 direct (3.3 V <= 3.6 V VIH max), CTRL1 via 74LVC1G04 on 1V8_D; 1 kohm at each pin. Ball R16 = former P1 EXP_IO18"
+  },
+  {
    "net": "WBRX_BT_EN",
    "dir": "out",
    "bank_v": 3.3,

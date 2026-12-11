@@ -156,7 +156,7 @@ Use the magnifier. Compare with the JLC 3D preview and the schematic.
   - [ ] Transformer dots: T401, T402 (ADT1-1WT+), T501 (ADT4-6T+), the
         baluns U6012, U6014, U7001, U7003 (TCM1-83X+).
   - [ ] SAW filters FL6001-FL6006, FL7001, FL7002: input and output marks.
-  - [ ] Relays K301-K304, K306-K310, K401, K501, K502 (G6K): pin 1 mark.
+  - [ ] Relays K301-K304, K306-K312, K401, K501, K502 (G6K): pin 1 mark.
 - [ ] The DNP positions are empty (section 3.5).
 - [ ] No part is missing from the RF areas (compare with the 3D preview).
 
@@ -590,7 +590,8 @@ IN). The DAC level is known (6.1). This loopback also is the base of the
    ADC level against frequency gives the response. Compare with the
    stop-band targets of [FIL] (30 dB or more at the given frequencies).
    17-10 m (K309 + K310): the 50-62 MHz alias band must be >= 55 dB below
-   the band centre (bench 66 dB with 0.16 pF G6K pole-to-pole coupling).
+   the band centre (bench 63.8 dB with 0.16 pF G6K pole-to-pole coupling;
+   66 dB before the LW/MW relay K311 was added, 2026-12-11).
    A smaller value on the other bands' upper stop band than in the bench
    (32.6-34 dB at up to 60 MHz) points to a larger G6K pole-to-pole
    coupling than the 0.16 pF estimate (DECISIONS.md 14.1).
@@ -616,6 +617,15 @@ IN). The DAC level is known (6.1). This loopback also is the base of the
    (V3P8 buck, 450-550 kHz [M01]) and at the other switching
    frequencies. Record the level of each. If a spur is above the antenna
    noise floor on a band, fit a shield can over U103 [M01 layout rule].
+10. LW/MW arm (HF_BPF 7: K311 + K312 on, preamp off, DECISIONS.md 16):
+   loopback tones at 77.5 kHz, 136 kHz, 500 kHz and 1.5 MHz (the HF TX
+   path passes them: ADT4-6T+ from 60 kHz). Gain J301 to the ADC pins:
+   bench 0 dB with ideal L and C [BHR], minus the filter loss of
+   calc/FILTERS.md (0.7-1.9 dB nominal). The level must not change with
+   the PE4312 setting or with the preamp relay (hardware bypass). Sweep
+   2-60 MHz: >= 40 dB below the 500 kHz level from 3.5 MHz (mask; bench
+   44 dB). Antenna test with an active loop or ferrite antenna: DCF77
+   (77.5 kHz) and MW stations.
 
 ### 6.3 Wideband receive
 

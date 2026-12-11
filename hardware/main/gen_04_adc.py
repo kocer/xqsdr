@@ -6,18 +6,33 @@
 Source: Analog Devices AD9251 data sheet Rev. B (9/2016; the newest
 revision that was available for this work, see the note at the end).
 
-Channel A (HF, 1.8-54 MHz): RF_HF_AAF_OUT (50 ohm, sheet 03) - 49.9 ohm
-termination - ADT1-1WT+ 1:1, centre tap to VCM - 33 ohm in series with
-each input - 22 pF across the inputs - VIN+A / VIN-A.
+Channel A (HF 1.8-54 MHz and LW/MW 0.04-1.71 MHz): RF_HF_AAF_OUT (50 ohm,
+sheet 03) - 49.9 ohm termination - ADT1-6T+ 1:1, centre tap to VCM - 33 ohm
+in series with each input - 22 pF across the inputs - VIN+A / VIN-A.
   - Figure 42 (differential transformer-coupled configuration): 49.9 ohm
     across the primary, VCM to the secondary centre tap with 0.1 uF.
   - Table 9 (example RC network) 0-70 MHz: 33 ohm each, 22 pF
     differential. The series resistors isolate the switched-capacitor
     input (kick-back) from the transformer; the RC is a low-pass filter
     for broadband noise (page 20).
-  - ADT1-1WT+ (REV. G): pin 3 primary dot, 1 primary, 6 secondary dot,
-    4 secondary, 2 secondary centre tap (not 5). 75 ohm part, 1:1
-    impedance ratio: correct in a 50 ohm system (0.38 dB at 10-50 MHz).
+  - Channel A transformer ADT1-6T+ (Mini-Circuits REV. F, M175723;
+    user decision 2026-12-11, LW/MW arm down to 40 kHz): 50 ohm, 1:1,
+    0.03-125 MHz; loss relative to mid band (0.1 dB) 2 dB max at
+    0.04-75 MHz, 1 dB max at 0.05-50 MHz; typical 0.17 / 0.08 / 0.42 /
+    1.16 dB at 0.03 / 0.05 / 50 / 100 MHz, return loss 16.4 / 14.6 dB at
+    0.03 / 50 MHz. Pins: 3 primary dot, 1 primary, 4 secondary dot,
+    6 secondary, 5 secondary centre tap, 2 not used (case CD637, as the
+    ADT4-6T+). The ADT1-1WT+ (0.4-800 MHz) cannot be used below 0.4 MHz.
+    The upper limit (125 MHz) covers the 80-120 MHz alias band, where
+    the AAF gives the attenuation. Alternatives checked (JLC stock
+    2026-12-11): ADTT1-1+ (3 kHz-300 MHz) no stock; ADTT1-6+
+    (15 kHz-100 MHz, 1 dB band only 0.06-30 MHz, 0.59 dB at 50 MHz)
+    100 in stock; T1-1T+ starts at 80 kHz. ADT1-6T+ C3304884, 334 in
+    stock.
+  - Channel B transformer ADT1-1WT+ (REV. G, unchanged): pin 3 primary
+    dot, 1 primary, 6 secondary dot, 4 secondary, 2 secondary centre tap
+    (not 5). 75 ohm part, 1:1 impedance ratio: correct in a 50 ohm
+    system (0.38 dB at 10-50 MHz).
 Channel B (IF 45-75 MHz from IF_RX_AMP, or the PA coupler sample
 RF_CPL_IN at 1.8-54 MHz): relay K401 - 49.9 ohm - ADT1-1WT+ - 33 ohm -
 VIN+B / VIN-B; 12 pF position across the inputs NOT fitted.
@@ -194,17 +209,26 @@ V.r(b, "10k", "ADC_CSB", "1V8_D")
 V.dec(b, "1V8_D", ["100nF"] * 4 + ["10uF"])
 
 # ------------------------------------------------------------------ input networks
-XF = dict(lib="xqsdr:ADT1-1WT", fp="RF_Mini-Circuits:Mini-Circuits_CD542_H2.84mm",
-          fields={"LCSC": "C6835853", "MPN": "ADT1-1WT+", "Sim.Device": "SUBCKT",
-                  "Sim.Library": V.LIB, "Sim.Name": "ADT1_1WT",
-                  "Sim.Pins": "3=PD 1=P 6=SD 4=S 2=CT"})
+# Channel B: ADT1-1WT+ (CD542). Channel A: ADT1-6T+ (CD637, other pin
+# numbers: secondary dot 4, secondary 6, centre tap 5, pin 2 not used).
+XF_B = dict(lib="xqsdr:ADT1-1WT", fp="RF_Mini-Circuits:Mini-Circuits_CD542_H2.84mm",
+            mpn="ADT1-1WT+", pins=("3", "1", "6", "4", "2", "5"),
+            fields={"LCSC": "C6835853", "MPN": "ADT1-1WT+", "Sim.Device": "SUBCKT",
+                    "Sim.Library": V.LIB, "Sim.Name": "ADT1_1WT",
+                    "Sim.Pins": "3=PD 1=P 6=SD 4=S 2=CT"})
+XF_A = dict(lib="xqsdr:ADT1-6T", fp="RF_Mini-Circuits:Mini-Circuits_CD637_H5.23mm",
+            mpn="ADT1-6T+", pins=("3", "1", "4", "6", "5", "2"),
+            fields={"LCSC": "C3304884", "MPN": "ADT1-6T+", "Sim.Device": "SUBCKT",
+                    "Sim.Library": V.LIB, "Sim.Name": "ADT1_6T",
+                    "Sim.Pins": "3=PD 1=P 4=SD 6=S 5=CT"})
 
 
-def input_net(src, tag, vin_p, vin_n, cdiff, cdnp=False):
+def input_net(src, tag, vin_p, vin_n, cdiff, xf, cdnp=False):
     V.r(b, "49.9", src, "GND")
-    b.ic(XF["lib"], "ADT1-1WT+",
-         {"3": src, "1": "GND", "6": f"{tag}_TP", "4": f"{tag}_TN", "2": "ADC_VCM", "5": "NC"},
-         prefix="T", fp=XF["fp"], fields=dict(XF["fields"]))
+    pd, pp, sd, ss, ct, nc = xf["pins"]
+    b.ic(xf["lib"], xf["mpn"],
+         {pd: src, pp: "GND", sd: f"{tag}_TP", ss: f"{tag}_TN", ct: "ADC_VCM", nc: "NC"},
+         prefix="T", fp=xf["fp"], fields=dict(xf["fields"]))
     V.c(b, "100nF", "ADC_VCM", "GND")                  # at the centre tap
     V.r(b, "33", f"{tag}_TP", vin_p)
     V.r(b, "33", f"{tag}_TN", vin_n)
@@ -213,14 +237,16 @@ def input_net(src, tag, vin_p, vin_n, cdiff, cdnp=False):
     V.rail_clamp(b, "BAT15", vin_n, "1V8_A")
 
 
-input_net("RF_HF_AAF_OUT", "ADCA", "ADC_VINA_P", "ADC_VINA_N", "22pF")
+input_net("RF_HF_AAF_OUT", "ADCA", "ADC_VINA_P", "ADC_VINA_N", "22pF", XF_A)
 
 # channel B source relay
 V.relay(b, "ADCB_K", "ADCB_K_L", "ADCB_SRC", "IF_RX_AMP", "RF_CPL_IN",
         "RF_CPL_IN", "ADCB_CPL_T", "NC")
 V.r(b, "49.9", "ADCB_CPL_T", "GND")
-input_net("ADCB_SRC", "ADCB", "ADC_VINB_P", "ADC_VINB_N", "12pF", cdnp=True)
-V.driver(b, ["ADCB_SEL"] + ["GND"] * 6, ["ADCB_K_L"] + ["NC"] * 6)
+input_net("ADCB_SRC", "ADCB", "ADC_VINB_P", "ADC_VINB_N", "12pF", XF_B, cdnp=True)
+# Channel 2: LW/MW input and output relays of sheet 03 (HFRX_LF_ON, coil
+# net HFRX_KL_L, 2 x 21 mA; the sheet 03 driver has no free channel).
+V.driver(b, ["ADCB_SEL", "HFRX_LF_ON"] + ["GND"] * 5, ["ADCB_K_L", "HFRX_KL_L"] + ["NC"] * 5)
 
 # OEB pull-up (review B3, docstring). Placed last: other references keep.
 V.r(b, "1k", "ADC_OEB", "1V8_D")

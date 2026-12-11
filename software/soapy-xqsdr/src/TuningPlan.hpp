@@ -36,8 +36,10 @@ struct RxPlan {
     std::string error;
     double rf_hz = 0;
     RxPath path = RxPath::None;
-    int hf_bpf = 0;            // XQ_REG_HF_BPF value (0 bypass, 1..6)
-    int arm = 0;               // XQ_REG_WBRX_ARM value (1..8)
+    int hf_bpf = 0;            // XQ_REG_HF_BPF value (0 bypass, 1..6, 7 = LW/MW arm)
+    bool hf_pre_allowed = true;  // false on the LW/MW arm: XQ_REG_HF_PRE must be 0
+    bool wide = false;         // XQ_REG_WBRX_WIDE bit 0: wide path, no sub-band arm
+    int arm = 0;               // XQ_REG_WBRX_ARM value (1..8; 0 on the wide path)
     int if_sel = 0;            // XQ_REG_WBRX_IF value (0 = IF 60, 1 = IF 140)
     LoSide side = LoSide::None;
     double if_hz = 0;          // WB: |RF - LO|

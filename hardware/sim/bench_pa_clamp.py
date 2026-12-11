@@ -44,6 +44,14 @@ cycle>; about 1 hour and several GB, the RF run of the first try did
 not reach the trip in 12 us): the trip fires, the latch holds the
 fault, the bias is killed, and the mean TVS current in the last 2 us is
 below 1 mA.
+"rf" run (system review P7, 2026-12-11): the same 6 m VSWR 2 loads and a
+matched load, with RF for 6 us (drive ramped over 20 periods), TVS at
+vbr_min: the peak detector must hold the drain peak (2.2 nF hold
+capacitor) and the latch must trip if and only if the held peak is
+above the worst-case window (28.89-29.54 V; between, either is
+accepted); TVS current in the last 1 us <= 1 mA, VDS <= 38 V.
+Options: ph=0,45,... (subset of phases), nomatch. About 10-20 min per
+load (background; two processes with ph= subsets).
 Usage: bench_pa_clamp.py [corner ...] [vin=13.8] [vswr=1.5]   (vbr_min, vbr_hot;
 default both corners at 15.0 V);  bench_pa_clamp.py detect | trip [vin=...]
 Run time: about 2 min per transient (16 per supply voltage); the trip
@@ -119,6 +127,90 @@ def run(text, corner, phase, p_dbm, vin=VIN):
     r = sim.run(text, bench, f"bench_pa_clamp_{corner}_{phase}_{vin}_{GMAG:.3f}", timeout=3000)
     r["z"] = z
     return r
+
+
+TRIP_LO, TRIP_HI = 28.89, 29.54       # worst-case trip window on the clamp node (sheet 03)
+
+
+def rf_run(text, phase, p_dbm, vin=VIN, gmag=None, T=6e-6, ppc=60, tag=""):
+    """Real RF into the load with the TVS at vbr_min: the peak detector
+    (2.2 nF hold capacitor), the sense divider and the trip comparator
+    with RF. The drive ramps up over 20 periods (a step start overshoots
+    the first period, finding M6)."""
+    global GMAG
+    g0 = GMAG
+    if gmag is not None:
+        GMAG = gmag
+    ld, z = load(phase)
+    GMAG = g0
+    a = 2 * math.sqrt(2 * 50 * 10 ** (p_dbm / 10) / 1000)
+    tr = 20 / F
+    dt = 1 / (F * ppc)
+    t1 = T - 1e-6
+    bench = "\n".join([tvs_model(CORNERS["vbr_min"]), PB.world("6m", vin=vin),
+                       f"Brf int_rf 0 V = {a:.6g}*min(time/{tr:.4g},1)*sin(6.283185307*{F:.6g}*time)",
+                       "Rrf int_rf RF_HF_TX_OUT 50", ld,
+                       PB.opts(), PB.nodeset(band="6m", vin=vin), f".tran {dt:.4g} {T:.6g} 0 {dt:.4g}",
+                       ".save v(pa_clamp) v(pa_clamp_sns) v(pa_fault_n) v(pa_fault_trip_n) v(int_dm1) "
+                       "v(int_dm2) i(vtvs) i(vmd1) v(pa_kill)",
+                       ".control", "run",
+                       f"meas tran clamp_pk max v(pa_clamp) from=1u to={T}",
+                       f"meas tran clamp_hold_min min v(pa_clamp) from={t1} to={T}",
+                       f"meas tran clamp_hold_max max v(pa_clamp) from={t1} to={T}",
+                       f"meas tran sns_max max v(pa_clamp_sns) from=0 to={T}",
+                       f"meas tran sns_end find v(pa_clamp_sns) at={T - 1e-9}",
+                       f"meas tran fault_n_end find v(pa_fault_n) at={T - 1e-9}",
+                       "meas tran t_trip when v(pa_fault_trip_n)=1.65 fall=1",
+                       f"meas tran vds_pk max v(int_dm1) from=1u to={T}",
+                       f"meas tran vds2_pk max v(int_dm2) from=1u to={T}",
+                       f"meas tran itvs_end avg i(vtvs) from={t1} to={T}",
+                       f"meas tran id_end avg i(vmd1) from={t1} to={T}",
+                       ".endc"])
+    r = sim.run(text, bench, f"bench_pa_clamp_rf_{phase}_{vin}_{tag}", timeout=9000)
+    r["z"] = z
+    return r
+
+
+def rf_main(phases, vin=VIN, matched=True):
+    """RF check of the over-voltage trip (system review P7): 6 m, VSWR 2
+    at the given phases, and a matched load. Per run: does the clamp node
+    hold the peak (ripple in the last 1 us), does the sense follow it,
+    and does the trip fire if and only if the held peak is above the
+    worst-case window (no trip below 28.89 V, trip above 29.54 V)."""
+    text = swap_tvs(PB.netlist())
+    path = os.path.join(sim.OUT, "bench_pa_chain.json")
+    p = json.load(open(path)).get("6m", {}).get("p_dbm", -1.0) if os.path.exists(path) else -1.0
+    ok = True
+    cases = [(ph, None) for ph in phases] + ([("matched", 0.0)] if matched else [])
+    print(f"== RF over-voltage trip: 6 m, {vin} V, drive {p:+.2f} dBm (15 W into 50 ohm), "
+          f"TVS vbr_min, VSWR {(1 + GMAG) / (1 - GMAG):.2f}; window {TRIP_LO}-{TRIP_HI} V", flush=True)
+    for ph, g in cases:
+        r = rf_run(text, 0 if ph == "matched" else ph, p, vin, gmag=g, tag=str(ph))
+        if r["_errors"] and not all("out of interval" in e or "t_trip" in e for e in r["_errors"]):
+            print("   ngspice:", r["_errors"][:3])
+        tripped = (r.get("fault_n_end") or 3.3) < 1.0
+        pk = r.get("clamp_pk") or 0
+        # held peak before any trip: the larger of the run maximum and the held value
+        need = "trip" if pk > TRIP_HI else ("no trip" if pk < TRIP_LO else "either")
+        good = (need == "either" or (need == "trip") == tripped)
+        good &= (r.get("vds_pk") or 99) <= 38.0 and (r.get("vds2_pk") or 99) <= 38.0
+        itvs = r.get("itvs_end")
+        good &= itvs is not None and itvs <= 1e-3
+        if not tripped:
+            # the detector holds the peak: ripple in the last 1 us < 0.5 V,
+            # and the sense matches the held peak within 2 %
+            hold = (r.get("clamp_hold_max") or 0) - (r.get("clamp_hold_min") or 0)
+            sns_v = (r.get("sns_end") or 0) * (200 + 18.7) / 18.7
+            good &= hold < 0.5 and abs(sns_v - (r.get("clamp_hold_max") or 0)) < 0.02 * sns_v
+        ok &= good
+        tt = r.get("t_trip")
+        print(f"   {'PASS' if good else 'FAIL'}  {str(ph):>7}  clamp pk {pk:6.2f} V (held "
+              f"{r.get('clamp_hold_min') or 0:6.2f}-{r.get('clamp_hold_max') or 0:6.2f} V)  sense end "
+              f"{r.get('sns_end') or 0:5.3f} V = {(r.get('sns_end') or 0) * 218.7 / 18.7:6.2f} V  "
+              f"{'TRIP at %.2f us' % (tt * 1e6) if tripped and tt else 'no trip'} (need: {need})  "
+              f"VDS pk {max(r.get('vds_pk') or 0, r.get('vds2_pk') or 0):5.2f} V  "
+              f"TVS last 1 us {(itvs or 0) * 1e3:7.3f} mA  Id end {r.get('id_end') or 0:6.3f} A", flush=True)
+    return ok
 
 
 def main(corners, vin=VIN):
@@ -229,6 +321,10 @@ if __name__ == "__main__":
     if sw:
         GMAG = (sw[0] - 1) / (sw[0] + 1)
     vin = v[0] if v else VIN
+    if "rf" in sys.argv[1:]:
+        phs = [a[3:] for a in sys.argv[1:] if a.startswith("ph=")]
+        phases = [int(x) for x in phs[0].split(",")] if phs else list(PHASES)
+        sys.exit(0 if rf_main(phases, vin, matched="nomatch" not in sys.argv[1:]) else 1)
     if "detect" in sys.argv[1:]:
         sys.exit(0 if detect_run(vin) else 1)
     if "trip" in sys.argv[1:]:

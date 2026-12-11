@@ -33,4 +33,27 @@ def adt4_6t():
                  "ADT4-6T+", P)
 
 
-SYMBOLS = [adt4_6t]
+# ====================================================================
+# ADT1-6T+ - Mini-Circuits 1:1 RF transformer, 50 ohm, 0.03-125 MHz,
+# secondary centre tap, case CD637 (ADC channel A, sheet 04; replaces the
+# ADT1-1WT+, which starts at 0.4 MHz, for the 40 kHz LW/MW arm).
+# Source: Mini-Circuits ADT1-6T+ data sheet REV. F (M175723, ED-7823/1),
+# "Pin Connections": PRIMARY DOT 3, PRIMARY 1, SECONDARY DOT 4,
+# SECONDARY 6, SECONARY CT 5, NOT USED 2. Same pin numbers and case as
+# ADT4-6T+ (not the ADT1-1WT+ numbers).
+# Footprint: KiCad RF_Mini-Circuits:Mini-Circuits_CD637_H5.23mm.
+# ELECTRICAL FACTS: DC current 30 mA max, RF power 0.5 W max.
+# ====================================================================
+def adt1_6t():
+    P = [pin("3", "PRI_DOT", "passive", "L", 0, 1),
+         pin("1", "PRI", "passive", "L", 1, 1),
+         pin("4", "SEC_DOT", "passive", "R", 0, 1),
+         pin("6", "SEC", "passive", "R", 1, 1),
+         pin("5", "SEC_CT", "passive", "B", 0, 1),
+         pin("2", "NC", "no_connect", "R", 2, 1)]
+    return build("ADT1-6T", "T", "RF_Mini-Circuits:Mini-Circuits_CD637_H5.23mm",
+                 "1:1 RF transformer, 50 ohm, 0.03-125 MHz, secondary centre tap",
+                 "ADT1-6T+", P)
+
+
+SYMBOLS = [adt4_6t, adt1_6t]

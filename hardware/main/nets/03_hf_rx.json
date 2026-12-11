@@ -79,6 +79,15 @@
    "clock": false,
    "group": "hfrx",
    "note": "PE4312 latch enable, 1 kohm at the pin, 100 kohm pull-down"
+  },
+  {
+   "net": "HFRX_LF_ON",
+   "dir": "out",
+   "bank_v": 3.3,
+   "clock": false,
+   "group": "hfrx",
+   "ball": "P12",
+   "note": "TPL7407LA IN2 (U402, sheet 04): high = LW/MW input and output relays on = lpf_lw_mw selected (0.04-1.71 MHz, PE4312 and preamp bypassed); low = HF chain. Internal driver pull-down: low before configuration"
   }
  ]
 }

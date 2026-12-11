@@ -50,6 +50,18 @@ P.r(b, "330", "RF_HF_TX_OUT", "GND")
 P.r(b, "22", "RF_HF_TX_OUT", "PA_PAD_OUT")
 P.r(b, "330", "PA_PAD_OUT", "GND")
 P.c(b, "1uF", "PA_PAD_OUT", "PA_DRV_IN")
+# Drive mute (system review P6): a 2N7002 from PA_PAD_OUT to GND, gate
+# PA_KILL. PA_KILL is high whenever the bias is off (PTT off, the bias
+# delay, any fault), so the driver input is shorted at once (Ron about
+# 2-3 ohm against the 54 ohm node: about -20 dB). Before: after a trip
+# the PHA-13HLN+ kept driving the gates for about 0.3 ms from C2004, and
+# the devices conducted on the RF peaks with the gate DC at 0 V (6 m,
+# open or shorted antenna: 0.5-0.7 A, VDS 37.4 V). In transmit the FET
+# is off (gate low); its output capacitance (about 25 pF, 2N7002) loads
+# the 50 ohm input: X = 118 ohm at 54 MHz (bench_pa_chain 6 m drive).
+# The node has no DC (330 ohm to GND) and the drive is +3 dBm max
+# (0.45 V peak), so the body diode stays off.
+P.n7002(b, "PA_KILL", "GND", "PA_PAD_OUT")
 
 b.ic("xqsdr:PHA-13LN", "PHA-13HLN+", {"1": "PA_DRV_IN", "3": "PA_DRV_OUT", "2": "GND"},
      fp="xqsdr:SOT-89-3_MiniCircuits_DF782_ThermalVias",   # FOOTPRINTS.md (DF782 land pattern)

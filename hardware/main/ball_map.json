@@ -1632,14 +1632,14 @@
    "source": "09_fpga.json"
   },
   "P12": {
-   "net": "EXP_IO17",
+   "net": "HFRX_LF_ON",
    "bank": 3,
    "pio": "PR47D",
    "dual": "LRC_GPLL0C_IN",
-   "dir": "inout",
+   "dir": "out",
    "io_type": "LVCMOS33",
-   "group": "exp_b3",
-   "source": "09_fpga.json"
+   "group": "hfrx",
+   "source": "03_hf_rx.json"
   },
   "P13": {
    "net": "HFRX_BPF_K6",
@@ -1772,14 +1772,14 @@
    "source": "03_hf_rx.json"
   },
   "R16": {
-   "net": "EXP_IO18",
+   "net": "WBRX_WIDE_SEL",
    "bank": 3,
    "pio": "PR35B",
    "dual": "VREF1_3",
-   "dir": "inout",
+   "dir": "out",
    "io_type": "LVCMOS33",
-   "group": "exp_b3",
-   "source": "09_fpga.json"
+   "group": "wb_wide",
+   "source": "06_wb_rx.json"
   },
   "T2": {
    "net": "ADC_OR",
@@ -1947,9 +1947,7 @@
   "EXP_IO13": "L15",
   "EXP_IO14": "M15",
   "EXP_IO15": "N11",
-  "EXP_IO16": "P11",
-  "EXP_IO17": "P12",
-  "EXP_IO18": "R16"
+  "EXP_IO16": "P11"
  },
  "exp_vsys": {
   "EXP_VSYS_EN": "N12"
@@ -2005,6 +2003,7 @@
   "HFRX_BPF_K4": "R15",
   "HFRX_BPF_K5": "T15",
   "HFRX_BPF_K6": "P13",
+  "HFRX_LF_ON": "P12",
   "HFRX_PRE_ON": "R14"
  },
  "led": {
@@ -2080,6 +2079,9 @@
   "WBTX_SB_V1": "M6",
   "WBTX_SB_V2": "N6",
   "WBTX_SB_V3": "L2"
+ },
+ "wb_wide": {
+  "WBRX_WIDE_SEL": "R16"
  },
  "wbtx_ctrl": {
   "DAC_IQ_SEL": "M11"

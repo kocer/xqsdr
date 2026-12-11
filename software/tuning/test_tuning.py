@@ -6,8 +6,11 @@
     python3 -m pytest software/tuning -q        tests
     python3 software/tuning/test_tuning.py      worst-case table per arm
 
-The sweep covers 1.8 MHz to 2.5 GHz. Each frequency in a supported band
-must get a valid plan; each frequency outside must get none. For each
+The sweep covers 1.8 MHz to 2.5 GHz (RX: plus the LW/MW arm 40 kHz -
+1.71 MHz and the wide path up to 4 GHz in separate tests). Each frequency
+in a supported band must get a valid plan; each frequency outside must get
+none. Wide RX path (no sub-band arm, user decision 2026-12-11): no image
+target (the image is in the pass band; dual-LO scan in the software). For each
 wideband plan the image rejection of the bank (rf_tables.json, the
 calc/wb_filters.py model) must reach the target of DECISIONS.md:
   - RX: 50 dB (section 14: ">= 50 dB" for the IF 140 arms; section 13
@@ -153,15 +156,19 @@ def test_rx_sweep():
         assert abs(p["nco_hz"]) <= T.ADC_FS / 2
         assert p["nco_ftw"] == T.ftw(p["nco_hz"], T.ADC_FS)
         if p["path"] == T.RX_HF:
-            assert not p["lo"]["enabled"]
+            assert not p["lo"]["enabled"] and not p["wide"]
             assert abs(T.fold(f, T.ADC_FS) - p["nco_hz"]) < 1e-6
             codes = [c for c, a, b in T.HF_BPF if a <= f <= b]
             assert p["hf_bpf"] == (codes[0] if codes else 0)
+            assert p["hf_pre_allowed"] == (p["hf_bpf"] != T.HF_LWMW)
             continue
         assert p["path"] == T.RX_WB
         lo = p["lo"]
         check_lo(lo)
         assert not lo["output_b"]
+        if p["wide"]:
+            check_wide(p, f)
+            continue
         arm = p["arm"]
         a, b, ifk, _ = T.RX_ARMS[arm]
         assert a <= f <= b
@@ -180,11 +187,64 @@ def test_rx_sweep():
     assert n_valid > 9000
 
 
+def check_wide(p, f):
+    """Wide path plan: no arm, IF rule of xqsdr_tuning.py (IF 140 high side
+    below 100 MHz, IF 60 low side from 100 MHz), RF = LO + s IF."""
+    assert T.WIDE_MIN < f <= T.WIDE_MAX
+    assert p["arm"] == 0 and not any(a <= f <= b for a, b, _, _ in T.RX_ARMS.values())
+    ifk = 140 if f < T.WIDE_IF140_BELOW else 60
+    pref = T.SIDE_HIGH if ifk == 140 else T.SIDE_LOW
+    if any("preferred IF or LO side" in w for w in p["warnings"]):
+        ifk = 140 if p["if_sel"] == 1 else 60          # fallback (grid gap)
+    else:
+        assert p["side"] == pref
+    w_min, w_max, _, if_reg = T.IF_WIN[ifk]
+    assert p["if_sel"] == if_reg and w_min - 1e-6 <= p["if_hz"] <= w_max + 1e-6
+    s = 1 if p["side"] == T.SIDE_LOW else -1
+    assert abs(p["lo"]["freq_hz"] + s * p["if_hz"] - f) < 1e-3
+    assert abs(p["image_hz"] - (f - 2 * s * p["if_hz"])) < 1e-3
+    assert abs(abs(p["nco_hz"]) - abs(T.fold(p["if_hz"], T.ADC_FS))) < 1e-3
+    assert any("dual-LO" in w for w in p["warnings"])
+
+
+def test_rx_wide_path():
+    fs = list(np.arange(55e6, 4000e6, 0.5e6)) + [54e6 + 1e3, 99.99e6, 100e6, 148.001e6,
+                                                   4000e6, 4000e6 + 1e3]
+    for f in fs:
+        p = T.plan_rx(f)
+        if f > T.WIDE_MAX:
+            assert not p["valid"]
+            continue
+        assert p["valid"], (f, p["error"])
+        if p["arm"]:
+            assert not p["wide"]
+            continue
+        assert p["wide"] and p["path"] == T.RX_WB
+        check_lo(p["lo"])
+        check_wide(p, f)
+    assert T.plan_rx(54e6)["path"] == T.RX_HF            # 6 m: HF direct sampling
+    assert T.plan_rx(145e6)["arm"] == 8 and not T.plan_rx(145e6)["wide"]
+    assert T.rx_ranges() == [(T.HF_MIN, T.WIDE_MAX)]
+
+
+def test_lw_mw_arm():
+    for f in (40e3, 60e3, 77.5e3, 136e3, 475e3, 1000e3, 1.71e6):
+        p = T.plan_rx(f)
+        assert p["valid"] and p["path"] == T.RX_HF and p["hf_bpf"] == T.HF_LWMW
+        assert not p["hf_pre_allowed"] and not p["lo"]["enabled"]
+        assert abs(p["nco_hz"] - f) < 1e-6
+    assert T.plan_rx(1.75e6)["hf_bpf"] == 0 and T.plan_rx(1.75e6)["hf_pre_allowed"]
+    assert not T.plan_rx(39e3)["valid"]
+    assert not T.plan_tx(1.0e6)["valid"]                   # RX only
+
+
 def rx_worst():
     worst = {}
-    for a, b in T.rx_ranges()[1:]:
+    for arm, (a, b, _, _) in T.RX_ARMS.items():
         for f in np.arange(a, b + 1, 0.25e6):
             p = T.plan_rx(f)
+            if p["arm"] != arm:
+                continue
             r = rx_image_rej(p["arm"], f, p["image_hz"])
             if p["arm"] not in worst or r < worst[p["arm"]][0]:
                 worst[p["arm"]] = (r, f, p["side"], p["if_hz"])
@@ -338,9 +398,10 @@ def py_row(p):
     common = [lo["freq_hz"] if on else 0.0, lo["r_div"], lo["n"], lo["out_div"] if on else 0]
     if p["dir"] == "rx":
         if not p["valid"]:
-            return [0] * 20
+            return [0] * 22
         path = p["path"]
-        return ([1, path, p["hf_bpf"], p["arm"], p["if_sel"], p["side"], p["if_hz"]] + common
+        return ([1, path, p["hf_bpf"], int(p["hf_pre_allowed"]), int(p["wide"]), p["arm"],
+                 p["if_sel"], p["side"], p["if_hz"]] + common
                 + [p["nco_hz"], p["nco_ftw"], p["image_hz"]] + regs)
     if not p["valid"]:
         return [0] * 23
@@ -357,10 +418,11 @@ def test_cpp_matches_python(tmp_path):
     if not exe:
         pytest.skip("no C++ compiler")
     spans = [(1.7e6, 60e6, 0.0), (130e6, 450e6, 0.0), (1230e6, 1720e6, 0.0),
-             (2290e6, 2500e6, 0.0), (1550e6, 1610e6, -1234.5), (2295e6, 2460e6, 850.0)]
+             (2290e6, 2500e6, 0.0), (1550e6, 1610e6, -1234.5), (2295e6, 2460e6, 850.0),
+             (0.02e6, 2.0e6, 0.0), (50e6, 130e6, 0.0), (2480e6, 4010e6, 0.0)]
     for d, plan in (("rx", T.plan_rx), ("tx", T.plan_tx)):
         for a, b, ppb in spans:
-            step = 0.01e6 if b < 100e6 else 0.25e6
+            step = 0.001e6 if b <= 2e6 else 0.01e6 if b < 100e6 else 0.25e6
             out = subprocess.run([exe, "--ppb", repr(ppb), d, "sweep", repr(a), repr(b),
                                   repr(step)], capture_output=True, text=True, check=True).stdout
             lines = out.strip().splitlines()

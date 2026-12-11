@@ -117,3 +117,35 @@ print("\nB+  as B, second PGA-103+ after the band filter")
 for f in (435, 1575, 2440):
     st = chain_iq(f, 20e6); st = st[:4] + [amp(LNA_G[f], LNA_NF[f], LNA_OIP3)] + st[4:]
     report("B+", f, st, 20e6, "50-60 dB calibrated")
+
+# --- W: wide path (user decision 2026-12-11) ----------------------------------
+# PE42420 pair around the sub-band bank, one 50 MHz - 4 GHz filter
+# (calc/wb_wide.py). Same simple model as above: the wide filter replaces
+# the band filter, two PE42420 (DS 0.35-0.8 dB) replace the SPxT switches.
+# No image filter: image rejection about 0 dB (LNA gain slope only); the
+# software removes images with a dual-LO scan. The detailed cascade (both
+# LNAs, IF amplifier, folding) is calc/wb_filters.py rx_wide
+# (wb_filters.json "rx_wide").
+import json as _json, os as _os
+_here = _os.path.dirname(_os.path.abspath(__file__))
+try:
+    _wide = _json.load(open(_os.path.join(_here, "wb_wide.json")))
+    _il = {int(f): il for f, il, _ in _wide["response_nominal"]}
+except (OSError, KeyError, ValueError):
+    _il = {}
+PE_DS = {145: 0.35, 435: 0.4, 1575: 0.6, 2440: 0.75}
+print("\nW   wide path: PE42420 pair + wide filter (calc/wb_wide.json), IF 60, image ~0 dB")
+for f in (145, 435, 1575, 2440):
+    il = _il.get(f, 0.3)
+    st = [amp(LNA_G[f], LNA_NF[f], LNA_OIP3), passive(PE_DS[f]), passive(il),
+          passive(PE_DS[f]), MIX, passive(IF_FILT_IL),
+          amp(IFAMP["g"], IFAMP["nf"], IFAMP["oip3"]), adc_stage(60e6, TJ)]
+    report("W", f, st, 60e6, "~0 dB (dual-LO scan)")
+try:
+    _rw = _json.load(open(_os.path.join(_here, "wb_filters.json")))["rx_wide"]
+    print("    calc/wb_filters.py rx_wide (detailed cascade, to IF_RX_AMP):")
+    for c in _rw["cascade"]:
+        print(f"      {c['f_MHz']:7.1f} MHz IF {c['if_MHz']}: gain {c['gain_dB']} dB, "
+              f"NF {c['nf_total_dB']} dB, ADC clip {c['adc_clip_input_dBm']} dBm")
+except (OSError, KeyError, ValueError):
+    pass

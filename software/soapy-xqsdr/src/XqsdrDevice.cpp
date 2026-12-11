@@ -315,7 +315,7 @@ double XqsdrDevice::getGain(const int direction, const size_t channel) const
 void XqsdrDevice::applyRxGains(std::vector<xq_record_t> &r) const
 {
     r.push_back(wr(XQ_REG_HF_ATT, static_cast<uint32_t>(std::lround(hfAtt_ * 2.0))));
-    r.push_back(wr(XQ_REG_HF_PRE, hfPre_ ? 1u : 0u));
+    r.push_back(wr(XQ_REG_HF_PRE, (hfPre_ && rxPlan_.hf_pre_allowed) ? 1u : 0u));
     const bool ghz = rxRf_ > 1e9;
     r.push_back(wr(XQ_REG_WBRX_LNA, (lna1_ ? 1u : 0u) | ((lna2_ && ghz) ? 2u : 0u)));
     r.push_back(wr(XQ_REG_RX_DDC_GAIN, static_cast<uint32_t>(std::lround(rxDig_ / 6.0))));
@@ -348,13 +348,15 @@ void XqsdrDevice::applyRx()
     const RxPlan &p = rxPlan_;
     std::vector<xq_record_t> r;
     if (p.path == RxPath::Hf) {
-        r.push_back(wr(XQ_REG_PWR_EN, 0x4));               // EN_5V0_HF
+        // EN_5V0_HF; off on the LW/MW arm (preamp not used, firmware/NOTES.md 3.11)
+        r.push_back(wr(XQ_REG_PWR_EN, p.hf_pre_allowed ? 0x4 : 0x0));
         r.push_back(wr(XQ_REG_RX_PATH, XQ_RX_PATH_HF));
         r.push_back(wr(XQ_REG_HF_BPF, static_cast<uint32_t>(p.hf_bpf)));
         r.push_back(wr(XQ_REG_LO1_BASE + XQ_REG_LO_CTRL, 0));
     } else {
         r.push_back(wr(XQ_REG_PWR_EN, 0x3));               // EN_5V0_LNA, EN_5V0_IF
         r.push_back(wr(XQ_REG_RX_PATH, XQ_RX_PATH_WB));
+        r.push_back(wr(XQ_REG_WBRX_WIDE, p.wide ? 1u : 0u));
         r.push_back(wr(XQ_REG_WBRX_ARM, static_cast<uint32_t>(p.arm)));
         r.push_back(wr(XQ_REG_WBRX_IF, static_cast<uint32_t>(p.if_sel)));
         r.push_back(wr(XQ_REG_ADCB_SRC, 0));

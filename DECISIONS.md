@@ -470,6 +470,33 @@ sources; the benches are `hardware/sim/bench_pa_*.py`.
   DECISION (user, 2026-12-10): heat sink + fan specification
   Rsa <= 0.39 K/W (13.8 V nominal supply). At 15 V the firmware derates
   Idq to stay below the trip.
+- SYSTEM SIMULATION FIXES (hardware/sim/system/README.md section 6,
+  2026-12-11):
+  P7 drain over-voltage trip with RF: the clamp node had no hold
+  capacitance (TVS and ES1D junctions only), so it did not hold the
+  peak and the trip saw the MEAN (0 dBFS on 20 m: node 23.8-34.9 V per
+  period, sense 2.19 V, no trip while the TVS clamped every period).
+  Now 2.2 nF C0G 100 V on PA_CLAMP (hold tau 0.48 ms); bench_pa_clamp
+  "rf" checks it with RF (RESULT below in this item).
+  P6 drive after a trip: a 2N7002 on PA_PAD_OUT (driver input), gate
+  PA_KILL, mutes the drive whenever the bias is off (fault, PTT off,
+  bias delay); before, C2004 kept the driver running for about 0.3 ms.
+  The gateware mutes the DUC on PA_INTLK_IN low (gateware engineer).
+  P1 PA_V8 dip at PTT (8.2 -> 4.25 V): 47 nF Miller soft start on the
+  driver supply switch Q1004 (PA_V8_DRV rises in about 0.6 ms).
+  P2 PA_PTT_RX_N 100 kohm pull-up to PA_3V3 (inactive level).
+  P3 input window: UVLO about 10.4 V and over-voltage cutoff about
+  16.5 V (LM339 U3 units 2 and 3 against the REF3325, hysteresis,
+  latched); TVS SMBJ24A (was SMBJ16A) and 40 V P-FETs AO4485 (were
+  AO4407A, 30 V), so a 24 V supply by mistake does not make the TVS
+  conduct and the drain stage has no bias and no supply (bench_pa_vin).
+  P5 ground wiring rule: CONNECTIONS.md 6.
+  Models: LM317 output target limited to 0 V or more plus 10 kohm bleed
+  (M1: rails no longer go to IN - 2 V without input); LEDs exported
+  anode first (M4, LED_RED subcircuit); OPCORE / OPCORE_P upper clamp
+  never below the lower one with a collapsed supply (logic G); 74HC237
+  held address limited (logic G). M2 (G6K timing, models/conv.lib) not
+  changed: conv.lib is shared with the main board.
 - DC input: 7.5 A mini blade fuse (Littelfuse 029707.5WXNV, 32 VDC,
   1 kA interrupting rating) in a hand-fitted Keystone 3568 holder (own
   BOM line, symbol without pads); the 1206 fuse of the first design
@@ -711,3 +738,58 @@ Transmit, decided: IQ modulator for the bands at and above 400 MHz.
 - Hardware: INITN hold (Q901/Q902 from PG_DIG) so that the first flash
   read happens with VCCIO8 = 3V3_D good (FPGA-DS-02012 3.5; the core
   rails come up first, sheet 01 CHANGE 7).
+
+## 16. LW/MW arm, wideband wide arm, no 6 GHz (user decision 2026-12-11)
+
+- LW/MW receive arm on the HF relay bank (sheet 03). Pass band 40 kHz to
+  1.71 MHz (spec change of 2026-12-11 for DCF77: JJY 40 kHz, MSF 60 kHz,
+  DCF77 77.5 kHz, 2200 m, LW broadcast, NDB, 630 m, MW to 1705 kHz).
+  Filter lpf_lw_mw (calc/FILTERS.md note 5): elliptic low-pass order 5,
+  two LQW2UAS inductors (4.7 / 5.6 uH, codes already on the board), stop
+  band >= 40 dB at 3.5-60 MHz and >= 30 dB at 60-200 MHz; Monte Carlo
+  (1000 samples) worst case IL 2.39 dB, RL 14.6 dB, 41.3 dB and 57.5 dB.
+  No high-pass section: the 1 uF X7R DC block at the SMA (was 100 nF,
+  0.64 dB at 40 kHz) is the corner (about 1.6 kHz). A ferrite-core
+  design (TDK NLV32T, 1 dB less loss) was not used: intermodulation of
+  the core before the limiter, end-of-production banner, new part.
+- Relays: own input relay K311 (in the input cascade after the 17-10 m
+  input relay K309; pole 2 shunts the rest of the input cascade to GND)
+  and own output relay K312 at the anti-alias filter input (released:
+  HF chain; energised: LW/MW filter, pole 2 shunts RF_HF_PRE_OUT to
+  GND). So the arm bypasses the PE4312 and the PHA-13LN+ in hardware.
+  Reason: the PE4312 is specified from 1 MHz (DOC-81482-5 Table 1; the
+  derating curve, Figure 4, starts at 1 MHz with +11.5 dBm, nothing below)
+  and the PHA-13LN+ from 1 MHz. No attenuator and no preamp on this arm:
+  at LW/MW the external noise is far above the noise of a passive path
+  (ITU-R P.372). Limiter 3 (two BAV99 pairs) at the filter output. Both
+  coils on the spare channel 2 of U402 (sheet 04, TPL7407LA), FPGA line
+  HFRX_LF_ON. Released (power-up, fault) = HF chain.
+- ADC channel A transformer: ADT1-6T+ (0.03-125 MHz, 1:1, centre tap;
+  C3304884) instead of ADT1-1WT+ (0.4-800 MHz). Channel B (WB IF) keeps
+  the ADT1-1WT+.
+- Antenna for the time-signal stations: a 50 ohm whip or a short wire is
+  a poor antenna at 77.5 kHz (electrically very short, high reactance,
+  little signal into 50 ohm). Use an active loop or a ferrite-rod
+  antenna with its own supply (external, or the bias-tee of an external
+  adapter; the HF input has no bias-tee) for DCF77, MSF and JJY.
+- FPGA lines: two P1 GPIO balls are used (bank 3: P12 = HFRX_LF_ON, R16
+  = WBRX_WIDE_SEL). P1 now has 17 GPIO (EXP_IO0-16); P1 pins 36 and 37
+  are not connected. Both lines are low before configuration (TPL7407LA
+  input pull-down; WBRX_WIDE_SEL 100 kohm pull-down): relays released,
+  RX sub-band bank selected.
+- Wideband wide arm (sheet 06): a PE42420 pair around the RX sub-band
+  bank selects the bank or a wide path (WBRX_WIDE_SEL, register 0x004A
+  WBRX_WIDE). The wide path has one LC filter (calc/wb_wide.py: elliptic
+  high-pass, >= 40 dB at 1-20 MHz and >= 25 dB at 20-30 MHz; Chebyshev
+  low-pass at 4.8 GHz; IL 0.1-0.4 dB at 100 MHz-4 GHz, 1.6 dB at 50 MHz,
+  Monte Carlo worst case 1.9 dB), so the converter receives 50 MHz-4 GHz
+  without gaps. The wide path has no image filter: the image and the
+  antenna signals at the IF get almost no rejection; the host software
+  removes them with a dual-LO scan (firmware/NOTES.md 3.12). Inside a
+  sub-band arm the planner always uses the bank. Power-up state: bank
+  path (100 kohm pull-down). Control levels: CTRL2 direct from the 3.3 V
+  ball, CTRL1 through a 74LVC1G04 on 1V8_D; PE42420 VIH max and VCTRL
+  absolute maximum are 3.6 V (DOC-89737-6 Tables 3, 4), so no divider.
+  No wideband TX arm (unfiltered TX is not allowed).
+- No 6 GHz receive: frequencies above the converter range use a
+  transverter later (on P1/P2 or the SMA ports).

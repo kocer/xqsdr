@@ -72,6 +72,23 @@ CC1812CS = [
     ("103", 244, 7.7, 0.210, 10.00, 4.98e-3),
 ]
 
+# --- TDK NLV32T-xxxJ-PF (1210, ferrite core wirewound, +-5 %): L nH, Q min,
+# Q test MHz, DCR max, SRF min MHz. Source: TDK catalogue
+# "inductor_commercial_standard_nlv32-pf_en" (20170920), electrical
+# characteristics table and Q frequency characteristics graph (page 9).
+# The graph shows Q 25-35 at 1-2 MHz and the peak (about 40) at 3-5 MHz for
+# 1.5-6.8 uH. Model: Rs = DCR max, Q = 1.2 x Q min at the test frequency,
+# alpha 1.5 (core loss); the model stays below the typical graph at
+# 0.5-1.7 MHz (Q 9-25 for 4.7 uH), so it is conservative. Only the values in
+# JLC stock (JLC_L) are listed. Note: the catalogue page carries the TDK
+# banner "will be or have been stopped production"; JLC stock on
+# 2026-12-11 is 2000-88000 per value.
+NLV32_DS = [
+    (1500, 30, 7.96, 0.85, 85), (1800, 30, 7.96, 0.90, 80), (2200, 30, 7.96, 1.0, 75),
+    (4700, 30, 7.96, 1.5, 50), (5600, 30, 7.96, 1.6, 45), (6800, 30, 7.96, 1.8, 40),
+    (10000, 30, 2.52, 2.1, 30), (15000, 30, 2.52, 2.8, 20), (18000, 30, 2.52, 3.3, 20),
+]
+
 # --- Air core: L nH, DCR ohm, SRF MHz (XR2929SQ from JLC data; 1812SMS typical)
 AIR_DS = [
     (22, 0.004, 3000), (33, 0.005, 2500), (47, 0.006, 2000), (56, 0.007, 1800),
@@ -126,6 +143,15 @@ JLC_L = {
     ("1812CS", 1500): ("1812CS-152XJBC", "C49201019", 341),
     ("1812CS", 3300): ("1812CS-332XJLC", "C38021502", 302),
     ("1812CS", 10000): ("1812CS-103XJLC", "C22416456", 173),
+    ("NLV32", 1500): ("NLV32T-1R5J-PF", "C76837", 574),
+    ("NLV32", 1800): ("NLV32T-1R8J-PF", "C41039", 33581),
+    ("NLV32", 2200): ("NLV32T-2R2J-PF", "C89016", 5810),
+    ("NLV32", 4700): ("NLV32T-4R7J-PF", "C76842", 28259),
+    ("NLV32", 5600): ("NLV32T-5R6J-PF", "C87563", 2215),
+    ("NLV32", 6800): ("NLV32T-6R8J-PF", "C89023", 1932),
+    ("NLV32", 10000): ("NLV32T-100J-PF", "C76835", 88049),
+    ("NLV32", 15000): ("NLV32T-150J-PF", "C89013", 2231),
+    ("NLV32", 18000): ("NLV32T-180J-PF", "C250177", 2211),
     ("AIR", 360): ("XR2929SQ-361JLC", "C42418224", 543),
     ("AIR", 390): ("XR2929SQ-391JLC", "C42418225", 2183),
     ("AIR", 430): ("XR2929SQ-431JLC", "C42418226", 356),
@@ -161,6 +187,14 @@ class Family:
                 a = max(rt - dcr, 0.0) / fq ** alpha
                 cp = 1 / ((2 * math.pi * SRF_FACTOR * srf * 1e6) ** 2 * L)
                 rows.append((L, dcr, a, alpha, 0.0, cp))
+        elif name == "NLV32":
+            for Ln, qmin, fq, dcr, srf in NLV32_DS:
+                L = Ln * 1e-9
+                fq *= 1e6
+                rt = 2 * math.pi * fq * L / (TYP_OVER_MIN * qmin)
+                a = max(rt - dcr, 0.0) / fq ** 1.5
+                cp = 1 / ((2 * math.pi * SRF_FACTOR * srf * 1e6) ** 2 * L)
+                rows.append((L, dcr, a, 1.5, 0.0, cp))
         elif name == "1812CS":
             for _, r1, r2, c, l, k in CC1812CS:
                 rows.append((l * 1e-6, r2, k, 0.5, float(r1), c * 1e-12))
@@ -257,7 +291,7 @@ class Cap:
         return lines
 
 
-FAMILIES = {n: Family(n) for n in ("LQW2UAS", "LQW18AN", "1812CS", "AIR")}
+FAMILIES = {n: Family(n) for n in ("LQW2UAS", "LQW18AN", "1812CS", "AIR", "NLV32")}
 
 if __name__ == "__main__":
     for fam in ("LQW2UAS", "1812CS", "LQW18AN", "AIR"):

@@ -87,6 +87,22 @@ charge, bleed resistor). The bleed is a divider, 200 kohm + 18.7 kohm,
 clamp for a load step (it acts in nanoseconds, the trip in microseconds:
 bench_pa_clamp "detect"). Thus the clamp cannot conduct continuously:
 the PA trips first.
+HOLD CAPACITOR (system simulation finding P7, 2026-12-11): without it
+the only capacitance on PA_CLAMP was the TVS junction (500 pF at 0 V,
+about 120 pF at 30 V) and the ES1D junctions. The node did not hold
+the peak: at 0 dBFS on 20 m it swung 23.8-34.9 V in every RF period and
+PA_CLAMP_SNS settled at the MEAN (2.19 V = 25.6 V), so the trip never
+fired while the SMBJ28A clamped every period. Now 2.2 nF C0G 100 V
+(CC0805JKNPO0BN222) holds the peak: ripple from the bleed
+(0.13 mA x 70 ns / 2.2 nF) below 5 mV, coupling of the drain swing
+through the ES1D junction (15 pF) about 15 / 2215 = 0.7 %; the hold
+time constant 218.7 kohm x 2.2 nF = 0.48 ms. The ES1D recovery charge
+is TT x IF with only the bleed current flowing in steady state, so it
+does not discharge the node. The TVS still clamps a load step in
+nanoseconds (the capacitor adds charge, not delay).
+bench_pa_clamp "rf" checks the trip with real RF (6 m, VSWR 2, eight
+load phases, and a matched load).
+
 TRIP WINDOW (review finding of 2026-12-10, second review): the trip must
 be above the normal clamp node (27.9 V: matched load, 15 V, 6 m,
 bench_pa_chain) and below the TVS conduction (SMBJ28A VBR minimum 30.0 V
@@ -157,6 +173,8 @@ for n in (1, 2):
 
 b.two("D", "SMBJ28A", "PA_CLAMP", "GND", lib_id="Device:D_Zener", fp="Diode_SMD:D_SMB",
       fields=P.fields("SMBJ28A", P.sim("SMBJ28A", "1=K 2=A")))
+# Peak-detector hold capacitor (system review P7, docstring "HOLD CAPACITOR")
+P.c(b, "2.2nF/100V", "PA_CLAMP")
 # bleed and drain over-voltage sense divider (trip comparator on sheet 04):
 # 0.1 % parts, trip 29.24 V nominal, 28.89-29.54 V worst case (docstring)
 P.r_prec(b, "200k", "PA_CLAMP", "PA_CLAMP_SNS")

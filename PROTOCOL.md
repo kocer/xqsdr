@@ -445,7 +445,7 @@ WO = write only (reads 0).
 | Addr | Name | Access | Content |
 |---|---|---|---|
 | 0x0040 | RX_PATH | RW | 0 HF direct (ADC channel A), 1 wideband converter (ADC channel B) |
-| 0x0041 | HF_BPF | RW | 0 bypass, 1-6 = relay K301-K306 (160, 80, 60-40, 30-20, 17-10, 6 m) |
+| 0x0041 | HF_BPF | RW | 0 bypass, 1-6 = relay K301-K306 (160, 80, 60-40, 30-20, 17-10, 6 m), 7 = LW/MW arm 40 kHz-1.71 MHz (LW/MW input and output relays, HFRX_LF_ON; the PE4312 and the preamp are out of this path: HF_ATT has no effect, keep HF_PRE = 0, firmware/NOTES.md 3.11) |
 | 0x0042 | HF_ATT | RW | PE4312 attenuation, 0-63 (0.5 dB steps) |
 | 0x0043 | HF_PRE | RW | bit 0 = HF preamp in the path (HFRX_PRE_ON) |
 | 0x0044 | WBRX_ARM | RW | RX sub-band arm 1-8 (SKY13418 port RF1-RF8), 0 = none |
@@ -454,6 +454,7 @@ WO = write only (reads 0).
 | 0x0047 | WBRX_BIAS_TEE | RW | bit 0 = bias-tee on (the FPGA turns it off during WB TX and at a fault) |
 | 0x0048 | ADCB_SRC | RW | 0 = wideband IF, 1 = coupler sample (K401) |
 | 0x0049 | WBRX_LOOP | RW | bit 0 = TX -> RX loop-back (WBRX_LOOP_SEL high: the RF_WB_TX_OUT tap into the RX sub-band bank, for the IQ and DAC calibration; review round 3, firmware/NOTES.md 3.9). Default 0 |
+| 0x004A | WBRX_WIDE | RW | bit 0 = wide path (WBRX_WIDE_SEL high: the PE42420 pair selects the 50 MHz-4 GHz wide filter in place of the sub-band bank; no image filter, firmware/NOTES.md 3.12). Default 0 = bank. WBRX_ARM is ignored while bit 0 is 1 |
 
 The gateware converts the arm number into the SKY13418 V1-V3 code (data
 sheet truth table) and drives both switches of the pair.
@@ -517,8 +518,10 @@ sequence.
 
 | Frequency | Path | Selection |
 |---|---|---|
-| 1.8-54 MHz | HF direct, ADC channel A at 80 MSPS | HF_BPF: the band filter whose pass band contains the frequency, else bypass. Above 40 MHz the signal is in the second Nyquist zone (spectrum inverted). |
-| 135-148, 430-440, 1240-1300, 1525-1635, 1670-1710, 2300-2483.5 MHz | Wideband converter, LO1, ADC channel B | Arm and LO side per table 9.3, IF window per arm, LO1 integer-N (9.4) |
+| 0.04-1.71 MHz | HF direct, LW/MW arm (HF_BPF 7), ADC channel A | HF_PRE = 0; HF_ATT has no effect (PE4312 not in the path) |
+| 1.71-54 MHz | HF direct, ADC channel A at 80 MSPS | HF_BPF: the band filter whose pass band contains the frequency, else bypass. Above 40 MHz the signal is in the second Nyquist zone (spectrum inverted). |
+| 135-148, 430-440, 1240-1300, 1525-1635, 1670-1710, 2300-2483.5 MHz | Wideband converter, LO1, ADC channel B | Arm and LO side per table 9.3, IF window per arm, LO1 integer-N (9.4); WBRX_WIDE = 0 |
+| 54-4000 MHz outside the arms | Wideband converter, wide path (WBRX_WIDE = 1, WBRX_ARM = 0) | Below 100 MHz IF 140 with high-side LO, from 100 MHz IF 60 with low-side LO; in integer-N grid gaps the other side, then the other IF. No image rejection: dual-LO scan in the host software (firmware/NOTES.md 3.12) |
 
 Rules (calc/wb_filters.py, calc/lo_loop.py, firmware/NOTES.md 3):
 1. The arm table comes from `calc/wb_filters.json` (ARMS_RX). Where two
@@ -595,7 +598,8 @@ bit 1 (ADC capture aligned). The FX3 does not access the ADC.
 
 ### 9.6 Register sequence for a receive retune (one REG_LIST)
 
-1. RX_PATH, HF_BPF or WBRX_ARM, WBRX_IF, WBRX_LNA.
+1. RX_PATH, HF_BPF (HF_PRE = 0 with HF_BPF 7) or WBRX_WIDE, WBRX_ARM,
+   WBRX_IF, WBRX_LNA.
 2. LO1: LO1_CTRL = CE | RFOUT_EN; six LO1_WRITE records (R5 to R0).
 3. WAIT_SET LO1_STATUS bit 0 (lock).
 4. RX_ADC_SEL, RX_NCO_FTW.

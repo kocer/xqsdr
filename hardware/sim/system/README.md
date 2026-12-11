@@ -4,6 +4,7 @@ Both boards and the cables between them in one ngspice netlist. The
 circuit is the two KiCad schematics (kicad-cli export), not a copy.
 
 RESULTS: section 5. FOUND PROBLEMS AND FIX PROPOSALS: section 6.
+SNAPSHOTS AND RE-RUNS: section 7.
 
 ## 1. Files
 
@@ -25,9 +26,17 @@ scripts in parallel; the long ones in the background):
     python3 scen_e_ground.py                                # needs scen_c tr first
     python3 scen_b_tx.py tx 30-20m 6m                       # settle + 6 RF runs per band
     python3 scen_b_tx.py ant 30-20m 6m                      # needs scen_b tx first
+    python3 scen_b_tx.py fs50 30-20m                        # 0 dBFS, waveforms (P7)
+
+`XQSDR_SYS_REUSE=1` reuses the netlists already exported into
+`XQSDR_SYS_WORK` (one snapshot for a set of runs).
 
 `XQSDR_SYS_WORK` is the directory for the kicad-cli netlist exports
 (default `out/`).
+
+The scripts only add files under `hardware/sim/system/`. They import
+`sim.py` (fix, stub_rails, body_off, check), `pa_bench.py` and
+`bench_power.py` (loads) read-only.
 
 ## 2. Method
 
@@ -76,7 +85,8 @@ scripts in parallel; the long ones in the background):
    10 min). Thus the RF scenarios (b, d3) use `system.settle()`: one run
    from power-up through PTT to the settled bias servo (60 ms, no RF)
    writes every node voltage; the RF run starts from it with `.nodeset`
-   and `.op` (converges at once), then the RF transient.
+   and `.op`, then the RF transient. This converged on snapshot 1 (both
+   bands) and on 20 m of snapshot 2, not on 6 m of snapshot 2 (M5).
 
 ## 3. Assumptions
 
@@ -107,7 +117,8 @@ scripts in parallel; the long ones in the background):
 | settle (TX operating point) 20 m / 6 m | 60 ms | 55 / 167 s |
 | b RF run, 25 periods, T/120 step: small signal / 15 W | 1.8 us (20 m), 0.5 us (6 m) | 20-30 s / 70-125 s |
 | b AC image run | - | < 30 s |
-| d3 RF run, 150 / 300 periods, T/100 step | 10.6 / 5.8 us | see section 5.4 |
+| d3 RF run, 150 / 300 periods, T/100 step | 10.6 / 5.8 us | 290-1070 s (2796 s with other benches running) |
+| fs50 waveform re-run, 20 m | 10.6 us | 1110 s |
 
 The netlist export of both boards takes about 6-9 s per script.
 
@@ -150,7 +161,7 @@ complete tables are printed by the scripts (`out/*.txt`, `out/*.json`).
 | image 160 MHz - f at J501 (AC) | -74.4 dBc | -69.6 dBc | - | info |
 | image at the antenna (AC, ideal parts) | below -100 dBc (-159) | below -100 dBc (-146) | <= -43 / -60 dBc | PASS |
 | VDS max (last 10 periods) | 24.9 V | 26.5 V | < 36 V | PASS |
-| drain current at 15 W | 2.95 A (DC, scenario c) | 3.05 A | - | info |
+| drain current at 15 W | 3.14 A | 3.05 A | - | info |
 | fault latch | not set | not set | not set | PASS |
 | coupler sample at J1102 | -6.4 dBm | -7.4 dBm | -10..0 dBm | PASS |
 | ADC channel B | -16.4 dBFS | -17.4 dBFS | <= -3 dBFS | PASS |
@@ -305,7 +316,7 @@ Design (owners: the generators named; this work does not change them):
   is not driven (model), and the net has no pull-up: PA_PTT_ACT is high
   (2.55 V) for about 0.2 ms while PA_3V3 rises through 1-3 V. The 74HC21
   gate holds PA_TX_EN low (interlock and MCU enable are low), so there is
-  no bias; but the TCA9534 input (P3) may see a false PTT edge. Fix: 100 kohm
+  no bias; but the TCA9534 input (pin P3) may see a false PTT edge. Fix: 100 kohm
   from PA_PTT_RX_N to PA_3V3 (the inactive level). Confirm the receiver
   output state below UVLO in SLLSEY3E.
 - P3 No undervoltage lockout of the bias on PA_VIN (pa/gen_04_bias.py).
@@ -328,9 +339,9 @@ Design (owners: the generators named; this work does not change them):
   firmware limit). 15 W needs -3.83 dBFS on 20 m and -2.08 dBFS on 6 m
   (13.8 V). At 0 dBFS: 21.5 W / 19.6 W, VDS 35.8 / 31.8 V, and on 20 m
   the clamp node reaches 34.8 V: above the OVP trip (29.24 V) and above
-  the SMBJ28A minimum VBR (31.1 V). The OVP latch is the backstop
-  (section 5.6, fs50). Thus a DUC gain error or a full-scale test tone
-  trips the PA. The DPD headroom on 6 m is 2.1 dB, not the 3 dB of sheet
+  the SMBJ28A minimum VBR (31.1 V). The OVP latch should be the
+  backstop, but it does not trip in 10.6 us (P7): a DUC gain error or a
+  full-scale test tone makes the TVS clamp on every RF period. The DPD headroom on 6 m is 2.1 dB, not the 3 dB of sheet
   05. Fix: a hard amplitude clamp in the gateware DUC output per band
   (register written by the host, clamped to a per-band maximum stored
   with the calibration), and the firmware band table of DECISIONS 6.2
@@ -375,7 +386,8 @@ Design (owners: the generators named; this work does not change them):
   swings from 23.8 V to 34.9 V in every RF period (70 ns), and
   PA_CLAMP_SNS settles at 2.19 V (= 25.6 V at the clamp node, the mean),
   below the 2.5 V trip, while the drains reach 35.7 V and the SMBJ28A
-  conducts on every peak for the full 10.6 us. Cause: the only hold
+  conducts on every peak for the full 10.6 us. Probable cause (from the
+  models; not separated in a dedicated run): the only hold
   capacitance on PA_CLAMP is the TVS junction (500 pF at 0 V, about
   120 pF at 30 V) and the ES1D diodes (trr about 15 ns, CJ 15 pF) give
   their recovery and junction charge back to the drain on each falling
@@ -387,8 +399,8 @@ Design (owners: the generators named; this work does not change them):
   PA_CLAMP, for example 2.2 nF C0G 50 V (ripple then about 1/20; bleed
   tau 218.7 kohm x 2.2 nF = 0.48 ms), and re-run bench_pa_clamp with RF
   (not only "detect") and `scen_b_tx.py fs50`; check that the trip then
-  fires at 0 dBFS on 20 m. On 6 m (19 ns period) the effect is larger:
-  check there first. A Schottky (40 V, low charge) in place of ES1D is
+  fires at 0 dBFS on 20 m, and repeat on 6 m (fs50 6 m: clamp node
+  29.2 V peak, sense 2.28 V = 26.7 V mean, no trip). A Schottky (40 V, low charge) in place of ES1D is
   the second option.
 
 Simulation models (proposals; this work does not change the models):
@@ -409,13 +421,63 @@ Simulation models (proposals; this work does not change the models):
 - M3 THVD1450 (models/digital.lib): check the receiver output state
   below the supply UVLO against SLLSEY3E (P2 depends on it).
 - M4 PA LEDs D4003-D4005 (pa sheet 04, added 2026-12-10): the exported
-  SPICE lines have the cathode net first (`Dpb4005 PA_LED_FLT_K
-  PA_LED_FLT_A`), so the LEDs are reversed in the simulation. Set
-  Sim.Pins so that symbol pin 2 (A) is the model anode.
-- M5 sim.py: the direct `.op` of the complete system in the transmit
-  state does not converge. `system.settle()` (power-up transient, then
-  `.nodeset` of every node) solves it; a block bench with a hard
-  operating point can use the same method.
+  SPICE lines have the cathode net first (`D4005 PA_LED_FLT_K
+  PA_LED_FLT_A`, `D4003 GND PA_LED_PWR_A`), so the LEDs are reversed in
+  the simulation. Set Sim.Pins so that symbol pin 2 (A) is the model
+  anode. `system.led_polarity()` swaps them (XQSDR_SYS_LEDFIX=1), but
+  with the LEDs forward the transmit `.op` did not converge (M5), so the
+  reported runs use the netlist as exported.
+- M5 Operating point of the transmit state. The direct `.op` of the
+  complete system does not converge; `system.settle()` (power-up
+  transient, then `.nodeset` of every node) solved it on the first
+  snapshot (20 m and 6 m) and on 20 m of the second. On the second
+  snapshot the 6 m RF run (and the 20 m run with the LEDs forward) did
+  not converge: gmin and source stepping fail ("singular matrix" at
+  PB_PA_CLAMP / PB_PA_FAULT, then at floating USB mux nodes of the main
+  board in the transient-op fallback); `.ic` in place of `.nodeset` did
+  not help. Proposal: give the high-impedance nodes a DC path in the
+  models (the LVC1G74 latch state node, the peak-detector node PA_CLAMP
+  has only the 218.7 kohm bleed and diode junctions) or add a
+  `.option rshunt` of 1e9 for the system decks, and give the
+  capacitor-only USB mux nodes (USB_C_TX*/USB_MUX_TX*) a bleed in the
+  HD3SS3220 or TPD4E05U06 model.
 - M6 RF benches start the carrier as a step: the first period
   overshoots (VDS 30.8 V instead of 24.9 V at 15 W on 20 m). Use a
   steady-state window for VDS limits, or ramp the drive over 3-5 periods.
+
+## 7. Snapshots and re-runs
+
+The schematics changed while this work ran (other engineers edit
+`main/`, `pa/` and the RF sheets 06-08). Two netlist snapshots:
+
+| Snapshot | Export | Scenarios |
+|---|---|---|
+| 1 | 2026-12-10, 20:05-20:40 (each script exported its own netlist) | a, b (20 m, 6 m), c tr, d1, d2, d3, e |
+| 2 | 2026-12-11 01:23, one export of both boards (HEAD 2186320 + work tree; `XQSDR_SYS_REUSE=1` for all re-runs) | a, b 20 m, c tr, fs50 waveform |
+
+Changes in snapshot 2 that a scenario can see: main power sequence,
+master SPI configuration option, headers, LDO Schottky diodes, power LED
+D109 (no model); PA Idq 1.50 A, over-voltage trip, LEDs D4003-D4005 and
+test points.
+
+Re-run results on snapshot 2:
+
+- a early_ptt / pa_first: all items as in 5.1 (same times to 0.01 ms;
+  bias enable 9.99 ms after PTT at the PA, gate peak 1.06 V, PTT_RX_N
+  min 3.00 V). The PA rails before PA power now rest at -3.38 V (M1).
+  Run time 192 / 149 s.
+- c tr: all items as in 5.3 (bias kill 0.54 us, T/R release 3.77 ms,
+  PA_V8 dip to 4.25 V). Run time 61 s.
+- b 20 m: identical to 5.2 to 0.01 dB (15 W at -3.83 dBFS, H2 -61.5 dBc,
+  coupler -6.37 dBm, ADC B -16.4 dBFS, J301 -47.3 dBm), drain current
+  3.14 A. Run time 91 s for the 15 W run.
+- b 6 m: re-run attempted twice (as exported, and with the LED
+  polarity fix): the transmit operating point did not converge on
+  snapshot 2 (M5). The 6 m numbers in 5.2 are from snapshot 1; the 20 m
+  re-run shows no change from the snapshot-2 PA edits in the transmit
+  path.
+- fs50 20 m (0 dBFS, 150 periods, waveforms): basis of P7.
+- d1, d2, d3, e: not re-run (the changes do not touch the cable, the
+  PA input protection or the T/R path; in d3 the reflected-power trip,
+  not the over-voltage trip, acted first; the reflected-power trip and
+  the drain path are the same). d3 used the snapshot-1 drive levels.

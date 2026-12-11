@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 kocer
 # SPDX-License-Identifier: CERN-OHL-S-2.0
-"""Sheet 03: HF receive front end, 1.8-54 MHz.
+"""Sheet 03: HF receive front end, 1.8-54 MHz, and LW/MW arm 0.04-1.71 MHz.
 
 Signal path (CONNECTIONS.md section 5):
   RF_HF_RX_IN (SMA) - GDT, ESD diode, 100 kohm static bleed - DC block
   - RF_HF_BPF_IN - 6 band-pass filters + bypass, relay cascade
   - RF_HF_BPF_OUT - limiter 1 (BAV99) - PE4312 step attenuator
   - RF_HF_ATT_OUT - preamp PHA-13LN+ with limiter 2 (BAT54S) or bypass
-  - RF_HF_PRE_OUT - anti-alias LPF aaf_54m - RF_HF_AAF_OUT
+  - RF_HF_PRE_OUT - LW/MW output relay (released) - RF_HF_AAF_IN
+  - anti-alias LPF aaf_54m - RF_HF_AAF_OUT
+  LW/MW arm (energised): RF_HF_BPF_IN - 17-10 m input relay (released)
+  - LW/MW input relay - low-pass lpf_lw_mw - limiter 3 (BAV99)
+  - LW/MW output relay - RF_HF_AAF_IN. The PE4312 and the preamp are
+  not in this path (see "LW/MW arm").
 
 Interface to sheet 04: RF_HF_AAF_OUT, 50 ohm single-ended. Sheet 04 has
-the 49.9 ohm termination and the ADT1-1WT+ transformer (the filter is
+the 49.9 ohm termination and the ADT1-6T+ transformer (the filter is
 designed for a 50 ohm load).
 
 Protection (design choice and reason):
@@ -19,11 +24,18 @@ Protection (design choice and reason):
     static energy. PESD5V0C1BSF (0.2 pF, 5 V stand-off; +24 dBm is 5 V
     peak) for fast ESD edges that the GDT does not catch. 100 kohm drains
     static charge (0.02 dB loss).
-  - DC block 100 nF / 50 V: no DC from the antenna (a bias-tee on the
-    cable) reaches the bypass path, the limiter or the PE4312 (RF pins
-    must be at 0 V DC, DOC-81482-5 Table 10 note 3). X7R is acceptable
-    here: 0.9 ohm at 1.8 MHz in a 100 ohm loop, the voltage across it is
-    millivolts, so its voltage coefficient makes no distortion.
+  - DC block 1 uF / 50 V X7R 0805 (CL21B105KBFNNNE, JLC basic part;
+    was 100 nF 0402 before the LW/MW arm): no DC from the antenna (a
+    bias-tee on the cable) reaches the bypass path, the limiter or the
+    PE4312 (RF pins must be at 0 V DC, DOC-81482-5 Table 10 note 3). It
+    is also the high-pass corner of the LW/MW arm: 4.0 ohm at 40 kHz in
+    the 100 ohm loop (0.007 dB; 100 nF would be 40 ohm, 0.64 dB), -3 dB
+    at about 1.6 kHz. With 12 V from a bias-tee on the cable the X7R
+    keeps more than half of its value (0.2 dB at 40 kHz). X7R is
+    acceptable here: the RF voltage across it is millivolts at
+    in-band levels, so its voltage coefficient makes no distortion.
+  - GDT (0.5 pF), ESD diode (0.2 pF) and 100 kohm bleed: no effect at
+    40 kHz (shunt impedances above 8 Mohm / 20 Mohm / 100 kohm).
   - Limiter 1, two BAV99 anti-parallel pairs in parallel, AFTER the filter bank at
     RF_HF_BPF_OUT. Reason: a diode limiter is a nonlinear part; behind the
     band-pass filter only in-band signals reach it, so strong broadcast
@@ -95,6 +107,39 @@ Band-pass bank (calc/filters_final.json, read here):
   onto 26-40 MHz. Above 40 MHz only the 6 m filter (50-54 MHz) is a
   valid path; 40-50 MHz is not a receive range of this front end.
 
+LW/MW arm (user decision 2026-12-11; pass band changed to 40 kHz for
+DCF77 / MSF / JJY):
+  - Filter lpf_lw_mw (calc/filters_final.json): elliptic low-pass order 5,
+    two LQW2UAS inductors (4.7 uH, 5.6 uH, parts already on the board),
+    pass band 0.04-1.71 MHz IL <= 3 dB, RL >= 10 dB; stop band >= 40 dB at
+    3.5-60 MHz, >= 30 dB at 60-200 MHz. High-pass corner: the 1 uF DC
+    block only. Monte Carlo (1000 samples): IL 1.87 / 2.39 dB, RL 17.7 /
+    14.6 dB, attenuation 44.6 / 41.3 dB (3.5-60 MHz), 58.3 / 57.5 dB
+    (60-200 MHz) (nominal / worst case).
+  - Relays: own input relay and own output relay (the topology of the
+    17-10 m fix), both coils on one TPL7407LA output: driver U402 on
+    sheet 04 (spare channel 2, FPGA line HFRX_LF_ON, a ball taken from
+    the P1 expansion header; coil net HFRX_KL_L). Input relay: in the
+    input cascade after the 17-10 m input relay (17-10 m keeps its
+    position and its isolation), pole 1 switches the signal, pole 2
+    shunts the rest of the input cascade (HFRX_CI1) to GND when the arm
+    is selected. Output relay: at the anti-alias filter input. Released,
+    pole 1 joins RF_HF_PRE_OUT (the HF chain) to RF_HF_AAF_IN; energised,
+    it joins the LW/MW filter output and pole 2 shunts RF_HF_PRE_OUT to
+    GND. Thus the arm bypasses the PE4312 and the PHA-13LN+ in hardware:
+    PE4312 operation frequency is 1-4000 MHz (DOC-81482-5 Table 1) and
+    Figure 4 (power derating) starts at 1 MHz with +11.5 dBm, so its
+    behaviour at 40 kHz-1 MHz is not specified; PHA-13LN+ is specified
+    from 1 MHz. No attenuator on this arm: at LW/MW the external noise is
+    far above the noise of a passive path (ITU-R P.372), and the full
+    scale at the SMA is about +12 dBm (ADC +10 dBm plus the filter loss).
+  - Limiter 3: two BAV99 pairs at the filter output (in-band signals
+    only, as limiter 1): the PE4312 and its limiter 1 are not in this
+    path, and +25 dBm would burn the 49.9 ohm ADC termination (0402).
+  - Relays at 40 kHz: G6K contacts have no lower frequency limit.
+  - Power-up and fault state: both relays released (TPL7407LA input
+    pull-down, FPGA line low): HF chain connected, LW/MW arm open.
+
 Step attenuator PE4312C-Z (pSemi DOC-81482-5), serial mode:
   - P/S = 1 (3V3_A). The six parallel pins set the power-up state in
     serial mode: all high = 31.5 dB (CONNECTIONS.md 3.2). C16 through
@@ -131,8 +176,11 @@ Preamp PHA-13LN+ (Mini-Circuits REV. A, TB-969-13LN+ circuit, page 4):
 Relay drivers: TPL7407LA (see conv_common.driver), coils from V5P6 with
 22 ohm in series (see conv_common.relay). Inputs from FPGA bank 3 (3.3 V),
 internal pull-down: all relays released before the FPGA is configured.
+The seven channels of the driver on this sheet are used; the LW/MW relays
+use channel 2 of U402 (sheet 04).
 
-Anti-alias LPF: calc/filters_final.json "aaf_54m" (50 ohm in and out).
+Anti-alias LPF: calc/filters_final.json "aaf_54m" (50 ohm in and out),
+from RF_HF_AAF_IN.
 
 Sources: pSemi PE4312 DOC-81482-5; Mini-Circuits PHA-13LN+ REV. A; Omron
 G6K data sheet (coil table, high-frequency characteristics); TI
@@ -164,7 +212,13 @@ NETS = (
        {"net": "HFRX_ATT_DATA", "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
         "note": "PE4312 serial data, MSB (C16) first, 10 kohm at the pin"},
        {"net": "HFRX_ATT_LE", "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
-        "note": "PE4312 latch enable, 1 kohm at the pin, 100 kohm pull-down"}])
+        "note": "PE4312 latch enable, 1 kohm at the pin, 100 kohm pull-down"},
+       # ball P12: was EXP_IO17 of P1 (user decision 2026-12-11, P1 19 -> 17 GPIO)
+       {"net": "HFRX_LF_ON", "dir": "out", "bank_v": 3.3, "clock": False, "group": "hfrx",
+        "ball": "P12",
+        "note": "TPL7407LA IN2 (U402, sheet 04): high = LW/MW input and output relays on "
+                "= lpf_lw_mw selected (0.04-1.71 MHz, PE4312 and preamp bypassed); "
+                "low = HF chain. Internal driver pull-down: low before configuration"}])
 
 V.write_nets("03_hf_rx", NETS)
 s, b = sheet("03_hf_rx")
@@ -177,7 +231,8 @@ b.ic("Device:GDT_2Pin", "SMD4532-075NF", {"1": "RF_HF_RX_IN", "2": "GND"}, prefi
              "Sim.Library": V.LIB, "Sim.Name": "GDT_75V", "Sim.Pins": "1=1 2=2"})
 V.esd(b, "RF_HF_RX_IN")
 V.r(b, "100k", "RF_HF_RX_IN", "GND")
-V.c(b, "100nF", "RF_HF_RX_IN", "RF_HF_BPF_IN")
+b.two("C", "1uF", "RF_HF_RX_IN", "RF_HF_BPF_IN", fp=V.FP_C0805,      # DC block (docstring)
+      fields={"LCSC": "C28323", "MPN": "CL21B105KBFNNNE"})
 
 # ------------------------------------------------------------------ band-pass bank
 # CASCADE: relay order from the input. SPLIT: bands with one relay on the
@@ -191,11 +246,16 @@ SPLIT = {5}
 key_of = {k: key for k, key, _ in BANDS}
 ins = [line for _, _, line in BANDS]
 outs = [f"HFRX_K{k}_L" for k, _, _ in BANDS]
+# LW_AFTER: the LW/MW input relay sits in the input cascade after this band
+# (node HFRX_CIL); the LW/MW arm has no relay in the output cascade.
+LW_AFTER = 5
 for pos, k in enumerate(CASCADE):
     ci = "RF_HF_BPF_IN" if pos == 0 else f"HFRX_CI{k}"
     co = "RF_HF_BPF_OUT" if pos == 0 else f"HFRX_CO{k}"
     last = pos == len(CASCADE) - 1
     nci = "HFRX_BPF_BYP" if last else f"HFRX_CI{CASCADE[pos + 1]}"
+    if k == LW_AFTER:
+        nci = "HFRX_CIL"
     nco = "HFRX_BPF_BYP" if last else f"HFRX_CO{CASCADE[pos + 1]}"
     fi, fo = f"HFRX_B{k}_I", f"HFRX_B{k}_O"
     if k in SPLIT:
@@ -206,6 +266,20 @@ for pos, k in enumerate(CASCADE):
     else:
         V.relay(b, f"HFRX_K{k}", f"HFRX_K{k}_L", ci, nci, fi, co, nco, fo)
     V.place_filter(b, key_of[k], fi, fo, f"HFRX_B{k}")
+
+# ------------------------------------------------------------------ LW/MW arm
+# Input relay: pole 1 HFRX_CIL -> next cascade node (released) or the
+# filter input; pole 2 shunts the rest of the input cascade to GND when the
+# arm is selected. Coils on HFRX_KL_L (U402 OUT2, sheet 04).
+lw_next = f"HFRX_CI{CASCADE[CASCADE.index(LW_AFTER) + 1]}"
+V.relay(b, "HFRX_KLI", "HFRX_KL_L", "HFRX_CIL", lw_next, "HFRX_BL_I", "GND", "NC", lw_next)
+V.place_filter(b, "lpf_lw_mw", "HFRX_BL_I", "HFRX_BL_O", "HFRX_BL")
+V.limiter(b, "BAV99", "HFRX_BL_O")         # limiter 3, two pairs as limiter 1
+V.limiter(b, "BAV99", "HFRX_BL_O")
+# Output relay at the AAF input: released = HF chain (RF_HF_PRE_OUT),
+# energised = LW/MW filter; pole 2 shunts the HF chain output to GND.
+V.relay(b, "HFRX_KLO", "HFRX_KL_L", "RF_HF_AAF_IN", "RF_HF_PRE_OUT", "HFRX_BL_O",
+        "GND", "NC", "RF_HF_PRE_OUT")
 
 # ------------------------------------------------------------------ limiter 1 + attenuator
 V.limiter(b, "BAV99", "RF_HF_BPF_OUT")     # two pairs in parallel: lower clamp
@@ -254,7 +328,7 @@ V.dec(b, "5V0_HF", ["1nF", "10uF"])
 V.c(b, "100nF", "HFRX_PRE_D", "HFRX_PRE_O")                 # output DC block
 
 # ------------------------------------------------------------------ anti-alias LPF
-V.place_filter(b, "aaf_54m", "RF_HF_PRE_OUT", "RF_HF_AAF_OUT", "HFRX_AAF")
+V.place_filter(b, "aaf_54m", "RF_HF_AAF_IN", "RF_HF_AAF_OUT", "HFRX_AAF")
 
 # ------------------------------------------------------------------ relay driver
 V.driver(b, ins + ["HFRX_PRE_ON"], outs + ["HFRX_KP_L"])

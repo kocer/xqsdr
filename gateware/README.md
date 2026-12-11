@@ -208,6 +208,29 @@ unless bit 1 (CAL, gateware addition to PROTOCOL.md 8.5) is set: the tap
 is -33 to -39 dB from the TX output and would overload the receiver in a
 normal transmit. Reset value 0. tb_core checks all three cases.
 
+PA protection in the DAC path (hardware/sim/system/README.md):
+- Interlock mute: on the PA path (TX_PATH 1, PA_BAND != 0) PA_INTLK_IN
+  low forces both DAC words to mid-scale after two synchroniser flip-flops
+  and the DAC output register: 3 clk_dac_i clocks (19 ns), no firmware and
+  no oscillator-domain delay. The PTT block then does the emergency off
+  (reason 6); PA_PTT_N is already gated by the pin.
+- Band drive limit: on the PA path the DAC words are clamped to
+  +-GW_LIMIT[PA_BAND] (DAC LSB, 8191 = 0 dBFS; 0 dBFS drives the PA to
+  21.5 W). Defaults: 5289 (-3.8 dBFS, 15 W on 30-20 m) for bands 1-6,
+  6431 (-2.1 dBFS, 15 W on 6 m) for band 7. Only 30-20 m and 6 m are
+  simulated; bands 1, 2, 3, 5, 6 use the 30-20 m value (ASSUMED,
+  conservative only if the PA gain is not higher on those bands). A lower
+  limit is always accepted; a higher one only directly after
+  GW_LIMIT_UNLOCK = 0x4C494D54 ("LIMT"), with no transmit and not armed,
+  for one write. The clamp acts after the DC offset, on DAC 1 and DAC 2.
+- The PA reports its own power limit in each STATUS reply
+  (firmware/pa/PROTOCOL.md); the gateware does not parse the PA link. The
+  host must scale the drive to it (TX_SCALE) or write a lower GW_LIMIT;
+  the PA backstop (OVERDRIVE after 100 ms) stays the last line.
+- tb_core: limit 1000 clamps DAC 1 to 0x23E8, a higher limit is refused
+  without the unlock and during TX, the unlock allows one write; interlock
+  low gives mid-scale within 4 clocks and off reason 6.
+
 Other hardware rules in the gateware:
 - One HF band relay at a time.
 - The 1.8 V switch controls and the PE4312 lines are Hi-Z until PG_3V3_A
@@ -363,6 +386,8 @@ Gateware registers (not in PROTOCOL.md 1.0):
 | 0x0137 | GW_MISC | RO | clock activity (DCO, TCXO, EXP_REF_IN, PCLK_FB), GPIF flags, UART overflows, EXP_PWR_FAULT, EXP_PTT_IN, EXP_TRIG_IN |
 | 0x0138 | GW_PA_DIV | RW | RS-485 PA link divider (clk100 / baud, 868 = 115200) |
 | 0x0140-0x0144 | GW_FLASH_* | RW | configuration flash access (section 7) |
+| 0x0150 | GW_LIMIT_UNLOCK | RW | write 0x4C494D54: the next limit write may raise a limit (no TX, not armed); read: bit 0 unlocked |
+| 0x0151-0x0157 | GW_LIMIT1-7 | RW | PA drive limit for PA_BAND 1-7, DAC LSB peak (section 4); a higher value without the unlock is refused (cause 4) |
 
 ## 7. Configuration flash and dual boot
 
@@ -447,7 +472,7 @@ python3 with numpy).
 | spi | AD9251 3-wire write/read, MAX2871 latch, PE4312 latch with models; clock rates |
 | uart | loop-back at 115200 baud, byte order, RS-485 DE window |
 | gpsdo | counters with +1000 / -500 ppm clocks |
-| core | whole core: PLL lock, GPIF training, command buffers and status causes, RX CS16 packets (header, sequence, time stamp step, DDC level), flash JEDEC ID through USRMCLK, PA UART, PTT refusal (reason 4, SYS_ERROR W1C), armed transmit with TX packets to DAC 1, WBRX_LOOP forced off during TX unless CAL, no FX3 protocol errors |
+| core | whole core: PLL lock, GPIF training, command buffers and status causes, RX CS16 packets (header, sequence, time stamp step, DDC level), flash JEDEC ID through USRMCLK, PA UART, PTT refusal (reason 4, SYS_ERROR W1C), armed transmit with TX packets to DAC 1, WBRX_LOOP forced off during TX unless CAL, band drive limit and unlock, interlock mute, no FX3 protocol errors |
 
 The simulation models of the ECP5 primitives (`rtl/xq_io.v`,
 `rtl/xq_clocks.v`) check function, not I/O timing. The I/O timing
@@ -501,7 +526,59 @@ on the board.
     SYNTHESIS. yosys has only a black-box model of this cell, so RTL
     simulation uses the behavioural branch; a gate-level check on the
     board (or with the Lattice simulation library) is still open.
-14. Not implemented: TMP102 reading (TEMP), PA link protocol (PA_STATUS,
+14. PA drive limits for 160, 80, 60-40, 17-15 and 12-10 m are not
+    simulated (default = the 30-20 m value). PROTOCOL.md should add the
+    limit registers, or move the limit into the host with this block as
+    the backstop.
+15. Not implemented: TMP102 reading (TEMP), PA link protocol (PA_STATUS,
     SYS_ERROR bit 9), HD3SS3220 current (SYS_STATUS bit 13), GPS UART
     FIFO level (one byte), external PTT input (EXP_PTT_IN_N is only
     readable).
+
+## 11. Planned (not in this version): 20/40 MSPS modes and the sweep sequencer
+
+### 11.1 Wider rates
+DSP use now: 27 of 28 (DDC 8: mixer 2 + FIR 6; DUC 8: mixer 4 + FIR 4;
+G10 equaliser 11). EBR 42 of 56, COMB 78 %.
+
+| Mode | Filter work | Extra DSP | Bus (GPIF budget 170 MB/s) | Verdict |
+|---|---|---|---|---|
+| RX 20 MSPS CS16 (D = 4) | CIC R = 2 + 48-tap FIR /2: one output per 4 clocks, 6 MAC per rail | +6 (or +2 with a halfband FIR, new filter design) | 80 MB/s (47 %) | fits only if 4-6 multipliers move to LUTs (about 400 LUT4 each: COMB to about 85-88 %) |
+| TX 20 MSPS (I = 8) | FIR x2 input every 8 clocks: 8 MAC | +4 | 80 MB/s | same; RX + TX 20 + 20 = 160 MB/s (94 %) |
+| RX 40 MSPS CS16 (D = 2) | halfband at 80 MHz input, about 17 taps per output per rail at 2 clocks | about +16 | 160 MB/s (94 %) | does not fit the DSP blocks; use RAW14P (real 80 MSPS, 140 MB/s, host DDC) |
+| RX 40 MSPS CS12 packed | as above | as above | 120 MB/s (71 %) | format cheap (packer like RAW14P), filter does not fit |
+| RX 40 MSPS CS8 | as above | as above | 80 MB/s | 8 bit: about 48 dB dynamic range |
+
+The cheapest path to 20 MSPS RX: CIC R = 2 + a halfband FIR (most taps
+zero) with 4 MAC per rail, plus the G10 equaliser taps 0, 1, 6, 7 as LUT
+multipliers (frees 4 DSP). Timing at 160 MHz with LUT multipliers needs a
+new closure run. Packed formats CS12 (2 samples in 3 words) and CS8 cost
+only LUTs and are independent of the filters.
+
+### 11.2 Sweep sequencer (hackrf_sweep in the FPGA)
+Proposal: a step table in block RAM (host loads it through registers):
+per step the MAX2871 words (1-3 x 32 bit; from software/tuning, including
+the VCO band so that the VCO autoselect can be skipped), the RX switch
+word (WBRX_ARM, LNA, IF, ADCB_SRC, and the coming LW/MW and wide-path
+controls), a settle time and a step tag (LO frequency). Per step: SPI
+writes (LO SPI master), switch update, wait (fixed time, or LO1_LD high
+plus a minimum), discard 2 x DDC_DELAY, capture N samples, send one
+packet (new format code, header word 3 = step index, payload word 0-3 =
+LO frequency, the normal time stamp), next step; the table loops or
+stops. The packet builder needs an early end with a valid byte count.
+FFT on the FPGA: no DSP blocks left; raw blocks only.
+
+Speed estimate per step (ESTIMATE, data sheet values to CHECK):
+- SPI: 2-3 words x 32 bit at 6.25 MHz: 10-15 us.
+- LO settling: the MAX2871 fast-lock pin (SW) is not connected
+  (hardware/main/gen_08_lo.py), loop bandwidth 150 kHz (calc/lo_loop.py):
+  about 30-50 us for the PLL. The VCO autoselect adds time per band
+  change (MAX2871 data sheet: CHECK); with the VCO band from the table
+  and the autoselect off, it is skipped.
+- DDC flush: 2 x DDC_DELAY = 27 us at 10 MSPS.
+- Capture: 512 samples at 10 MSPS = 51 us.
+- Total about 130-150 us per step with 8 MHz usable per step (+-0.4 x 10
+  MSPS): about 50-60 GHz/s for the FPGA side; with 20 MSPS steps (16 MHz
+  usable) about 100 GHz/s. Bus load per step: 2 KB per 140 us = 15 MB/s.
+  The sub-band filters and the IF filter bandwidth can limit the usable
+  width per step; the host should overlap steps by 10-20 %.

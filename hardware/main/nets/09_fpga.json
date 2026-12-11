@@ -195,26 +195,6 @@
    "note": "expansion P1 GPIO 16, 33 ohm, ESD at the header"
   },
   {
-   "net": "EXP_IO17",
-   "dir": "inout",
-   "bank_v": 3.3,
-   "clock": false,
-   "group": "exp_b3",
-   "ball": "P12",
-   "slew": "SLOW",
-   "note": "expansion P1 GPIO 17, 33 ohm, ESD at the header"
-  },
-  {
-   "net": "EXP_IO18",
-   "dir": "inout",
-   "bank_v": 3.3,
-   "clock": false,
-   "group": "exp_b3",
-   "ball": "R16",
-   "slew": "SLOW",
-   "note": "expansion P1 GPIO 18, 33 ohm, ESD at the header"
-  },
-  {
    "net": "EXP_SCL",
    "dir": "od",
    "bank_v": 3.3,

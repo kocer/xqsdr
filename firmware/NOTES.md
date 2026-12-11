@@ -126,6 +126,52 @@ The host planner `software/tuning/xqsdr_tuning.py` (and its C++ port
    MHz) is a valid path; 40-50 MHz is not a receive range (40-54 MHz would
    alias onto 26-40 MHz at 80 MSPS). The 17-10 m filter now gives >= 55 dB
    at 50-62 MHz (alias onto 18-29.7 MHz).
+11. LW/MW arm (sheet 03, 2026-12-11, DECISIONS.md 16): HF_BPF code 7,
+   HFRX_LF_ON high (U402 channel 2, relays K311 + K312), for 40 kHz-1.71
+   MHz (JJY 40, MSF 60, DCF77 77.5 kHz, 2200 m, LW, NDB, 630 m, MW). Rules:
+   - Only one of HFRX_LF_ON and HFRX_BPF_K1-K6 high at a time.
+   - HFRX_PRE_ON low and EN_5V0_HF low while the arm is selected: the
+     PHA-13LN+ is specified from 1 MHz only. The output relay K312 takes
+     the preamp out of the path in hardware (RF_HF_PRE_OUT is shunted to
+     GND); the rule saves the 162 mA and two relay coils (V5P6 budget:
+     at most six coils on).
+   - The PE4312 is not in this path (it is specified from 1 MHz): HF_ATT
+     has no effect. Gain control is digital only. SMA full scale is about
+     +12 dBm (ADC +10 dBm plus the filter loss); limiter 3 (BAV99) starts
+     to compress some dB below that.
+   - Below 40 kHz and at 1.71-1.8 MHz: use the filter bypass (HF_BPF 0)
+     if needed; 160 m (1.8-2.0 MHz) uses K301.
+   - The 1 uF DC block and the ADT1-6T+ (channel A) pass 40 kHz with
+     less than 0.3 dB (typical); the guaranteed transformer loss at 40
+     kHz is 2 dB (data sheet), so calibrate the level there if needed.
+12. Wide RX path (sheet 06, 2026-12-11, calc/wb_wide.py): WBRX_WIDE = 1
+   (register 0x004A bit 0, WBRX_WIDE_SEL high) replaces the SKY13418
+   sub-band bank with one filter, 50 MHz - 4 GHz (high-pass with traps:
+   >= 40 dB at 1-20 MHz, >= 25 dB at 20-30 MHz; low-pass above 4 GHz).
+   Rules:
+   - Default and fault state: bank path (WBRX_WIDE = 0; 100 kohm
+     pull-down before configuration). Use the wide path only for
+     frequencies outside the sub-band arms (software/tuning planner); in
+     an arm the bank gives 40-90 dB more image rejection.
+   - No image filter: the image (f - 2 IF low-side LO, f + 2 IF high-side
+     LO) arrives with about the same gain (only the LNA gain slope,
+     0-6 dB). Antenna signals at the IF (45-75 MHz or 125-155 MHz) feed
+     through the LTC5510 (23-40 dB isolation). The software removes both
+     with a dual-LO scan: two captures with LO = f - IF and LO = f + IF
+     (or two IFs); a real signal stays at the same RF in both, an image
+     moves by 2 IF, a feed-through moves with the LO.
+   - IF and side (planner): below 100 MHz IF 140 with the high-side LO;
+     from 100 MHz IF 60 with the low-side LO (100-170 MHz: the image is
+     below 50 MHz, in the high-pass stop band). Fallback in integer-N grid
+     gaps: other side, then the other IF.
+   - LNAs: LNA1 on; LNA2 (WBRX_L2_SEL) on from 430 MHz, off below (its
+     330 MHz high-pass). Above 430 MHz do not run LNA1 alone (LNA2
+     bypassed) with strong signals: the wide filter has no loss, and a
+     saturated PGA-103+ gives +12.9 dBm at the LTC5510 input (design limit
+     +13 dBm, calc/wb_filters.py rx_wide); with LNA2 on +12.5 dBm.
+   - Gain to IF_RX_AMP (calc/wb_filters.json rx_wide): 39-42 dB at
+     50-300 MHz, 62 / 53 / 46 / 43 dB at 0.435 / 1 / 2.44 / 4 GHz (ADC
+     clip -29 to -52 dBm at RF_WB_RX_IN), NF 1.4-4.2 dB.
 
 ## 4. Placeholder gateware
 
@@ -234,7 +280,7 @@ Rules:
 3. EXP_PTT_OUT high = P2 pin 6 pulled to GND (PTT active). Drive it only
    while the board transmits, with the same timing as PA_PTT_N (section 2
    rule 4). It is low (PTT inactive) before configuration.
-4. EXP_IO9-18 are on the left/right banks (no hot socketing): keep them
+4. EXP_IO9-16 are on the left/right banks (no hot socketing): keep them
    inputs (tri-state) until the add-on is known; an add-on must not drive
    them while the main board is unpowered.
 5. EXP_IO0-3 are the default SPI of an add-on (SCK, MOSI, MISO, CS). The

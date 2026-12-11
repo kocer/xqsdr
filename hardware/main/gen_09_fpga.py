@@ -85,12 +85,17 @@ section 3.3 has the pinout tables)
   PinSocket_2x20/2x08_P2.54mm_Vertical (pin 1 odd row).
   FPGA IO: the 3.3 V banks 0-3 have 31 free balls after the board nets
   (the 8 SPARE_IO of the old J903 included; J903 is deleted). P2, the
-  I2C pair and the power control use 12 of them, so P1 gets 19 GPIO
-  (target was 24): EXP_IO0-8 on bank 0, EXP_IO9-12 on bank 2, EXP_IO13-18
-  on bank 3. Every EXP net has a fixed ball ("ball" in the nets file).
+  I2C pair and the power control use 12 of them, so P1 got 19 GPIO
+  (target was 24). User decision 2026-12-11: two of them (bank 3, P12
+  and R16, the former EXP_IO17 and EXP_IO18) are now the control lines
+  of the LW/MW arm (HFRX_LF_ON, sheet 03) and of the wideband wide-path
+  switch (WBRX_WIDE_SEL, sheet 06). P1 has 17 GPIO: EXP_IO0-8 on bank 0,
+  EXP_IO9-12 on bank 2, EXP_IO13-16 on bank 3; P1 pins 36 and 37 are not
+  connected (reserved). Every EXP net has a fixed ball ("ball" in the
+  nets file).
   Banks 0 and 1 are top banks with hot-socket support (FPGA-DS-02012
   3.6, IDK_HS 1 mA): all P2 inputs and the control lines are there.
-  EXP_IO9-18 are on left/right banks (no hot socketing): an add-on must
+  EXP_IO9-16 are on left/right banks (no hot socketing): an add-on must
   not drive them while the main board is unpowered (firmware/NOTES.md).
   Pair rule (fpga_pinmap.py): EXP_VSYS_EN sits on N12, the pair ball of
   WBRX_BT_EN; both are outputs with pull-downs (no external drive). No
@@ -201,10 +206,11 @@ FP_TP = "TestPoint:TestPoint_Pad_D1.0mm"
 
 # ------------------------------------------------------------------ expansion balls
 # Free 3.3 V balls after the board nets (ball_map.json of 2026-12-10). See
-# the docstring "EXPANSION HEADERS".
+# the docstring "EXPANSION HEADERS". P12 and R16 (EXP_IO17, EXP_IO18 until
+# 2026-12-11) are now HFRX_LF_ON and WBRX_WIDE_SEL.
 EXP_IO_BALLS = (["A2", "B3", "A3", "A4", "E4", "D4", "C4", "B4", "A8"]     # bank 0
                 + ["J15", "J16", "K15", "K16"]                              # bank 2
-                + ["L15", "M15", "N11", "P11", "P12", "R16"])               # bank 3
+                + ["L15", "M15", "N11", "P11"])                             # bank 3
 
 
 def EXP_BANK(i):
@@ -444,7 +450,9 @@ NEXP = len(EXP_IO_BALLS)
 P1 = {}
 p1_sig = ["VSYS_EXP", "VSYS_EXP", "GND", "GND", "5V0_EXP", "5V0_EXP", "3V3_EXP", "3V3_EXP",
           "GND", "GND", "EXP_SCL_H", "EXP_SDA_H"]
-io = [f"EXP_IO{i}_H" for i in range(NEXP)]
+# The two former GPIO positions (pins 36, 37) stay in the list as "NC", so
+# the pinout and the ESD array grouping of the other lines do not move.
+io = [f"EXP_IO{i}_H" for i in range(NEXP)] + ["NC", "NC"]
 # pins 13-40: IO0 at 13, then pairs with a GND every third pin of the even row
 rest = [io[0], "GND", io[1], io[2], io[3], "GND", io[4], io[5], io[6], "GND", io[7], io[8],
         io[9], "GND", io[10], io[11], io[12], "GND", io[13], io[14], io[15], "GND",

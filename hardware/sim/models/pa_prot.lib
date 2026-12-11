@@ -12,7 +12,11 @@
 Gg 0 int_a IP IN {A0/1e6}
 Rg int_a 0 1e6
 Cg int_a 0 {1/(6.2832*FP*1e6)}
-Bhi int_hi 0 V = V(VCC) - {VHI} - 0.4
+* upper clamp never below the lower one (smooth): with a collapsed
+* supply the two clamp diodes conducted in series (100 A loop,
+* time step too small in bench_pa_logic G); no effect with VCC > VHI + VLO + 0.9 V
+Bhi int_hi 0 V = V(GND) + {VLO} + 0.4 + (V(VCC,GND) - {VHI} - {VLO} - 0.8
++ + sqrt((V(VCC,GND) - {VHI} - {VLO} - 0.8)^2 + 1e-4))/2
 Blo int_lo 0 V = V(GND) + {VLO} + 0.4
 Dh int_a int_hi DCLPP
 Dl int_lo int_a DCLPP
