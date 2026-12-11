@@ -36,7 +36,11 @@ Each band module is a relay with its ladder filter below it
 
 ## Region changes during placement (2026-12-11)
 
-- Board widened live to 200 x 158 mm: twice +10 mm on the right side
+- Board 200 x 180 mm (user, 2026-12-11): after 200 x 158, WB RX +12 mm
+  (left column under WB RX and right column under the FPGA region moved
+  down) and +10 mm at the bottom edge (bottom regions taller; H3, H4,
+  J201 moved with the edge).
+- Before that, widened live to 200 x 158 mm: twice +10 mm on the right side
   (all parts right of the HF RX region moved together), +10 mm and then
   +8 mm at the bottom. The last +8 mm: left of x 99.87 (local) all parts
   under the WB RX region moved down (WB RX 45.7 mm high), right of it
