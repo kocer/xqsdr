@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FLOOR = os.path.join(HERE, '..', '..', 'hardware', 'main', 'floorplan.json')
 GND = re.compile(r'^(GND|AGND|DGND)$')
 STEP = 0.25
+WALL_DY = 1.0
 CLR = 0.2
 
 
@@ -117,14 +118,17 @@ def main():
     top = rects[0][1]                                   # ADC main rect top
     # T403 right of the AAF output, primary at the left, bottom at the ADC top
     wT, hT = size('T403', 0)
-    t403 = put_c('T403', max(ax1, hf_x1) + 0.4 + wT / 2, top - hT / 2, 0)
+    t403 = put_c('T403', max(ax1, hf_x1) + 0.6 + wT / 2, top - hT / 2, 0)
+    # the lower block starts 1.0 mm under the region top: room for the
+    # shield wall between the HF anti-alias filter and the ADC
+    t2 = top + WALL_DY
     sec_x = max(padxy('T403', n, at=moves['T403'], rot=0)[0] for n in ('4', '6'))
     # U401 rot 0: VINA pins (51/52) under the T403 secondary
     vina_dx = sum(padxy('U401', n, at=(0, 0), rot=0)[0] for n in ('51', '52')) / 2
     wU, hU = size('U401', 0)
     band = 2.4                                           # input band above U401
     ux = sec_x - vina_dx
-    uy = top + band + hU / 2
+    uy = t2 + band + hU / 2
     put_c('U401', ux, uy, 0)
     uy = moves['U401'][1]
     ub = boxes_new['U401']
@@ -132,22 +136,22 @@ def main():
     for ref, pin in (('R421', '51'), ('R422', '52')):
         px = padxy('U401', pin, at=moves['U401'], rot=0)[0]
         w, h = size(ref, 90)
-        put_c(ref, px + (0.55 if pin == '51' else -0.55), top + 0.2 + h / 2, ser_rot(ref))
+        put_c(ref, px + (0.55 if pin == '51' else -0.55), t2 + 0.2 + h / 2, ser_rot(ref))
     w, h = size('C420', 90)
-    put_c('C420', boxes_new['R421'][2] + 0.25 + w / 2, top + 0.2 + h / 2, 90)
+    put_c('C420', boxes_new['R421'][2] + 0.25 + w / 2, t2 + 0.2 + h / 2, 90)
     # channel B: T402 left of U401 at the top, secondary at the right
     wB, hB = size('T402', 0)
-    put_c('T402', ub[0] - 2.6 - wB / 2, top + 0.3 + hB / 2, 0)
+    put_c('T402', ub[0] - 2.6 - wB / 2, t2 + 0.3 + hB / 2, 0)
     tb = boxes_new['T402']
     for ref, pin in (('R426', '62'), ('R427', '61')):
         px = padxy('U401', pin, at=moves['U401'], rot=0)[0]
         w, h = size(ref, 90)
-        put_c(ref, px + (-0.55 if pin == '62' else 0.55), top + 0.2 + h / 2, ser_rot(ref))
+        put_c(ref, px + (-0.55 if pin == '62' else 0.55), t2 + 0.2 + h / 2, ser_rot(ref))
     w, h = size('C422', 90)
-    put_c('C422', boxes_new['R427'][2] + 0.25 + w / 2, top + 0.2 + h / 2, 90)
+    put_c('C422', boxes_new['R427'][2] + 0.25 + w / 2, t2 + 0.2 + h / 2, 90)
     # K401 left of T402, rot 180: pole 1 (common ADCB_SRC) faces T402
     wK, hK = size('K401', 180)
-    put_c('K401', tb[0] - 0.8 - wK / 2, top + 0.3 + hK / 2, 180)
+    put_c('K401', tb[0] - 0.8 - wK / 2, t2 + 0.3 + hK / 2, 180)
     kb = boxes_new['K401']
     # U402 under K401 (coil pins at the bottom at rot 180)
     wD, hD = size('U402', 0)
@@ -157,7 +161,7 @@ def main():
     x = boxes_new['C420'][2] + 0.3
     for ref in ('D401', 'D402'):
         w, h = size(ref, 0)
-        put_c(ref, x + w / 2, top + 0.1 + h / 2, 0)
+        put_c(ref, x + w / 2, t2 + 0.1 + h / 2, 0)
         x += w + 0.3
     x = tb[2]
     for ref in ('D404', 'D403'):
@@ -198,6 +202,14 @@ def main():
         put_c(r, px, ub[3] + 0.3 + h / 2 + row * (h + 0.3), 90)
         last[row] = px
 
+    # K401 coil resistor at the A1 pin (at the bottom for rot 180), upright
+    a1 = padxy('K401', 'A1', at=moves['K401'], rot=180)
+    w, h = size('R423', 90)
+    put_c('R423', kb[0] + w / 2, kb[3] + 0.3 + h / 2, 90)
+    # U402 right of it, still under K401
+    ubx = boxes_new['U402']
+    put_c('U402', boxes_new['R423'][2] + 0.3 + (ubx[2] - ubx[0]) / 2, (ubx[1] + ubx[3]) / 2, 0)
+
     # ---- occupancy: everything else on the board -------------------------
     region_union = rects + [t403]
     park = []
@@ -218,13 +230,15 @@ def main():
         occ.append(bx)
     occ += list(boxes_new.values())
 
+    lower = [(q[0], max(q[1], t2 - 0.2), q[2], q[3]) if q[1] >= top - 0.01 else q for q in rects]
+
     def free(r):
         return all(not (r[0] < o[2] + CLR and o[0] - CLR < r[2] and
                         r[1] < o[3] + CLR and o[1] - CLR < r[3]) for o in occ)
 
     def inside(r):
         return any(r[0] >= q[0] + 0.2 and r[1] >= q[1] + 0.2 and r[2] <= q[2] - 0.2
-                   and r[3] <= q[3] - 0.2 for q in rects + [(t403[2], t403[1], rects[0][2], top + 0.01)])
+                   and r[3] <= q[3] - 0.2 for q in lower + [(t403[2], t403[1], rects[0][2], top + 0.01)])
 
     def cur_pad(ref, num):
         if ref in moves:
@@ -263,11 +277,12 @@ def main():
         nets = [n for _, n, _, _ in pads[ref]]
         rail = [n for n in nets if n in rails]
         if ref.startswith('C') and rail and len(set(nets) - {'GND'}) == 1:
-            cand = sorted((pin_use.get(n2, 0), n2) for n2, nn, _, _ in pads['U401']
-                          if nn == rail[0])
+            cand = sorted((pin_use.get((u, n2), 0), u, n2) for u in ('U401', 'U402')
+                          for n2, nn, _, _ in pads[u] if nn == rail[0])
             if cand:
-                pin_use[cand[0][1]] = cand[0][0] + 1
-                pts = [cur_pad('U401', cand[0][1])]
+                _, u, n2 = cand[0]
+                pin_use[(u, n2)] = cand[0][0] + 1
+                pts = [cur_pad(u, n2)]
             else:
                 pts = targets(ref)
         else:

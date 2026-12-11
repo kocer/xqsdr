@@ -64,6 +64,11 @@ Each band module is a relay with its ladder filter below it
   two rows); the data lines run down to the FPGA.
 - Channel A: the TN line from T403 pin 6 runs down between the pad
   columns of T403 (under the body) to R422, so P and N do not cross.
-- Channel B: P and N cross once between T402 and the ADC pins (the
-  winding pinout and the pin order give a crossing at any rotation).
-  Swapping TP/TN at T402 only inverts the signal; open decision.
+- Channel B: the T402 secondary is swapped in the schematic (dot to the
+  N side, gen_04_adc.py swap_sec): the signal is inverted (no effect on
+  reception) and P/N do not cross between T402 and the ADC pins.
+- The ADC block starts 1.0 mm under the region top: room for the shield
+  wall between the HF anti-alias filter and the ADC.
+- Shield fence 04 is fitted to the placed parts (wall centre 1.1 mm out
+  of the courtyards, tab over T403): tools/fences/regions.py, footprint
+  ShieldFence_Region04_ADC, outline on User.1 (draw_regions.py).

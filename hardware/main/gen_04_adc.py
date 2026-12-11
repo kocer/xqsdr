@@ -223,9 +223,14 @@ XF_A = dict(lib="xqsdr:ADT1-6T", fp="RF_Mini-Circuits:Mini-Circuits_CD637_H5.23m
                     "Sim.Pins": "3=PD 1=P 4=SD 6=S 5=CT"})
 
 
-def input_net(src, tag, vin_p, vin_n, cdiff, xf, cdnp=False):
+def input_net(src, tag, vin_p, vin_n, cdiff, xf, cdnp=False, swap_sec=False):
     V.r(b, "49.9", src, "GND")
     pd, pp, sd, ss, ct, nc = xf["pins"]
+    if swap_sec:
+        # Secondary dot to the N side: the signal is inverted (180 deg, no
+        # effect on reception) and the P/N lines do not cross between the
+        # transformer and the ADC pins on the board (layout, 2026-12-11).
+        sd, ss = ss, sd
     b.ic(xf["lib"], xf["mpn"],
          {pd: src, pp: "GND", sd: f"{tag}_TP", ss: f"{tag}_TN", ct: "ADC_VCM", nc: "NC"},
          prefix="T", fp=xf["fp"], fields=dict(xf["fields"]))
@@ -243,7 +248,8 @@ input_net("RF_HF_AAF_OUT", "ADCA", "ADC_VINA_P", "ADC_VINA_N", "22pF", XF_A)
 V.relay(b, "ADCB_K", "ADCB_K_L", "ADCB_SRC", "IF_RX_AMP", "RF_CPL_IN",
         "RF_CPL_IN", "ADCB_CPL_T", "NC")
 V.r(b, "49.9", "ADCB_CPL_T", "GND")
-input_net("ADCB_SRC", "ADCB", "ADC_VINB_P", "ADC_VINB_N", "12pF", XF_B, cdnp=True)
+input_net("ADCB_SRC", "ADCB", "ADC_VINB_P", "ADC_VINB_N", "12pF", XF_B, cdnp=True,
+          swap_sec=True)
 # Channel 2: LW/MW input and output relays of sheet 03 (HFRX_LF_ON, coil
 # net HFRX_KL_L, 2 x 21 mA; the sheet 03 driver has no free channel).
 V.driver(b, ["ADCB_SEL", "HFRX_LF_ON"] + ["GND"] * 5, ["ADCB_K_L", "HFRX_KL_L"] + ["NC"] * 5)

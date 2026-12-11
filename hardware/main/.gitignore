@@ -4,3 +4,4 @@ erc.rpt
 fp-info-cache
 *.lck
 .build.lock
+.history/

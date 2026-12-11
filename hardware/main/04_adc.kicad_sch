@@ -5487,29 +5487,6 @@
 			)
 		)
 	)
-	(global_label "ADCB_TN"
-		(shape bidirectional)
-		(at 447.04 180.34 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "2b1893da-8446-5840-b58f-b0f69ff86631")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 447.04 180.34 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "1V8_A"
 		(shape bidirectional)
 		(at 345.44 223.52 0)
@@ -7304,29 +7281,6 @@
 			)
 		)
 	)
-	(global_label "ADCB_TP"
-		(shape bidirectional)
-		(at 447.04 177.8 0)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "9fd922ae-a655-5961-9c94-ee846ae2ed23")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 447.04 177.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "ADC_OEB"
 		(shape bidirectional)
 		(at 236.22 120.65 0)
@@ -7340,6 +7294,29 @@
 		(uuid "a401e67d-00ca-5240-8b6a-5c88c985ab0b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 236.22 120.65 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "ADCB_TP"
+		(shape bidirectional)
+		(at 447.04 180.34 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a6cb0c89-9536-5362-a675-067a44a1aa25")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 447.04 180.34 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7501,6 +7478,29 @@
 		(uuid "ad837de1-f4bf-5d63-aab6-fe2ca3754adf")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 201.93 105.41 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "ADCB_TN"
+		(shape bidirectional)
+		(at 447.04 177.8 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "b371ad4e-a62f-5e33-b389-c979bf789fae")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 447.04 177.8 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
