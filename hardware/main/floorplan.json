@@ -12,7 +12,7 @@
    155.0,
    110.0
   ],
-  "note": "2026-12-11: live 200 x 180 mm (user); WB RX 57.7 mm high; floorplan.json is the source of truth, mkpcb.py only builds a fresh board."
+  "note": "2026-12-11: live 200 x 180 mm (user); WB RX 57.7 mm high; floorplan.json is the source of truth, mkpcb.py only builds a fresh board. Right half re-planned 2026-12-11: expansion next to the FPGA, power bottom right."
  },
  "edges": {
   "left": "RF: RX SMAs (top), RJ45 to PA (middle), TX SMAs (bottom)",
@@ -138,7 +138,7 @@
      159.35,
      30.55,
      200.0,
-     35.64
+     38.5
     ]
    ],
    "shield_frame": false,
@@ -155,8 +155,8 @@
     [
      99.87,
      63.64,
-     159.35,
-     136.91
+     157.0,
+     145.0
     ]
    ],
    "shield_frame": false,
@@ -247,12 +247,6 @@
      136.91,
      123.1,
      180.0
-    ],
-    [
-     123.1,
-     136.91,
-     159.35,
-     142.0
     ]
    ],
    "shield_frame": true,
@@ -310,8 +304,8 @@
    "rects": [
     [
      123.1,
-     142.0,
-     168.65,
+     145.0,
+     157.0,
      180.0
     ]
    ],
@@ -327,14 +321,8 @@
    "title": "Power",
    "rects": [
     [
-     170.97,
-     35.64,
-     200.0,
-     114.36
-    ],
-    [
-     168.65,
-     142.0,
+     157.0,
+     110.0,
      200.0,
      180.0
     ]
@@ -351,16 +339,10 @@
    "title": "Expansion P1/P2",
    "rects": [
     [
-     159.35,
-     33.09,
-     170.97,
-     142.0
-    ],
-    [
-     170.97,
-     114.36,
-     196.52,
-     142.0
+     157.0,
+     38.5,
+     200.0,
+     110.0
     ]
    ],
    "shield_frame": false,
@@ -441,7 +423,7 @@
   },
   {
    "ref": "J201",
-   "x": 157.03,
+   "x": 140.0,
    "y": 177.46,
    "rot": 270,
    "fixed": true,
@@ -621,17 +603,17 @@
   },
   {
    "ref": "P901",
-   "x": 196.71,
-   "y": 37.8,
+   "x": 162.0,
+   "y": 40.5,
    "rot": 0,
    "fixed": true,
-   "edge": "right",
-   "note": "expansion header 2x20 female 11.05 mm"
+   "edge": "",
+   "note": "expansion header 2x20 female 11.05 mm, next to the FPGA (add-on boards stack on top)"
   },
   {
    "ref": "P902",
-   "x": 166.61,
-   "y": 37.8,
+   "x": 172.0,
+   "y": 40.5,
    "rot": 0,
    "fixed": false,
    "edge": "",
