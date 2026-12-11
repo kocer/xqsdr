@@ -62,11 +62,16 @@ Each band module is a relay with its ladder filter below it
   The K401 inputs (IF_RX_AMP, RF_CPL_IN) come from the left on L3.
 - Data series resistors at their pins (right side: two columns, bottom:
   two rows); the data lines run down to the FPGA.
-- Channel A: the TN line from T403 pin 6 runs down between the pad
-  columns of T403 (under the body) to R422, so P and N do not cross.
-- Channel B: the T402 secondary is swapped in the schematic (dot to the
-  N side, gen_04_adc.py swap_sec): the signal is inverted (no effect on
-  reception) and P/N do not cross between T402 and the ADC pins.
+- Both transformer secondaries are swapped in the schematic (dot to the
+  N side, gen_04_adc.py swap_sec): both channels are inverted the same
+  way (no effect on reception) and P/N do not cross on the board.
+- R420 (AAF output termination) at the T403 primary, inside the fence
+  tab; the AAF column ends 1.6 mm earlier for it and the wall.
+- K312 rot 180: pin 11 (AAF input) faces the AAF.
+- Known compromise (one-side assembly): the 1V8_A capacitors sit 3.5-8 mm
+  from the supply pins (all on the U401 top edge with the inputs); each
+  gets its own via to the plane. VREF and VCM capacitors are in the
+  middle of the input band, at the pins.
 - The ADC block starts 1.0 mm under the region top: room for the shield
   wall between the HF anti-alias filter and the ADC.
 - Shield fence 04 is fitted to the placed parts (wall centre 1.1 mm out

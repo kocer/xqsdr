@@ -141,14 +141,12 @@ def main():
     put_c('C420', boxes_new['R421'][2] + 0.25 + w / 2, t2 + 0.2 + h / 2, 90)
     # channel B: T402 left of U401 at the top, secondary at the right
     wB, hB = size('T402', 0)
-    put_c('T402', ub[0] - 2.6 - wB / 2, t2 + 0.3 + hB / 2, 0)
+    put_c('T402', ub[0] - 6.0 - wB / 2, t2 + 0.3 + hB / 2, 0)
     tb = boxes_new['T402']
     for ref, pin in (('R426', '62'), ('R427', '61')):
         px = padxy('U401', pin, at=moves['U401'], rot=0)[0]
         w, h = size(ref, 90)
         put_c(ref, px + (-0.55 if pin == '62' else 0.55), t2 + 0.2 + h / 2, ser_rot(ref))
-    w, h = size('C422', 90)
-    put_c('C422', boxes_new['R427'][2] + 0.25 + w / 2, t2 + 0.2 + h / 2, 90)
     # K401 left of T402, rot 180: pole 1 (common ADCB_SRC) faces T402
     wK, hK = size('K401', 180)
     put_c('K401', tb[0] - 0.8 - wK / 2, t2 + 0.3 + hK / 2, 180)
@@ -159,15 +157,20 @@ def main():
 
     # clamps: channel A right of C420 in the input band, channel B under T402
     x = boxes_new['C420'][2] + 0.3
-    for ref in ('D401', 'D402'):
-        w, h = size(ref, 0)
-        put_c(ref, x + w / 2, t2 + 0.1 + h / 2, 0)
+    for ref in ('D401', 'D402'):                    # channel A: right of C420
+        w, h = size(ref, 90)
+        put_c(ref, x + w / 2, t2 + 0.1 + h / 2, 90)
         x += w + 0.3
-    x = tb[2]
-    for ref in ('D404', 'D403'):
-        w, h = size(ref, 0)
-        put_c(ref, x - w / 2, tb[3] + 0.3 + h / 2, 0)
+    x = ub[0] - 0.3
+    for ref in ('D404', 'D403'):                    # channel B: in the channel left of U401
+        w, h = size(ref, 90)
+        put_c(ref, x - w / 2, t2 + 0.1 + h / 2, 90)
         x -= w + 0.3
+    # VREF and VCM decoupling in the free middle of the input band, at their pins
+    for ref, pin, row in (('C403', '55', 0), ('C404', '57', 1)):
+        px = padxy('U401', pin, at=moves['U401'], rot=0)[0]
+        w, h = size(ref, 0)
+        put_c(ref, ux, ub[1] - 0.15 - h / 2 - row * (h + 0.2), 0)   # middle of the band
     # data series resistors at their pins: right side (2 staggered columns),
     # bottom side (2 staggered rows); the data lines then run down to the FPGA
     dres = {}
@@ -205,10 +208,13 @@ def main():
     # K401 coil resistor at the A1 pin (at the bottom for rot 180), upright
     a1 = padxy('K401', 'A1', at=moves['K401'], rot=180)
     w, h = size('R423', 90)
-    put_c('R423', kb[0] + w / 2, kb[3] + 0.3 + h / 2, 90)
-    # U402 right of it, still under K401
-    ubx = boxes_new['U402']
-    put_c('U402', boxes_new['R423'][2] + 0.3 + (ubx[2] - ubx[0]) / 2, (ubx[1] + ubx[3]) / 2, 0)
+    put_c('R423', kb[2] - w / 2, kb[3] + 0.3 + h / 2, 90)          # under A1 (right)
+    ubx = boxes_new['U402']                                        # driver: under A2 (left)
+    put_c('U402', kb[0] + (ubx[2] - ubx[0]) / 2, (ubx[1] + ubx[3]) / 2, 0)
+    # AAF output termination at the T403 primary (pin 3), left of T403
+    p3 = padxy('T403', '3', at=moves['T403'], rot=0)
+    w, h = size('R420', 90)
+    put_c('R420', t403[0] - 0.3 - w / 2, min(p3[1], top - 0.2 - h / 2), 90)
 
     # ---- occupancy: everything else on the board -------------------------
     region_union = rects + [t403]
@@ -277,7 +283,7 @@ def main():
         nets = [n for _, n, _, _ in pads[ref]]
         rail = [n for n in nets if n in rails]
         if ref.startswith('C') and rail and len(set(nets) - {'GND'}) == 1:
-            cand = sorted((pin_use.get((u, n2), 0), u, n2) for u in ('U401', 'U402')
+            cand = sorted((pin_use.get((u, n2), 0), u, n2) for u in ('U401', 'U402', 'T402', 'T403')
                           for n2, nn, _, _ in pads[u] if nn == rail[0])
             if cand:
                 _, u, n2 = cand[0]
@@ -286,7 +292,12 @@ def main():
             else:
                 pts = targets(ref)
         else:
-            pts = targets(ref)
+            unets = {nn for _, nn, _, _ in pads['U401']} - {'GND', ''}
+            mine = [n for n in nets if n in unets]
+            if mine:
+                pts = [cur_pad('U401', n2) for n2, nn, _, _ in pads['U401'] if nn in mine]
+            else:
+                pts = targets(ref)
         if pts:
             tx = sum(p[0] for p in pts) / len(pts)
             ty = sum(p[1] for p in pts) / len(pts)

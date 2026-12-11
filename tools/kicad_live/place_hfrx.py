@@ -556,11 +556,12 @@ def main(dry=False):
     sup = [r for r in ('C359', 'C361', 'L320') if r in rest]   # preamp supply; small caps over the A1 pin
     snake(sup, kx0, y2, ax0 - 0.6, ybot - info['K312']['h'] - 1.6, gap=0.3)   # room for R321
     put('K312', kx0, ybot - info['K312']['h'])
+    rots['K312'] = 180                 # pole 1 (pin 11, AAF input) at the right side, towards the AAF
     aafpool = {r for r in rest if any(n in ('RF_HF_AAF_IN', 'RF_HF_AAF_OUT') or
                                       n.startswith('HFRX_AAF_') for n in netset(r))
                and re.match(r'^[CL]', r)}
     stg_aaf, _ = stages('RF_HF_AAF_IN', 'RF_HF_AAF_OUT', aafpool)
-    aaf_w = X1 - m - ax0
+    aaf_w = X1 - m - ax0 - 1.6                       # room for R420 + the ADC fence wall
     # left to right from K312 pin 11; the output ends at the right, above the
     # ADC input transformer T403 and the ADC channel A pins
     layout(stg_aaf, ax0, y3, aaf_w, commit=True)      # may use the extension to YEXT

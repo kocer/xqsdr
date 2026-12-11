@@ -242,7 +242,8 @@ def input_net(src, tag, vin_p, vin_n, cdiff, xf, cdnp=False, swap_sec=False):
     V.rail_clamp(b, "BAT15", vin_n, "1V8_A")
 
 
-input_net("RF_HF_AAF_OUT", "ADCA", "ADC_VINA_P", "ADC_VINA_N", "22pF", XF_A)
+input_net("RF_HF_AAF_OUT", "ADCA", "ADC_VINA_P", "ADC_VINA_N", "22pF", XF_A,
+          swap_sec=True)
 
 # channel B source relay
 V.relay(b, "ADCB_K", "ADCB_K_L", "ADCB_SRC", "IF_RX_AMP", "RF_CPL_IN",
