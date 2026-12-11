@@ -165,12 +165,18 @@ module xq_gpif #(
         for (ri = 1; ri < 16; ri = ri + 1) rp_i[ri] <= rp_i[ri-1];
     end
     wire [7:0] ret_i = rp_i[rd_lat];
-    reg        chk_v = 1'b0, chk_bad = 1'b0;
+    reg        chk_v = 1'b0, chk_bad = 1'b0, ck_v = 1'b0;
+    reg [15:0] ck_d = 0;
+    reg [7:0]  ck_i = 0;
     reg [15:0] chk_w = 0;
     always @(posedge clk) begin
-        chk_v   <= ret_v && !ret_t && train && !rst && !train_clr;
-        chk_bad <= (din != {8'd0, ret_i});
-        chk_w   <= din;
+        // two stages (timing): sample, then compare
+        ck_v    <= ret_v && !ret_t && train && !rst && !train_clr;
+        ck_d    <= din;
+        ck_i    <= ret_i;
+        chk_v   <= ck_v && !rst && !train_clr;
+        chk_bad <= (ck_d != {8'd0, ck_i});
+        chk_w   <= ck_d;
     end
     always @(posedge clk) begin
         tx_wr  <= ret_v && !ret_t && !train && !rst;

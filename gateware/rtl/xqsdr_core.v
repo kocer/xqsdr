@@ -107,7 +107,20 @@ module xqsdr_core #(
     reg         reg_wr = 1'b0;
     reg  [15:0] wa = 0;
     reg  [31:0] rwd = 0;
-    always @(posedge clk100) begin reg_wr <= c_wr; wa <= ra; rwd <= c_wd; end
+    // flags of the write data, made in the same stage (wide compares off the
+    // decode path: timing)
+    reg wd_z3 = 1'b0, wd_z4 = 1'b0, wd_z13 = 1'b0, wd_zero = 1'b0, wd_gold = 1'b0, wd_limt = 1'b0;
+    reg [4:0] wd_log = 0;                // one-hot: bits 31:8, 7, 6, 5, 4 not zero
+    always @(posedge clk100) begin
+        reg_wr <= c_wr; wa <= ra; rwd <= c_wd;
+        wd_z3   <= (c_wd[31:3] == 0);
+        wd_z4   <= (c_wd[31:4] == 0);
+        wd_z13  <= (c_wd[31:13] == 0);
+        wd_zero <= (c_wd == 32'd0);
+        wd_gold <= (c_wd == 32'h474F4C44);
+        wd_limt <= (c_wd == 32'h4C494D54);
+        wd_log  <= {|c_wd[31:8], c_wd[7], c_wd[6], c_wd[5], c_wd[4]};
+    end
     reg  [31:0] rrd = 0;
     genvar gi;
 
@@ -371,10 +384,11 @@ module xqsdr_core #(
     xq_bus_sync #(.W(64)) u_sta (.src_clk(clk100), .src_load(reg_wr && (wa == 16'h0025 || wa == 16'h0026)),
         .src_d(r_rxst_n), .dst_clk(clk_adc), .dst_q(rxst_a), .dst_upd());
     // start: enable, and the start time reached (STREAM_CTRL bit 2)
-    reg rx_go = 1'b0;
+    reg rx_go = 1'b0, st_hit = 1'b0;
+    always @(posedge clk_adc) st_hit <= (adc_ts >= rxst_a);   // registered 64-bit compare
     always @(posedge clk_adc) begin
         if (rst_adc || !c_en) rx_go <= 1'b0;
-        else if (!c_sten || adc_ts >= rxst_a) rx_go <= 1'b1;
+        else if (!c_sten || st_hit) rx_go <= 1'b1;
     end
     wire rst_s;
     xq_rst_sync u_rs (.clk(clk_adc), .arst(rx_arst || !rx_go), .rst(rst_s));
@@ -461,12 +475,20 @@ module xqsdr_core #(
     always @(posedge clk_dac_i) pps_d_d <= pps_d;
     wire pps_d_ev = pps_d && !pps_d_d;
     reg [63:0] t_dac = 0;
+    // 64-bit count in two halves (timing at 160 MHz): the carry into the
+    // high half is prepared in the clock without a tick (t_ph = 0)
+    reg lo_full = 1'b0, t_ld = 1'b0;
     always @(posedge clk_dac_i) begin
-        if ((tl_d_upd && tl_d[64]) || (tl_d_arm && pps_d_ev)) begin
+        lo_full <= (t_dac[31:0] == 32'hFFFF_FFFF);
+        t_ld <= (tl_d_upd && tl_d[64]) || (tl_d_arm && pps_d_ev);   // one clock later (fan-out)
+        if (t_ld) begin
             t_dac <= tl_d[63:0]; t_ph <= 1'b0;
         end else begin
             t_ph <= ~t_ph;
-            if (t_ph) t_dac <= t_dac + 1'b1;
+            if (t_ph) begin
+                t_dac[31:0]  <= t_dac[31:0] + 1'b1;
+                t_dac[63:32] <= t_dac[63:32] + {31'd0, lo_full};
+            end
         end
         if (tl_d_upd) tl_d_arm <= tl_d[65];
         else if (pps_d_ev) tl_d_arm <= 1'b0;
@@ -589,18 +611,23 @@ module xqsdr_core #(
     reg [27:0] pps_age = 28'hFFFFFFF;
     reg [15:0] cal_s = 16'hFFFF;
     reg [26:0] s_cnt = 0;
-    reg        pps_ok = 1'b0, was_cal = 1'b0;
-    reg signed [31:0] xo_ppb = 0;
-    wire signed [31:0] xo_err = $signed(pps160) - 32'sd160000000;
+    reg        pps_ok = 1'b0, was_cal = 1'b0, pps_ev = 1'b0, s_tick = 1'b0;
+    reg signed [31:0] xo_ppb = 0, xo_e = 0;
+    // registered stages (timing): event, error, scaled error
     always @(posedge clk100) begin
         pps_seq_d <= pps_seq;
-        if (pps_seq != pps_seq_d) begin
+        pps_ev    <= (pps_seq != pps_seq_d);
+        xo_e      <= $signed(pps160) - 32'sd160000000;
+        s_tick    <= (s_cnt == 27'd99999998);
+        s_cnt     <= (s_cnt == 27'd99999999 || pps_ev) ? 27'd0 : s_cnt + 1'b1;
+    end
+    always @(posedge clk100) begin
+        if (pps_ev) begin
             pps_age <= 0;
-            if (pps_ok) begin xo_ppb <= ((xo_err <<< 4) + (xo_err <<< 3) + xo_err) >>> 2; was_cal <= 1'b1; cal_s <= 0; s_cnt <= 0; end
+            if (pps_ok) begin xo_ppb <= ((xo_e <<< 4) + (xo_e <<< 3) + xo_e) >>> 2; was_cal <= 1'b1; cal_s <= 0; end
         end else begin
             if (pps_age != 28'hFFFFFFF) pps_age <= pps_age + 1'b1;
-            if (s_cnt == 27'd99999999) begin s_cnt <= 0; if (cal_s != 16'hFFFF) cal_s <= cal_s + 1'b1; end
-            else s_cnt <= s_cnt + 1'b1;
+            if (s_tick && cal_s != 16'hFFFF) cal_s <= cal_s + 1'b1;
         end
         pps_ok <= (pps_age < 28'd150000000);
     end
@@ -736,8 +763,13 @@ module xqsdr_core #(
     wire u0_v, u1_v, u2_v, u0_f, u1_f, u2_f, u0_o, u1_o, u2_o, pa_de, pa_tx, gps_txd, exp_txd;
     wire u_push0 = reg_wr && wa == 16'h00A0, u_push1 = reg_wr && wa == 16'h0091;
     wire u_push2 = reg_wr && wa == 16'h0130;
-    wire u_pop0 = reg_rd && ra == 16'h00A1, u_pop1 = reg_rd && ra == 16'h0090;
-    wire u_pop2 = reg_rd && ra == 16'h0130;
+    // pops one clock after the read strobe (the read stage 1 has the byte)
+    reg  u_pop0 = 1'b0, u_pop1 = 1'b0, u_pop2 = 1'b0;
+    always @(posedge clk100) begin
+        u_pop0 <= reg_rd && ra == 16'h00A1;
+        u_pop1 <= reg_rd && ra == 16'h0090;
+        u_pop2 <= reg_rd && ra == 16'h0130;
+    end
     reg  [15:0] div_gps = 16'd10417;
     wire [31:0] div_q;
     wire div_busy;
@@ -862,10 +894,17 @@ module xqsdr_core #(
     // DELAYF: ADC data (0x0109) and GPIF DQ (0x0104). Write: bit 0 = load the
     // start value, bit 1 = one tap up, bit 2 = one tap down.
     wire [6:0] d_pos;
-    xq_dly_ctl #(.START(32)) u_dadc (.clk(clk100), .wr(reg_wr && wa == 16'h0109), .cmd(rwd[2:0]),
+    // delay commands one clock after the decode (timing)
+    reg       dw_adc = 1'b0, dw_gp = 1'b0;
+    reg [2:0] dc_adc = 0, dc_gp = 0;
+    always @(posedge clk100) begin
+        dw_adc <= reg_wr && wa == 16'h0109;  dc_adc <= rwd[2:0];
+        dw_gp  <= (reg_wr && wa == 16'h0104) || t_dwr;
+        dc_gp  <= t_dwr ? t_dcmd : rwd[2:0];
+    end
+    xq_dly_ctl #(.START(32)) u_dadc (.clk(clk100), .wr(dw_adc), .cmd(dc_adc),
         .loadn(dly_loadn), .move(dly_move), .dir(dly_dir), .pos(d_pos));
-    xq_dly_ctl #(.START(16)) u_dgp (.clk(clk100), .wr((reg_wr && wa == 16'h0104) || t_dwr),
-        .cmd(t_dwr ? t_dcmd : rwd[2:0]),
+    xq_dly_ctl #(.START(16)) u_dgp (.clk(clk100), .wr(dw_gp), .cmd(dc_gp),
         .loadn(gd_loadn), .move(gd_move), .dir(gd_dir), .pos(g_pos));
 
     // =====================================================================
@@ -912,21 +951,32 @@ module xqsdr_core #(
     endfunction
     reg addr_ok_r = 1'b0, wr_ok_r = 1'b0;
     // a limit above the current value needs the unlock and no transmit
-    wire [12:0] lim_new = (c_wd > 32'd8191) ? 13'd8191 : c_wd[12:0];
     reg  [12:0] lim_cur = 0;                     // registered (ra is stable 3 clocks before)
     always @(posedge clk100) lim_cur <= (ra[2:0] == 3'd0) ? 13'd0 : r_lim[ra[2:0]];
-    wire lim_up = (ra >= 16'h0151 && ra <= 16'h0157) && (lim_new > lim_cur) &&
-                  !(r_limunl && !s_txa && !s_armed);
+
     assign addr_ok = addr_ok_r;
     assign wr_ok = wr_ok_r;
     // refused: read-only register, PTT_ARM with a bad key or time-out
     wire arm_ok = (c_wd == 32'd0) ||
                   (c_wd[31:16] == 16'hA55A && c_wd[15:0] >= 16'd100 && c_wd[15:0] <= 16'd1000);
+    // two stages (timing): terms, then the result
+    reg ro_r = 1'b0, arm_bad_r = 1'b0, lim_rng_r = 1'b0, lim_gt_r = 1'b0, unl_ok_r = 1'b0;
+    reg lim_hi_r = 1'b0, wd_hi13_r = 1'b0;
     always @(posedge clk100) begin
         addr_ok_r <= a_valid(ra);
-        wr_ok_r   <= !a_ro(ra) && !(ra == 16'h0080 && !arm_ok) && !lim_up;
+        ro_r      <= a_ro(ra);
+        arm_bad_r <= (ra == 16'h0080) && !arm_ok;
+        lim_rng_r <= (ra >= 16'h0151 && ra <= 16'h0157);
+        lim_hi_r  <= (|c_wd[31:13]) && (lim_cur != 13'h1FFF);   // > 8191: clamps to 8191
+        lim_gt_r  <= (c_wd[12:0] > lim_cur);
+        unl_ok_r  <= r_limunl && !s_txa && !s_armed;
+        wr_ok_r   <= !ro_r && !arm_bad_r &&
+                     !(lim_rng_r && (lim_hi_r || (lim_gt_r && !wd_hi13_r)) && !unl_ok_r);
+        wd_hi13_r <= |c_wd[31:13];
     end
-    assign bus_busy = adc_busy || lo_busy || att_busy || fl_busy || gq_busy || ph_busy;
+    reg bus_busy_r = 1'b0;               // registered (timing; the command channel waits 6 clocks first)
+    always @(posedge clk100) bus_busy_r <= adc_busy || lo_busy || att_busy || fl_busy || gq_busy || ph_busy;
+    assign bus_busy = bus_busy_r;
 
     // =====================================================================
     // SYS_ERROR (W1C). Bits 2-5, 10, 11 and 3 come from the PTT block (its
@@ -947,7 +997,7 @@ module xqsdr_core #(
     // =====================================================================
     // Register writes
     // =====================================================================
-    reg t_act_d = 1'b0;
+    reg t_act_d = 1'b0, rf_rst = 1'b0;
     always @(posedge clk100) begin
         adc_go <= 1'b0; lo_go <= 1'b0; att_go <= 1'b0; fl_go <= 1'b0; fl_push <= 1'b0;
         fl_pop <= 1'b0; train_clr <= 1'b0; gp_go <= 1'b0; div_go <= 1'b0;
@@ -974,12 +1024,7 @@ module xqsdr_core #(
             if (reg_wr) case (wa)
                 // 8.1
                 16'h0004: r_scratch <= rwd;
-                16'h0005: if (rwd[2]) begin
-                    r_bpf <= 0; r_att <= 0; r_pre <= 1'b0; r_wbarm <= 0; r_lna <= 2'b11; r_if <= 1'b0;
-                    r_bt <= 1'b0; r_adcb <= 1'b0; r_loop <= 0; r_wide <= 1'b0; r_rxpath <= 1'b0; r_pwr <= 0;
-                    r_lo1 <= 0; r_lo2 <= 0; r_txpath <= 0; r_wbtxarm <= 0; r_wbtxpre <= 1'b0;
-                    r_paband <= 0; r_ptt <= 1'b0;
-                end
+                16'h0005: ;                      // SYS_RESET bit 2: one clock later (rf_rst)
                 16'h0007: begin
                     e_lat <= e_lat & ~rwd[15:0];
                     r_clr_mask <= ptt_mask(rwd); clr_tgl <= ~clr_tgl;
@@ -992,11 +1037,10 @@ module xqsdr_core #(
                 // 8.3
                 16'h0020: r_sctl <= rwd[2:0];
                 16'h0021: begin r_fmt <= (rwd[1:0] == 2'd3) ? 2'd0 : rwd[1:0]; r_rawb <= rwd[4]; end
-                16'h0022: r_rlog <= (rwd >= 32'd256) ? 3'd7 : (rwd >= 32'd128) ? 3'd6 :
-                                    (rwd >= 32'd64) ? 3'd5 : (rwd >= 32'd32) ? 3'd4 :
-                                    (rwd >= 32'd16) ? 3'd3 : 3'd2;
-                16'h0023: r_tlog <= (rwd >= 32'd256) ? 3'd7 : (rwd >= 32'd128) ? 3'd6 :
-                                    (rwd >= 32'd64) ? 3'd5 : (rwd >= 32'd32) ? 3'd4 : 3'd3;
+                16'h0022: r_rlog <= wd_log[4] ? 3'd7 : wd_log[3] ? 3'd6 : wd_log[2] ? 3'd5 :
+                                    wd_log[1] ? 3'd4 : wd_log[0] ? 3'd3 : 3'd2;
+                16'h0023: r_tlog <= wd_log[4] ? 3'd7 : wd_log[3] ? 3'd6 : wd_log[2] ? 3'd5 :
+                                    wd_log[1] ? 3'd4 : 3'd3;
                 16'h0025: r_rxst[31:0]  <= rwd;
                 16'h0026: r_rxst[63:32] <= rwd;
                 // 8.4
@@ -1014,12 +1058,12 @@ module xqsdr_core #(
                 16'h003C: r_dc <= rwd;
                 // 8.5
                 16'h0040: r_rxpath <= rwd[0];
-                16'h0041: r_bpf <= (rwd > 32'd7) ? 3'd0 : rwd[2:0];   // 7 = LW/MW
+                16'h0041: r_bpf <= wd_z3 ? rwd[2:0] : 3'd0;            // 7 = LW/MW
                 16'h0042: if (!att_busy) begin
                     r_att <= rwd[5:0]; att_go <= 1'b1; att_w <= {rwd[5:0], 26'd0};
                 end
                 16'h0043: r_pre <= rwd[0];
-                16'h0044: r_wbarm <= (rwd > 32'd8) ? 4'd0 : rwd[3:0];
+                16'h0044: r_wbarm <= (wd_z4 && rwd[3:0] <= 4'd8) ? rwd[3:0] : 4'd0;
                 16'h0045: r_lna <= rwd[1:0];
                 16'h0046: r_if <= rwd[0];
                 16'h0047: r_bt <= rwd[0] && !s_btfault;
@@ -1028,7 +1072,7 @@ module xqsdr_core #(
                 16'h004A: r_wide <= rwd[0];
                 // 8.6
                 16'h0050: r_txpath <= rwd[1:0];
-                16'h0051: r_wbtxarm <= (rwd > 32'd8) ? 4'd0 : rwd[3:0];
+                16'h0051: r_wbtxarm <= (wd_z4 && rwd[3:0] <= 4'd8) ? rwd[3:0] : 4'd0;
                 16'h0052: r_wbtxpre <= rwd[0];
                 16'h0053: r_paband <= rwd[2:0];
                 // 8.7
@@ -1038,7 +1082,7 @@ module xqsdr_core #(
                     lo_go <= 1'b1; lo_sel <= wa[4]; lo_w <= rwd; lo_rb <= (rwd[2:0] == 3'd6);
                 end
                 // 8.8
-                16'h0080: if (rwd == 32'd0) disarm_tgl <= ~disarm_tgl;
+                16'h0080: if (wd_zero) disarm_tgl <= ~disarm_tgl;
                           else begin r_hb_ms <= rwd[9:0]; arm_tgl <= ~arm_tgl; end
                 16'h0081: hb_tgl <= ~hb_tgl;
                 16'h0082: r_ptt <= rwd[0];
@@ -1068,15 +1112,23 @@ module xqsdr_core #(
                 16'h0141: r_faddr <= rwd[23:0];
                 16'h0142: begin fl_push <= 1'b1; fl_wd <= rwd; end
                 16'h0143: begin r_fdiv <= (rwd[7:0] < 8'd2) ? 8'd2 : rwd[7:0]; r_frel <= rwd[8]; end
-                16'h0144: r_funl <= (rwd == 32'h474F4C44);
-                16'h0150: r_limunl <= (rwd == 32'h4C494D54);           // "LIMT"
+                16'h0144: r_funl <= wd_gold;
+                16'h0150: r_limunl <= wd_limt;                         // "LIMT"
                 16'h0151, 16'h0152, 16'h0153, 16'h0154, 16'h0155, 16'h0156, 16'h0157: begin
-                    r_lim[wa[2:0]] <= (rwd > 32'd8191) ? 13'd8191 : rwd[12:0];
+                    r_lim[wa[2:0]] <= wd_z13 ? rwd[12:0] : 13'd8191;
                     r_limunl <= 1'b0;                              // one write per unlock
                 end
                 default: ;
             endcase
             if (reg_rd && ra == 16'h0142) fl_pop <= fl_rv;
+            // SYS_RESET bit 2: RF control registers to the reset values
+            rf_rst <= reg_wr && wa == 16'h0005 && rwd[2];
+            if (rf_rst) begin
+                r_bpf <= 0; r_att <= 0; r_pre <= 1'b0; r_wbarm <= 0; r_lna <= 2'b11; r_if <= 1'b0;
+                r_bt <= 1'b0; r_adcb <= 1'b0; r_loop <= 0; r_wide <= 1'b0; r_rxpath <= 1'b0; r_pwr <= 0;
+                r_lo1 <= 0; r_lo2 <= 0; r_txpath <= 0; r_wbtxarm <= 0; r_wbtxpre <= 1'b0;
+                r_paband <= 0; r_ptt <= 1'b0;
+            end
             if (reg_rd && ra == 16'h0010) tnow_hi <= tnow_s[63:32];
             if (reg_rd && ra == 16'h0015) ppst_hi <= ts_pps[63:32];
         end

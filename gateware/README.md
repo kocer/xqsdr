@@ -87,11 +87,11 @@ RX_DECIM = 2**(rlog + 1), DECIM_CAPS 0x1F8 (PROTOCOL.md 6).
 | RX_DECIM | Output rate | Usable band (+-0.4 fs) | CS16 bytes/s | DDC_DELAY (ticks) |
 |---|---|---|---|---|
 | 8 | 10 MSPS | +-4 MHz | 40 MB/s | 134 |
-| 16 | 5 MSPS | +-2 MHz | 20 MB/s | 237 |
+| 16 | 5 MSPS | +-2 MHz | 20 MB/s | 239 |
 | 32 | 2.5 MSPS | +-1 MHz | 10 MB/s | 445 |
-| 64 | 1.25 MSPS | +-500 kHz | 5 MB/s | 861 |
+| 64 | 1.25 MSPS | +-500 kHz | 5 MB/s | 863 |
 | 128 | 625 kSPS | +-250 kHz | 2.5 MB/s | 1693 |
-| 256 | 312.5 kSPS | +-125 kHz | 1.25 MB/s | 3357 |
+| 256 | 312.5 kSPS | +-125 kHz | 1.25 MB/s | 3359 |
 
 Why this set: GPIF II at 16 bit and 100 MHz gives 200 MB/s on one
 half-duplex bus (budget 170 MB/s, PROTOCOL.md 6). 10 MSPS RX plus 10 MSPS
@@ -146,7 +146,7 @@ offset binary (AD9744 straight binary).
 | TX_INTERP | 16 | 32 | 64 | 128 | 256 |
 |---|---|---|---|---|---|
 | Input rate | 10 MSPS | 5 MSPS | 2.5 MSPS | 1.25 MSPS | 625 kSPS |
-| DUC_DELAY (ticks) | 100 | 176 | 320 | 624 | 1232 |
+| DUC_DELAY (ticks) | 101 | 177 | 321 | 625 | 1233 |
 
 - RF gate low (no PTT): both DACs at mid-scale within 3 clocks; stream
   samples are still taken and dropped (PROTOCOL.md 10.1 rule 7).
@@ -499,6 +499,37 @@ Timing work done (each item found by a run, see `syn/report.py`):
   counters), FIR start test, FIR operand select (two 4:1 stages), FIR
   output scaling, CIC interpolator input, mixer sums, equaliser sums,
   LUT multiplier sign term, DAC formatting, GPIF training compare.
+
+### Timing closure work (after v1, 2026-12-11)
+
+Pipelined (each from a critical path of a run; all sims still pass):
+DDC output window (shift, then round and saturate), DUC filter reset
+(separate register), PPS/calibration counters, 64-bit TX time counter
+(two halves) and timed-start compare (16-bit quarters, local copy), RX
+start-time compare, DAC band-limit clamp (compare, then select), write
+data flags (wide compares made when the data is captured), write
+permission check (two stages; the command channel waits one more clock
+per record), command operation decode, registered bus busy, WAIT_SET
+compare, UART pops one clock after the read, delay-control writes,
+SYS_RESET RF reset, CIC interpolator window (one-hot select), equaliser
+rounding (round, then saturate), GPIF training compare, DUC flush counter
+(terminal bit), time-load event. Changed delays: DDC_DELAY 134/239/445/
+863/1693/3359, DUC_DELAY 101/177/321/625/1233 (tb_ddcdelay, tb_txburst).
+
+| Run | Router | ADC_DCO (80) | clk_dac_i (160) | clk100 (100) | Note |
+|---|---|---|---|---|---|
+| T1 | router1 | 108.5 | 134.9 | 101.0 | |
+| T5 | router1 | 100.1 | 139.8 | 102.8 | |
+| T7 | router1 | 99.0 | 164.0 | 97.5 | |
+| T8 | router1 | 105.2 | 167.7 | 104.1 | all pass, seed 1 |
+| T9, T10 | router1 | - | - | - | no route in 2400 s (104-137 k overused wires) |
+| T11 | router2 --tmg-ripup | 93.7 | 156.8 | 98.1 | LUT 19208 (79 %) |
+| T12 | router2 --tmg-ripup | 84.8 | 133.0 | 81.2 | same design class |
+
+Result: the logic depth is no longer the limit (critical paths are 1-3
+ns logic, 4-10 ns routing). The design is at the edge of routability:
+router1 routes it only on some runs, router2 routes it with a large
+spread in Fmax. Next step needs a decision (logic cut, see the report).
 
 ## 9. Tests
 

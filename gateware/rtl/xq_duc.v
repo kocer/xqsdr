@@ -78,21 +78,36 @@ module xq_duc (
     reg signed [15:0] ni = 0, nq = 0;
     localparam B_IDLE = 2'd0, B_RUN = 2'd1, B_FLUSH = 2'd2, B_DROP = 2'd3;
     reg  [1:0]  bst = B_IDLE;
-    reg  [12:0] fl_n = 0;
+    reg  [13:0] fl_n = 0;                  // counts down to -1 (bit 13: done, no compare)
     reg         go = 1'b0;
     reg  [63:0] t_go = 0;
     reg         tsr = 1'b0;                // time stamp of the head is loaded
     reg         tsv = 1'b0;                // ... and the compare flags are valid
     reg         t_eq = 1'b0, t_gt = 1'b0;  // registered 64-bit compares (timing)
+    // 64-bit compares in two stages (timing at 160 MHz; t_now changes every
+    // second clock)
+    reg [3:0] eqk = 0, gtk = 0;           // per 16-bit quarter
+    reg tsv0 = 1'b0;
+    reg [63:0] tn = 0;                   // local copy of the time (routing distance)
+    integer qk;
     always @(posedge clk) begin
-        t_eq <= (t_now == t_go);
-        t_gt <= (t_now > t_go);
-        tsv  <= tsr && !ts_take;
+        tn <= t_now;
+        for (qk = 0; qk < 4; qk = qk + 1) begin
+            eqk[qk] <= (tn[16*qk +: 16] == t_go[16*qk +: 16]);
+            gtk[qk] <= (tn[16*qk +: 16] >  t_go[16*qk +: 16]);
+        end
+        t_eq <= &eqk;
+        t_gt <= gtk[3] || (eqk[3] && (gtk[2] || (eqk[2] && (gtk[1] || (eqk[1] && gtk[0])))));
+        tsv0 <= tsr && !ts_take;
+        tsv  <= tsv0 && tsr;
     end
     // filter reset, registered (timing): release one clock after the state
     reg  drst = 1'b1;
-    always @(posedge clk) drst <= rst || (bst == B_IDLE) || (bst == B_DROP) || (bst == B_FLUSH && fl_n == 0);
+    always @(posedge clk) drst <= rst || (bst == B_IDLE) || (bst == B_DROP) || (bst == B_FLUSH && fl_n[13]);
     assign running = !drst;
+    // filter reset: a separate register (large fan-out, timing), one clock later
+    reg  frst = 1'b1;
+    always @(posedge clk) frst <= drst && !src_const;
     wire head_timed = nv && nt[3] && nt[2];
     // a TIMED packet in the middle of a run ends the run (no EOB was sent)
     reg  own = 1'b0;                       // the head started this run
@@ -129,7 +144,7 @@ module xq_duc (
             go <= 1'b0;
             if (head_timed) begin
                 if (!tsr && ts_valid && !ts_take) begin
-                    t_go <= ts_data - {48'd0, start_lat} - 64'd1;   // -1: compare pipeline
+                    t_go <= ts_data - {48'd0, start_lat} - 64'd2;   // -2: compare pipeline (2 stages)
                     tsr <= 1'b1; ts_take <= 1'b1;
                 end else if (tsr && tsv) begin
                     if (t_gt) begin late <= 1'b1; tsr <= 1'b0; bst <= B_DROP; end
@@ -140,14 +155,14 @@ module xq_duc (
         B_DROP: if (nv && nt[1]) bst <= B_IDLE;          // last sample of the late packet
         B_RUN: begin
             if (hit && h_tl) begin
-                bst <= B_FLUSH; fl_n <= 13'd32 << rlog;
+                bst <= B_FLUSH; fl_n <= ({1'b0, 13'd32 << rlog}) - 14'd1;
             end else if (miss) begin
-                if (m_tm) begin bst <= B_FLUSH; fl_n <= 13'd32 << rlog; end
+                if (m_tm) begin bst <= B_FLUSH; fl_n <= ({1'b0, 13'd32 << rlog}) - 14'd1; end
                 else underflow <= 1'b1;
             end
         end
         default: begin                                   // B_FLUSH
-            if (fl_n == 0) bst <= B_IDLE;
+            if (fl_n[13]) bst <= B_IDLE;
             else fl_n <= fl_n - 1'b1;
         end
         endcase
@@ -155,11 +170,11 @@ module xq_duc (
     // release-to-DAC delay of the impulse-response peak, in 80 MHz ticks
     // (measured: sim/tb_txburst.v; it checks these values)
     always @(posedge clk) case (rlog)
-        3'd3: delay_ticks <= 16'd100;
-        3'd4: delay_ticks <= 16'd176;
-        3'd5: delay_ticks <= 16'd320;
-        3'd6: delay_ticks <= 16'd624;
-        default: delay_ticks <= 16'd1232;
+        3'd3: delay_ticks <= 16'd101;
+        3'd4: delay_ticks <= 16'd177;
+        3'd5: delay_ticks <= 16'd321;
+        3'd6: delay_ticks <= 16'd625;
+        default: delay_ticks <= 16'd1233;
     endcase
     wire feed = (bst == B_RUN) && use_n;
     wire signed [15:0] x_i = src_const ? const_i : (feed ? ni : 16'sd0);
@@ -169,13 +184,13 @@ module xq_duc (
     wire cic_req, q_valid;
     wire signed [17:0] f_i, f_q;
     xq_fir_int2 #(.IW(16), .OW(18)) u_fir (
-        .clk(clk), .rst(drst && !src_const), .in_req(fir_req), .in_i(x_i), .in_q(x_q),
+        .clk(clk), .rst(frst), .in_req(fir_req), .in_i(x_i), .in_q(x_q),
         .o_take(cic_req && q_valid), .o_i(f_i), .o_q(f_q), .o_valid(q_valid));
 
     // ---------------- CIC, x 2**rlog
     wire signed [17:0] c_i, c_q;
     xq_cic_int #(.K(5), .WIN(18), .WOUT(18), .RLMAX(7)) u_cic (
-        .clk(clk), .rst(drst && !src_const), .rlog(rlog), .in_req(cic_req),
+        .clk(clk), .rst(frst), .rlog(rlog), .in_req(cic_req),
         .in_i(q_valid ? f_i : 18'sd0), .in_q(q_valid ? f_q : 18'sd0),
         .out_i(c_i), .out_q(c_q));
 
@@ -222,23 +237,33 @@ module xq_duc (
         vi <= ui + dc_i;
         vq <= uq + dc_q;
     end
-    // clamp to +-lim (the band limit; lim <= 8191 also is the 14-bit range)
-    function [13:0] dacw(input signed [22:0] t, input [12:0] l);
-        reg signed [22:0] c;
-        begin
-            if (t > $signed({10'd0, l}))       c = $signed({10'd0, l});
-            else if (t < -$signed({10'd0, l})) c = -$signed({10'd0, l});
-            else                                c = t;
-            dacw = {~c[13], c[12:0]};
-        end
+    // clamp to +-lim (the band limit; lim <= 8191 is also the 14-bit range),
+    // two stages (timing at 160 MHz): compare, then select and format
+    reg signed [22:0] wi = 0, wq = 0;
+    reg        [12:0] lr = 13'd0;
+    reg               hi_i = 1'b0, lo_i = 1'b0, hi_q = 1'b0, lo_q = 1'b0;
+    reg signed [13:0] lp = 0, ln = 0;
+    always @(posedge clk) begin
+        lr   <= lim;
+        lp   <= $signed({1'b0, lim});
+        ln   <= -$signed({1'b0, lim});
+        wi   <= vi;
+        wq   <= vq;
+        hi_i <= (vi > $signed({10'd0, lr}));
+        lo_i <= (vi < -$signed({10'd0, lr}));
+        hi_q <= (vq > $signed({10'd0, lr}));
+        lo_q <= (vq < -$signed({10'd0, lr}));
+    end
+    function [13:0] fmt(input signed [13:0] c);
+        fmt = {~c[13], c[12:0]};
     endfunction
     reg [1:0] om = 2'd0;
-    reg       on = 1'b0;
     always @(posedge clk) begin
         om <= out_mode;
-        on <= gate_r && !rst;
-        dac1 <= (!on || mute || om == 2'd0) ? 14'h2000 : dacw(vi, lim);
-        dac2 <= (!on || mute || om != 2'd2) ? 14'h2000 : dacw(vq, lim);
+        dac1 <= (!gate_r || mute || om == 2'd0) ? 14'h2000 :
+                fmt(hi_i ? lp : lo_i ? ln : wi[13:0]);
+        dac2 <= (!gate_r || mute || om != 2'd2) ? 14'h2000 :
+                fmt(hi_q ? lp : lo_q ? ln : wq[13:0]);
     end
 endmodule
 

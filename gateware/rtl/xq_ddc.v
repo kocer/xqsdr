@@ -31,11 +31,11 @@ module xq_ddc (
 );
     always @(posedge clk) case (rlog)
         3'd2: delay_ticks <= 16'd134;
-        3'd3: delay_ticks <= 16'd237;
+        3'd3: delay_ticks <= 16'd239;
         3'd4: delay_ticks <= 16'd445;
-        3'd5: delay_ticks <= 16'd861;
+        3'd5: delay_ticks <= 16'd863;
         3'd6: delay_ticks <= 16'd1693;
-        default: delay_ticks <= 16'd3357;
+        default: delay_ticks <= 16'd3359;
     endcase
     wire signed [17:0] nco_c, nco_s;
     xq_nco u_nco (.clk(clk), .rst(rst), .ce(1'b1), .freq(freq), .dither(dither),

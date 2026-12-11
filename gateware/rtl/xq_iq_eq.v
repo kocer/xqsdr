@@ -69,24 +69,26 @@ module xq_iq_eq (
         end
     end endgenerate
     reg signed [37:0] s01 = 0, s23 = 0, s45 = 0, s67 = 0, t0 = 0, t1 = 0, fs = 0;
+    reg signed [22:0] fr = 0;              // rounded sum (|sum| <= 2**37: 23 bits)
     reg signed [17:0] fq = 0;
-    wire signed [37:0] fr = (fs + 38'sd32768) >>> 16;
+    wire signed [37:0] fr_w = (fs + 38'sd32768) >>> 16;
     always @(posedge clk) begin
         s01 <= p[0] + p[1]; s23 <= p[2] + p[3]; s45 <= p[4] + p[5]; s67 <= p[6] + p[7];
         t0  <= s01 + s23;   t1  <= s45 + s67;
         fs  <= t0 + t1;
-        fq  <= (fr > 38'sd131071) ? 18'sd131071 : (fr < -38'sd131072) ? -18'sd131072 : fr[17:0];
+        fr  <= fr_w[22:0];                  // round, then saturate (two stages, timing)
+        fq  <= (fr > 23'sd131071) ? 18'sd131071 : (fr < -23'sd131072) ? -18'sd131072 : fr[17:0];
     end
-    // I path: rd delayed to the FIR output (6 clocks) plus the centre (3)
-    reg signed [17:0] ra [0:8];
+    // I path: rd delayed to the FIR output (7 clocks) plus the centre (3)
+    reg signed [17:0] ra [0:9];
 `ifndef SYNTHESIS
-    initial for (n = 0; n < 9; n = n + 1) ra[n] = 0;
+    initial for (n = 0; n < 10; n = n + 1) ra[n] = 0;
 `endif
     always @(posedge clk) begin
         ra[0] <= rd;
-        for (n = 1; n < 9; n = n + 1) ra[n] <= ra[n-1];
+        for (n = 1; n < 10; n = n + 1) ra[n] <= ra[n-1];
     end
-    wire signed [17:0] r_al = ra[8];
+    wire signed [17:0] r_al = ra[9];
     wire signed [35:0] p_gi, p_gq, p_ph;
     xq_mul u_gi (.clk(clk), .a(r_al), .b(gain_i), .p(p_gi));
     xq_mul u_gq (.clk(clk), .a(fq), .b(gain_q), .p(p_gq));

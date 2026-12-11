@@ -63,7 +63,7 @@ for t in "${TESTS[@]}"; do
 +dci=100 +dcq=-50|1 410 5735 23000 --dc 100 -50
 +qdly=1 +idly=1|1 410 5735 23000 --sfdr 80
 EOF
-    ;;
+    grep -q "^FAIL" "$out/duc.log" && ok=0 ;;
   iq_eq)
     comp iq_eq tb_iq_eq tb_iq_eq.v "$rtl"/xq_iq_eq.v "$rtl"/xq_mul.v || ok=0
     : > "$out/iq_eq.log"

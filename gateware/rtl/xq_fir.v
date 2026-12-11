@@ -156,10 +156,20 @@ module xq_fir_dec2 #(
     end
     // DC gain of the coefficients is 2**17. Output scale: input / 2 * 2**gain.
     // Shift 18 - gain (eight values): an 8:1 mux on the output window only.
-    function signed [OW+1:0] win(input signed [AW-1:0] v, input [2:0] g);
+    // Two stages (timing): (v + 2**(sh-1)) >> sh == ((v >> (sh-1)) + 1) >> 1
+    // with sh = 18 - gain: stage 1 shifts by sh - 1, stage 2 rounds and
+    // saturates (bit-exact with the one-stage form).
+    reg signed [AW-1:0] h_i = 0, h_q = 0;
+    reg h_v = 1'b0;
+    always @(posedge clk) begin
+        h_v <= s_v;
+        h_i <= s_i >>> (5'd17 - {2'b00, gain});
+        h_q <= s_q >>> (5'd17 - {2'b00, gain});
+    end
+    function signed [OW+1:0] win(input signed [AW-1:0] h);
         reg signed [AW-1:0] t;
         begin
-            t = (v + ((1 <<< 17) >>> g)) >>> (18 - g);
+            t = (h + 1) >>> 1;
             // saturate to OW + 2 bits first (the window), then to OW
             if (t > ((1 <<< (OW + 1)) - 1)) win = (1 <<< (OW + 1)) - 1;
             else if (t < -(1 <<< (OW + 1))) win = -(1 <<< (OW + 1));
@@ -169,9 +179,9 @@ module xq_fir_dec2 #(
     reg signed [OW+1:0] r_i = 0, r_q = 0;
     reg r_v = 1'b0;
     always @(posedge clk) begin
-        r_v <= s_v;
-        r_i <= win(s_i, gain);
-        r_q <= win(s_q, gain);
+        r_v <= h_v;
+        r_i <= win(h_i);
+        r_q <= win(h_q);
     end
     localparam signed [OW+1:0] MAXV = (1 <<< (OW - 1)) - 1;
     localparam signed [OW+1:0] MINV = -(1 <<< (OW - 1));

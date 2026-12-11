@@ -218,17 +218,22 @@ module xq_cic_int #(
     end endgenerate
 
     // ---------------- gain: divide by 2**(rlog*(K-1) + WIN - WOUT) (truncate),
-    // output window selected with a mux on rlog
-    function [WOUT-1:0] win(input [W-1:0] x, input [2:0] rl);
-        integer r;
+    // output window selected with an AND-OR mux on a local one-hot select
+    // (timing: the select flip-flops sit next to the mux)
+    reg [RLMAX:1] sel = 0;
+    integer r;
+    always @(posedge clk)
+        for (r = 1; r <= RLMAX; r = r + 1) sel[r] <= (rlog == r);
+    function [WOUT-1:0] win(input [W-1:0] x, input [RLMAX:1] oh);
+        integer q;
         begin
             win = 0;
-            for (r = 1; r <= RLMAX; r = r + 1)
-                if (rl == r) win = x[(K - 1) * r + (WIN - WOUT) +: WOUT];
+            for (q = 1; q <= RLMAX; q = q + 1)
+                win = win | ({WOUT{oh[q]}} & x[(K - 1) * q + (WIN - WOUT) +: WOUT]);
         end
     endfunction
-    wire [WOUT-1:0] ti = win(int_i[K], rlog);
-    wire [WOUT-1:0] tq = win(int_q[K], rlog);
+    wire [WOUT-1:0] ti = win(int_i[K], sel);
+    wire [WOUT-1:0] tq = win(int_q[K], sel);
     always @(posedge clk) begin
         out_i <= ti;
         out_q <= tq;

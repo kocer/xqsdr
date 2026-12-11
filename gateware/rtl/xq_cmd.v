@@ -16,7 +16,7 @@
 // skipped (resynchronisation).
 // Register bus: wr_stb / rd_stb with addr and wdata; rd_data is valid 3
 // clocks after rd_stb. addr_ok and wr_ok (registered from addr and wdata,
-// one clock late) give causes 1 and 4. A write completes when `busy` (SPI shift) is low.
+// valid two clocks after wdata) give causes 1 and 4. A write completes when `busy` (SPI shift) is low.
 `default_nettype none
 `timescale 1ns/1ps
 
@@ -71,7 +71,7 @@ module xq_cmd #(
 
     localparam P_MAGIC = 4'd0, P_N = 4'd1, P_SEQ0 = 4'd2, P_SEQ1 = 4'd3, P_ADDR = 4'd4,
                P_OP = 4'd5, P_DLO = 4'd6, P_DHI = 4'd7, P_EXE = 4'd8, P_WAIT = 4'd9,
-               P_RSP = 4'd10, P_RDAT = 4'd11, P_CHK = 4'd12;
+               P_RSP = 4'd10, P_RDAT = 4'd11, P_CHK = 4'd12, P_CHK2 = 4'd13;
     reg [3:0]  st = P_MAGIC;
     reg [6:0]  n = 0, idx = 0;
     reg [31:0] seq = 0;
@@ -85,6 +85,9 @@ module xq_cmd #(
     reg [2:0]  hdr = 0;
     reg        wtw = 1'b0;        // WAIT_SET: a read is in flight
     reg [15:0] us_pre = 0;        // DELAY_US prescaler
+    reg        op_w = 1'b0, op_dl = 1'b0, op_r = 1'b0;   // decoded operation (timing)
+    reg        ws_ok = 1'b0;      // WAIT_SET compare, registered (read data is stable)
+    always @(posedge clk) ws_ok <= ((rd_data & wdata) == wdata);
 
     always @(posedge clk) begin
         c_pop  <= 1'b0;
@@ -115,14 +118,18 @@ module xq_cmd #(
             st <= (n == 0) ? P_RSP : P_ADDR; hdr <= 0;
         end
         P_ADDR: if (c_take) begin c_pop <= 1'b1; addr <= c_d; st <= P_OP; end
-        P_OP:   if (c_take) begin c_pop <= 1'b1; op <= c_d; st <= P_DLO; end
+        P_OP:   if (c_take) begin
+            c_pop <= 1'b1; op <= c_d; st <= P_DLO;
+            op_w <= (c_d == 16'd0); op_dl <= (c_d == 16'd2); op_r <= (c_d == 16'd1);
+        end
         P_DLO:  if (c_take) begin c_pop <= 1'b1; wdata[15:0]  <= c_d; st <= P_DHI; end
         P_DHI:  if (c_take) begin
             c_pop <= 1'b1; wdata[31:16] <= c_d;
             st <= (fail_cause != 0) ? P_WAIT : P_CHK;   // after a failure: skip
             wt <= 0; rw <= 0; wtw <= 1'b0; us_pre <= 0;
         end
-        P_CHK: st <= P_EXE;                    // addr_ok / wr_ok are registered in the core
+        P_CHK:  st <= P_CHK2;                  // addr_ok / wr_ok: two register stages in the core
+        P_CHK2: st <= P_EXE;
         P_EXE: begin
             case (op)
                 16'd0: begin                                   // WRITE
@@ -152,25 +159,25 @@ module xq_cmd #(
                 rw <= rw - 1'b1;
                 if (rw == 3'd1) begin
                     if (wtw) begin
-                        if ((rd_data & wdata) == wdata) begin wtw <= 1'b0; wt <= 0; end
+                        if (ws_ok) begin wtw <= 1'b0; wt <= 0; end
                         else if (wt == 0) begin
                             wtw <= 1'b0; fail_cause <= 8'd2; fail_idx <= idx + 1'b1;
                         end else begin
                             rd_stb <= 1'b1; rw <= 3'd4;             // read again
                         end
-                    end else if (op == 16'd1) begin
+                    end else if (op_r) begin
                         q_push <= 1'b1; q_w <= rd_data; m <= m + 1'b1;
                     end
                 end
             end
-            if (op == 16'd2 && fail_cause == 0) begin
+            if (op_dl && fail_cause == 0) begin
                 if (wt != 0) begin
                     if (us_pre == CLK_PER_US - 1) begin us_pre <= 0; wt <= wt - 1'b1; end
                     else us_pre <= us_pre + 1'b1;
                 end
-            end else if (wt != 0 && !(op == 16'd0 && busy)) wt <= wt - 1'b1;
+            end else if (wt != 0 && !(op_w && busy)) wt <= wt - 1'b1;
             if (wtw && wt != 0) wt <= wt - 1'b1;
-            if (rw == 0 && !wtw && (wt == 0 || fail_cause != 0) && !(op == 16'd0 && busy)) begin
+            if (rw == 0 && !wtw && (wt == 0 || fail_cause != 0) && !(op_w && busy)) begin
                 idx <= idx + 1'b1;
                 if (idx + 1'b1 == n) begin st <= P_RSP; hdr <= 0; end
                 else st <= P_ADDR;

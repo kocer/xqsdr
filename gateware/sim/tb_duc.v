@@ -81,7 +81,8 @@ module tb_duc;
         $fclose(fd);
         // gate closes: mid-scale within 2 clocks
         gate = 0;
-        repeat (3) @(posedge clk);
+        repeat (2) @(posedge clk);
+        #1;
         if (d1 != 14'h2000 || d2 != 14'h2000) $display("FAIL gate off: d1 %h d2 %h", d1, d2);
         else $display("gate off OK, takes %0d (expected about %0d), underflows %0d",
                       takes, (22000 + n) / (1 << (rl + 1)), uf);
