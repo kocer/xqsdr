@@ -267,18 +267,20 @@ def dru_text(z):
 # netlist of 2026-12-10 (edge SMA: only the 5.6 x 11.2 mm on the board).
 REGIONS = [
     # id, sheet, title, rects, shield, courtyard mm2, note
-    ("03", "03_hf_rx", "HF RX", [(0, 0, 110, 24)], True, 1535,
+    # 2026-12-11: HF RX 6.25 mm (nominal) taller for the relay bank and its
+    # filters (live placement); WB RX and ADC tops moved down by the same.
+    ("03", "03_hf_rx", "HF RX", [(0, 0, 110, 30.25)], True, 1535,
      "J301 -> protection -> BPF bank (6 relays, left to right) -> PE4312 -> "
      "PHA-13LN+ -> AAF; output at the right end into the ADC region. "
      "Sub-cans: BPF bank / attenuator + preamp + AAF."),
-    ("06", "06_wb_rx", "WB RX", [(0, 24, 12, 36), (12, 24, 86, 52)], True, 1353,
+    ("06", "06_wb_rx", "WB RX", [(0, 30.25, 12, 36), (12, 30.25, 86, 52)], True, 1353,
      "J6001 + bias-tee -> LNA1 -> LNA2 -> sub-band bank -> LTC5510 (lower "
      "right, next to LO1) -> IF filters -> IF amp at the right end, next "
      "to the ADC. Sub-cans: LNAs / filter bank / mixer + IF."),
     ("11a", "11_pa_if", "Coupler input", [(0, 36, 12, 52)], False, 68,
      "J1102 + 51 ohm; the line to K401 (ADC) on L3 stripline under the "
      "WB RX can (L2 GND above)."),
-    ("04", "04_adc", "ADC", [(86, 24, 120, 50)], True, 535,
+    ("04", "04_adc", "ADC", [(86, 30.25, 120, 50)], True, 535,
      "AD9251 above the FPGA (bank 6 = FPGA top-left). Analog inputs "
      "(transformers, K401) on the left half under the can, data outputs "
      "down into the FPGA. GPIF passes the right edge on inner layers."),
