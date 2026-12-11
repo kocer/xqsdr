@@ -36,10 +36,11 @@ Each band module is a relay with its ladder filter below it
 
 ## Region changes during placement (2026-12-11)
 
-- Board widened live to 200 x 150 mm: twice +10 mm on the right side
-  (all parts right of the HF RX region moved together) and +10 mm at the
-  bottom (all parts below the WB RX region moved together; WB RX gets
-  the height).
+- Board widened live to 200 x 158 mm: twice +10 mm on the right side
+  (all parts right of the HF RX region moved together), +10 mm and then
+  +8 mm at the bottom. The last +8 mm: left of x 99.87 (local) all parts
+  under the WB RX region moved down (WB RX 45.7 mm high), right of it
+  all parts under the FPGA region moved down (FPGA region 8 mm taller).
 - HF RX region 38.5 mm high (was 30.5 mm), plus 4.5 mm over the ADC for
   the anti-alias filter. WB RX and ADC tops moved down.
 - `floorplan.json` is the source of truth for the regions from now on;
