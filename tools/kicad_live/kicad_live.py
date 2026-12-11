@@ -283,30 +283,33 @@ def render(x0, y0, x1, y1, out_png,
     path = doc.board_filename if hasattr(doc, "board_filename") else None
     proj = b.get_project()
     if not path:
-        path = os.path.join(proj.path, proj.name + ".kicad_pcb")
+        path = proj.name + ".kicad_pcb"
+    if not os.path.isabs(path):
+        # The API gives the file name only; the project path holds it.
+        path = os.path.join(proj.path, path)
     tmp = tempfile.mkdtemp(prefix="kicad_live_")
-    svg = os.path.join(tmp, "view.svg")
-    subprocess.run(["kicad-cli", "pcb", "export", "svg", "--mode-single",
-                    "--layers", layers, "--exclude-drawing-sheet",
-                    "--page-size-mode", "2", "-o", svg, path],
-                   check=True, capture_output=True, timeout=120)
-    # page-size-mode 2 = page is the board outline: the SVG origin is the
-    # top left corner of the Edge.Cuts bounding box.
+    pdf = os.path.join(tmp, "view.pdf")
+    # PDF at scale 1: page coordinates in mm are board coordinates, so the
+    # window is a plain crop. (ImageMagick cannot draw the large SVG.)
+    r = subprocess.run(["kicad-cli", "pcb", "export", "pdf", "--mode-single",
+                        "--layers", layers, "--scale", "1",
+                        "--bg-color", "#ffffff", "-o", pdf, path],
+                       capture_output=True, text=True, timeout=180)
+    if r.returncode != 0:
+        raise RuntimeError("kicad-cli pdf export failed: "
+                           + (r.stderr or r.stdout)[-500:])
+    dpi = px_per_mm * 25.4
+    x = int(min(x0, x1) * px_per_mm)
+    y = int(min(y0, y1) * px_per_mm)
+    w = int(abs(x1 - x0) * px_per_mm)
+    h = int(abs(y1 - y0) * px_per_mm)
+    base = os.path.splitext(out_png)[0]
+    r = subprocess.run(["pdftoppm", "-png", "-singlefile", "-r", f"{dpi:.1f}",
+                        "-x", str(x), "-y", str(y), "-W", str(w), "-H", str(h),
+                        pdf, base], capture_output=True, text=True, timeout=180)
+    if r.returncode != 0:
+        raise RuntimeError("pdftoppm failed: " + r.stderr[-500:])
     ex = _edge_box(b)
-    full = os.path.join(tmp, "full.png")
-    subprocess.run(["magick", "-density", str(int(px_per_mm * 25.4)), svg,
-                    "-background", "white", "-flatten", full],
-                   check=True, capture_output=True, timeout=180)
-    if ex:
-        cx0 = max(0, int((min(x0, x1) - ex[0]) * px_per_mm))
-        cy0 = max(0, int((min(y0, y1) - ex[1]) * px_per_mm))
-        cw = int(abs(x1 - x0) * px_per_mm)
-        ch = int(abs(y1 - y0) * px_per_mm)
-        subprocess.run(["magick", full, "-crop", f"{cw}x{ch}+{cx0}+{cy0}",
-                        "+repage", out_png], check=True, capture_output=True,
-                       timeout=60)
-    else:
-        os.replace(full, out_png)
     return {"png": out_png, "edge_box": ex}
 
 

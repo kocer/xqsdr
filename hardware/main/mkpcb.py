@@ -364,8 +364,11 @@ PARTS = [
     ("U7002", 52.0, 80.0, 0, "", "LTC5510 TX mixer"),
     ("U7007", 56.0, 90.0, 0, "", "ADL5375"),
     ("U207", 114.0, 98.0, 0, "", "MAX-M10S"),
-    ("P1", 125.0, 57.0, 90, "", "expansion header 2x20 female 11.05 mm (pin 1 at the top)"),
-    ("P2", 141.0, 85.0, 0, "", "expansion header 2x8 female 11.05 mm"),
+    # Placed live 2026-12-11: both vertical and parallel, top ends level, so
+    # one add-on board rests on both. P901 along the right edge between USB-C
+    # and the DC input; P902 in the expansion strip between ADC and power.
+    ("P901", 151.71, 29.70, 0, "R", "expansion header 2x20 female 11.05 mm"),
+    ("P902", 126.25, 29.70, 0, "", "expansion header 2x8 female 11.05 mm"),
 ]
 
 

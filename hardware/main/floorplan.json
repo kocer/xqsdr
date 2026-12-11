@@ -1,8 +1,8 @@
 {
  "_info": "Written by mkpcb.py. Board-local mm: origin = top-left corner of the outline, x right, y down. pcbnew coordinate = local + (50.0, 30.0). Rotation in degrees, KiCad convention (counter-clockwise).",
  "board": {
-  "width": 165.0,
-  "height": 120.0,
+  "width": 180.0,
+  "height": 140.0,
   "corner_radius": 3.0,
   "origin_in_pcbnew": [
    50.0,
@@ -28,14 +28,14 @@
     [
      0.0,
      0.0,
-     117.1,
-     26.18
+     127.74,
+     30.55
     ]
    ],
    "shield_frame": true,
-   "area_mm2": 3002,
+   "area_mm2": 3838,
    "courtyard_mm2": 1535,
-   "fill_pct": 51.1,
+   "fill_pct": 40.0,
    "note": "J301 -> protection -> BPF bank (6 relays, left to right) -> PE4312 -> PHA-13LN+ -> AAF; output at the right end into the ADC region. Sub-cans: BPF bank / attenuator + preamp + AAF."
   },
   {
@@ -45,21 +45,21 @@
    "rects": [
     [
      0.0,
-     26.18,
-     12.77,
-     39.27
+     30.55,
+     13.94,
+     45.82
     ],
     [
-     12.77,
-     26.18,
-     91.55,
-     56.73
+     13.94,
+     30.55,
+     99.87,
+     66.18
     ]
    ],
    "shield_frame": true,
-   "area_mm2": 2574,
+   "area_mm2": 3275,
    "courtyard_mm2": 1353,
-   "fill_pct": 52.6,
+   "fill_pct": 41.3,
    "note": "J6001 + bias-tee -> LNA1 -> LNA2 -> sub-band bank -> LTC5510 (lower right, next to LO1) -> IF filters -> IF amp at the right end, next to the ADC. Sub-cans: LNAs / filter bank / mixer + IF."
   },
   {
@@ -69,15 +69,15 @@
    "rects": [
     [
      0.0,
-     39.27,
-     12.77,
-     56.73
+     45.82,
+     13.94,
+     66.18
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 223,
+   "area_mm2": 284,
    "courtyard_mm2": 68,
-   "fill_pct": 30.5,
+   "fill_pct": 24.0,
    "note": "J1102 + 51 ohm; the line to K401 (ADC) on L3 stripline under the WB RX can (L2 GND above)."
   },
   {
@@ -86,16 +86,16 @@
    "title": "ADC",
    "rects": [
     [
-     91.55,
-     26.18,
-     127.74,
-     54.55
+     99.87,
+     30.55,
+     139.35,
+     63.64
     ]
    ],
    "shield_frame": true,
-   "area_mm2": 1027,
+   "area_mm2": 1306,
    "courtyard_mm2": 535,
-   "fill_pct": 52.1,
+   "fill_pct": 41.0,
    "note": "AD9251 above the FPGA (bank 6 = FPGA top-left). Analog inputs (transformers, K401) on the left half under the can, data outputs down into the FPGA. GPIF passes the right edge on inner layers."
   },
   {
@@ -104,22 +104,22 @@
    "title": "USB 3 / FX3",
    "rects": [
     [
-     117.1,
+     127.74,
      0.0,
-     165.0,
-     26.18
+     180.0,
+     30.55
     ],
     [
-     127.74,
-     26.18,
-     165.0,
-     30.55
+     139.35,
+     30.55,
+     180.0,
+     35.64
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 1353,
+   "area_mm2": 1739,
    "courtyard_mm2": 679,
-   "fill_pct": 50.2,
+   "fill_pct": 39.0,
    "note": "USB-C J1001 on the right edge, HD3SS3220 and ESD at the connector, FX3 next to them, GPIF to FPGA bank 7 (FPGA top-right)."
   },
   {
@@ -128,16 +128,16 @@
    "title": "FPGA",
    "rects": [
     [
-     91.55,
-     54.55,
-     127.74,
-     91.64
+     99.87,
+     63.64,
+     139.35,
+     106.91
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 1342,
+   "area_mm2": 1708,
    "courtyard_mm2": 711,
-   "fill_pct": 53.0,
+   "fill_pct": 41.6,
    "note": "ECP5 rot 270: bank 6 top-left (ADC), 7 top-right (FX3), 0 right-upper (headers, LEDs), 1 right-lower (TXQ, enables), 2 bottom-right (DAC, LO SPI), 3 bottom-left (HF RX/PA/GPS/TCXO), 8 left (config)."
   },
   {
@@ -147,15 +147,15 @@
    "rects": [
     [
      0.0,
-     56.73,
-     38.32,
-     80.73
+     66.18,
+     41.81,
+     94.18
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 920,
+   "area_mm2": 1171,
    "courtyard_mm2": 495,
-   "fill_pct": 53.8,
+   "fill_pct": 42.3,
    "note": "J1101 on the left edge between the RX and TX SMAs; THVD1450 x2, PSM712/PESD at the connector, interlock parts."
   },
   {
@@ -164,16 +164,16 @@
    "title": "LO",
    "rects": [
     [
-     38.32,
-     56.73,
-     66.0,
-     80.73
+     41.81,
+     66.18,
+     72.0,
+     94.18
     ]
    ],
    "shield_frame": true,
-   "area_mm2": 664,
+   "area_mm2": 845,
    "courtyard_mm2": 334,
-   "fill_pct": 50.3,
+   "fill_pct": 39.5,
    "note": "MAX2871 #1 (LO1) upper half next to the RX mixer, #2 (LO2) lower half next to the TX mixer and the ADL5375. Two sub-cans."
   },
   {
@@ -182,16 +182,16 @@
    "title": "Clock",
    "rects": [
     [
-     66.0,
-     56.73,
-     91.55,
-     74.18
+     72.0,
+     66.18,
+     99.87,
+     86.55
     ]
    ],
    "shield_frame": true,
-   "area_mm2": 446,
+   "area_mm2": 568,
    "courtyard_mm2": 214,
-   "fill_pct": 48.0,
+   "fill_pct": 37.7,
    "note": "SiT9365 -> LMK00105 at the centre: CLK_ADC up (~30 mm), CLK_FPGA right (~20 mm), LO refs left, DACs down. TCXO + squarer next to bank 3 (FPGA bottom-left)."
   },
   {
@@ -200,16 +200,16 @@
    "title": "Q DAC",
    "rects": [
     [
-     66.0,
-     74.18,
-     91.55,
-     91.64
+     72.0,
+     86.55,
+     99.87,
+     106.91
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 446,
+   "area_mm2": 567,
    "courtyard_mm2": 240,
-   "fill_pct": 53.8,
+   "fill_pct": 42.3,
    "note": "AD9744 #2 (U7006) at the left end, above U501 (same x), + Q baseband LPF towards the ADL5375. TXQ data from bank 1 under the FPGA (inner layers), matched +-2.5 mm."
   },
   {
@@ -218,22 +218,22 @@
    "title": "DAC",
    "rects": [
     [
-     66.0,
-     91.64,
-     112.84,
-     120.0
+     72.0,
+     106.91,
+     123.1,
+     140.0
     ],
     [
-     112.84,
-     91.64,
-     127.74,
-     96.0
+     123.1,
+     106.91,
+     139.35,
+     112.0
     ]
    ],
    "shield_frame": true,
-   "area_mm2": 1393,
+   "area_mm2": 1774,
    "courtyard_mm2": 586,
-   "fill_pct": 42.1,
+   "fill_pct": 33.0,
    "note": "AD9744 #1 (U501) at the left end, 13 mm below U7006 and next to the ADL5375 (I/Q symmetry, TIMING.md 4.2 and section 6); T501, K501/K502, 54 MHz LPF, IF TX BPF to the right; RF_HF_TX_OUT to J501 on L3 stripline. DAC_D0-13 from bank 2 matched +-2.5 mm."
   },
   {
@@ -243,15 +243,15 @@
    "rects": [
     [
      0.0,
-     96.0,
-     14.9,
-     111.27
+     112.0,
+     16.26,
+     129.82
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 228,
+   "area_mm2": 290,
    "courtyard_mm2": 62,
-   "fill_pct": 27.2,
+   "fill_pct": 21.4,
    "note": "J501 (to the PA) and the end of the RF_HF_TX_OUT line."
   },
   {
@@ -261,21 +261,21 @@
    "rects": [
     [
      0.0,
-     80.73,
-     14.9,
-     96.0
+     94.18,
+     16.26,
+     112.0
     ],
     [
-     14.9,
-     80.73,
-     66.0,
-     120.0
+     16.26,
+     94.18,
+     72.0,
+     140.0
     ]
    ],
    "shield_frame": true,
-   "area_mm2": 2234,
+   "area_mm2": 2844,
    "courtyard_mm2": 948,
-   "fill_pct": 42.4,
+   "fill_pct": 33.3,
    "note": "ADL5375 + LTC5510 TX at the right side (LO2, IF_TX, TXI/TXQ), PE42420, sub-band filters, PHA-1+ driver; output to J7001 on the left edge."
   },
   {
@@ -284,16 +284,16 @@
    "title": "GPS",
    "rects": [
     [
-     112.84,
-     96.0,
-     136.26,
-     120.0
+     123.1,
+     112.0,
+     148.65,
+     140.0
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 562,
+   "area_mm2": 715,
    "courtyard_mm2": 250,
-   "fill_pct": 44.5,
+   "fill_pct": 34.9,
    "note": "MAX-M10S + J201 on the bottom edge; antenna bias parts. No buck inductor within 20 mm (see zone SW)."
   },
   {
@@ -302,22 +302,22 @@
    "title": "Power",
    "rects": [
     [
-     138.39,
-     30.55,
-     165.0,
-     89.45
+     150.97,
+     35.64,
+     180.0,
+     104.36
     ],
     [
-     136.26,
-     96.0,
-     165.0,
-     120.0
+     148.65,
+     112.0,
+     180.0,
+     140.0
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 2193,
+   "area_mm2": 2809,
    "courtyard_mm2": 1390,
-   "fill_pct": 63.4,
+   "fill_pct": 49.5,
    "note": "J101 + protection + TPS2121 at the bottom right; bucks only in zone SW; LDOs on the left side of the region, RF LDO outputs go to the blocks on L5. Also the expansion power switches (sheet 09: TPS2553 3V3_EXP, TPS7A2050 5V0_EXP, AO3407A + PTC VSYS_EXP) next to P1."
   },
   {
@@ -326,23 +326,23 @@
    "title": "Expansion P1/P2",
    "rects": [
     [
-     127.74,
-     28.36,
-     138.39,
-     96.0
+     139.35,
+     33.09,
+     150.97,
+     112.0
     ],
     [
-     138.39,
-     89.45,
-     161.81,
-     96.0
+     150.97,
+     104.36,
+     176.52,
+     112.0
     ]
    ],
    "shield_frame": false,
-   "area_mm2": 874,
+   "area_mm2": 1112,
    "courtyard_mm2": 520,
-   "fill_pct": 59.5,
-   "note": "Female headers on top, digital side, no shield can: P1 (2x20) vertical along x = 125 next to FPGA bank 0 (right-upper); P2 (2x8) horizontal below the power region. 33 ohm series resistors near the FPGA, TPD4E05U06 at the header pins, 10 MHz squarer next to P2. Add-on boards (8.5 mm sockets) stay over the digital side (x >= 120 nominal, no cans: 5.5 mm under the add-on); over the 6.0 mm cans of 03/04/05a only 2.5 mm (CONNECTIONS.md 3.3)."
+   "fill_pct": 46.8,
+   "note": "Female headers on top, digital side, no shield can: P1 (2x20) vertical along x = 125 next to FPGA bank 0 (right-upper); P2 (2x8) horizontal below the power region. 33 ohm series resistors near the FPGA, TPD4E05U06 at the header pins, 10 MHz squarer next to P2. 11.05 mm sockets (Samtec ESQ, hand-fitted): add-on bottom parts <= 4.0 mm over the 6.0 mm cans of 03/04/05a, <= 7.0 mm over the digital side (CONNECTIONS.md 3.3)."
   }
  ],
  "zones": [
@@ -351,10 +351,10 @@
    "note": "switching regulators and their inductors only here",
    "rects": [
     [
-     140.52,
-     43.64,
-     165.0,
-     78.55
+     153.29,
+     50.91,
+     180.0,
+     91.64
     ]
    ]
   }
@@ -363,7 +363,7 @@
   {
    "ref": "J301",
    "x": 2.54,
-   "y": 15.27,
+   "y": 17.82,
    "rot": 180,
    "fixed": true,
    "edge": "left",
@@ -372,7 +372,7 @@
   {
    "ref": "J6001",
    "x": 2.54,
-   "y": 32.73,
+   "y": 38.18,
    "rot": 180,
    "fixed": true,
    "edge": "left",
@@ -381,7 +381,7 @@
   {
    "ref": "J1102",
    "x": 2.54,
-   "y": 48.0,
+   "y": 56.0,
    "rot": 180,
    "fixed": true,
    "edge": "left",
@@ -390,7 +390,7 @@
   {
    "ref": "J1101",
    "x": 12.6,
-   "y": 63.87,
+   "y": 74.52,
    "rot": 270,
    "fixed": true,
    "edge": "left",
@@ -399,7 +399,7 @@
   {
    "ref": "J7001",
    "x": 2.54,
-   "y": 88.36,
+   "y": 103.09,
    "rot": 180,
    "fixed": true,
    "edge": "left",
@@ -408,7 +408,7 @@
   {
    "ref": "J501",
    "x": 2.54,
-   "y": 103.64,
+   "y": 120.91,
    "rot": 180,
    "fixed": true,
    "edge": "left",
@@ -416,8 +416,8 @@
   },
   {
    "ref": "J201",
-   "x": 125.61,
-   "y": 117.46,
+   "x": 137.03,
+   "y": 137.46,
    "rot": 270,
    "fixed": true,
    "edge": "bottom",
@@ -425,8 +425,8 @@
   },
   {
    "ref": "J1001",
-   "x": 160.675,
-   "y": 15.27,
+   "x": 175.675,
+   "y": 17.82,
    "rot": 90,
    "fixed": true,
    "edge": "right",
@@ -434,8 +434,8 @@
   },
   {
    "ref": "J101",
-   "x": 151.9,
-   "y": 103.09,
+   "x": 166.9,
+   "y": 120.27,
    "rot": 270,
    "fixed": true,
    "edge": "right",
@@ -452,7 +452,7 @@
   },
   {
    "ref": "H2",
-   "x": 161.0,
+   "x": 176.0,
    "y": 4.0,
    "rot": 0,
    "fixed": true,
@@ -462,7 +462,7 @@
   {
    "ref": "H3",
    "x": 4.0,
-   "y": 116.0,
+   "y": 136.0,
    "rot": 0,
    "fixed": true,
    "edge": "corner",
@@ -470,8 +470,8 @@
   },
   {
    "ref": "H4",
-   "x": 161.0,
-   "y": 116.0,
+   "x": 176.0,
+   "y": 136.0,
    "rot": 0,
    "fixed": true,
    "edge": "corner",
@@ -479,8 +479,8 @@
   },
   {
    "ref": "U901",
-   "x": 109.65,
-   "y": 73.09,
+   "x": 119.61,
+   "y": 85.27,
    "rot": 270,
    "fixed": false,
    "edge": "",
@@ -488,8 +488,8 @@
   },
   {
    "ref": "U1001",
-   "x": 138.39,
-   "y": 14.18,
+   "x": 150.97,
+   "y": 16.55,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -497,8 +497,8 @@
   },
   {
    "ref": "U401",
-   "x": 106.45,
-   "y": 39.27,
+   "x": 116.13,
+   "y": 45.82,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -506,8 +506,8 @@
   },
   {
    "ref": "U501",
-   "x": 74.52,
-   "y": 100.36,
+   "x": 81.29,
+   "y": 117.09,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -515,8 +515,8 @@
   },
   {
    "ref": "U7006",
-   "x": 74.52,
-   "y": 86.18,
+   "x": 81.29,
+   "y": 100.55,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -524,8 +524,8 @@
   },
   {
    "ref": "U202",
-   "x": 83.03,
-   "y": 66.55,
+   "x": 90.58,
+   "y": 77.64,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -533,8 +533,8 @@
   },
   {
    "ref": "U201",
-   "x": 71.32,
-   "y": 67.64,
+   "x": 77.81,
+   "y": 78.91,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -542,8 +542,8 @@
   },
   {
    "ref": "U801",
-   "x": 52.16,
-   "y": 65.45,
+   "x": 56.9,
+   "y": 76.36,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -551,8 +551,8 @@
   },
   {
    "ref": "U802",
-   "x": 52.16,
-   "y": 75.27,
+   "x": 56.9,
+   "y": 87.82,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -560,8 +560,8 @@
   },
   {
    "ref": "U6013",
-   "x": 70.26,
-   "y": 50.18,
+   "x": 76.65,
+   "y": 58.55,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -569,8 +569,8 @@
   },
   {
    "ref": "U7002",
-   "x": 55.35,
-   "y": 87.27,
+   "x": 60.39,
+   "y": 101.82,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -578,8 +578,8 @@
   },
   {
    "ref": "U7007",
-   "x": 59.61,
-   "y": 98.18,
+   "x": 65.03,
+   "y": 114.55,
    "rot": 0,
    "fixed": false,
    "edge": "",
@@ -587,30 +587,30 @@
   },
   {
    "ref": "U207",
-   "x": 121.35,
-   "y": 106.91,
+   "x": 132.39,
+   "y": 124.73,
    "rot": 0,
    "fixed": false,
    "edge": "",
    "note": "MAX-M10S"
   },
   {
-   "ref": "P1",
-   "x": 133.06,
-   "y": 62.18,
-   "rot": 90,
-   "fixed": false,
-   "edge": "",
-   "note": "expansion header 2x20 female 8.5 mm (pin 1 at the top)"
+   "ref": "P901",
+   "x": 176.71,
+   "y": 37.8,
+   "rot": 0,
+   "fixed": true,
+   "edge": "right",
+   "note": "expansion header 2x20 female 11.05 mm"
   },
   {
-   "ref": "P2",
-   "x": 150.1,
-   "y": 92.73,
+   "ref": "P902",
+   "x": 146.61,
+   "y": 37.8,
    "rot": 0,
    "fixed": false,
    "edge": "",
-   "note": "expansion header 2x8 female 8.5 mm"
+   "note": "expansion header 2x8 female 11.05 mm"
   }
  ]
 }
