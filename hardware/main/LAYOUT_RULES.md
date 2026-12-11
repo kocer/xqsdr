@@ -27,8 +27,9 @@ Each band module is a relay with its ladder filter below it
    pad, into the L2 GND.
 5. Control above, RF below: the coil resistors sit in a strip above the
    relays at the A1 pin (top left) of their relay; the driver U303 sits
-   in the middle of the bank (free space left of the 160 m relay), so
-   the coil lines run left and right along the top strip. The relay cascade nets (HFRX_CI*, HFRX_CO*) run between the
+   at the right end of the band relays (between K306 and K307): its
+   control inputs come from the FPGA side, the coil lines run left along
+   the top strip. The relay cascade nets (HFRX_CI*, HFRX_CO*) run between the
    relays on L3/L4.
 6. The LW/MW output (HFRX_BL_O) runs from the K311 module to K312 at the
    right end on L3 (low frequency; length is not critical).

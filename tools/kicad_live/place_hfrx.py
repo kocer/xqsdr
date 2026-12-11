@@ -521,9 +521,9 @@ def main(dry=False):
     used |= set(drv)
     # driver top-left (right of the mounting hole, above the protection parts):
     # coil lines run along the coil strip above the relays
-    # driver in the middle of the bank: in the free space left of the 160 m
-    # relay (K301 module is wide), top: coil lines go left and right
-    dx0, dy0 = col['K301'][0] + 0.3, top
+    # driver at the right end of the band relays (between K306 and the preamp
+    # relays): its inputs come from the FPGA side, the coil lines go left
+    dx0, dy0 = col['K306'][1] + 1.0, top
     moves[u] = (dx0 + wu / 2, dy0 + hu / 2)
     rots[u] = ru
     if 'C369' in info:                              # 100 nF upright right of the driver
@@ -535,7 +535,7 @@ def main(dry=False):
         moves['C370'] = (dx0 + wc / 2, dy0 + hu + 0.5 + hc / 2)
         rots['C370'] = 90
     # ---- right end: post-bank chain
-    xs = col['K306'][1] + 1.5
+    xs = col['K306'][1] + 1.0 + slot_w + 1.0          # after the driver slot
     X1 = xs + right_end + m                          # the right end follows the bank
     rest = [r for r in hf if r not in used and r not in relays and r != 'J301']
     post_rel = [k for k in ('K307', 'K308', 'K312') if k in info]
