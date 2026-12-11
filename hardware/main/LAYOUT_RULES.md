@@ -62,7 +62,8 @@ Each band module is a relay with its ladder filter below it
   The K401 inputs (IF_RX_AMP, RF_CPL_IN) come from the left on L3.
 - Data series resistors at their pins (right side: two columns, bottom:
   two rows); the data lines run down to the FPGA.
-- The secondary windings of T402 and T403 are connected so that P and N
-  cross once between the transformer and the ADC pins (any rotation).
-  Swapping TP/TN at the transformer only inverts the signal; open
-  decision.
+- Channel A: the TN line from T403 pin 6 runs down between the pad
+  columns of T403 (under the body) to R422, so P and N do not cross.
+- Channel B: P and N cross once between T402 and the ADC pins (the
+  winding pinout and the pin order give a crossing at any rotation).
+  Swapping TP/TN at T402 only inverts the signal; open decision.

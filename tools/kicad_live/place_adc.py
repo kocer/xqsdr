@@ -100,6 +100,17 @@ def main():
         boxes_new[ref] = (cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
         return boxes_new[ref]
 
+    def ser_rot(ref):
+        """90 or 270: the pad on the ADC_VIN* net at the bottom (to the pins)."""
+        for rot in (90, 270):
+            ys = {net: rotp(dx, dy, info[ref]['rot'], rot)[1]
+                  for _, net, dx, dy in pads[ref]}
+            vin = [y for n, y in ys.items() if n.startswith('ADC_VIN')]
+            oth = [y for n, y in ys.items() if not n.startswith('ADC_VIN')]
+            if vin and oth and vin[0] > oth[0]:
+                return rot
+        return 90
+
     # ---- anchors -------------------------------------------------------
     aaf_out = [r for r in ('L323', 'C368', 'C367') if r in info]
     ax1 = max(info[r]['box'][2] for r in aaf_out)
@@ -121,7 +132,7 @@ def main():
     for ref, pin in (('R421', '51'), ('R422', '52')):
         px = padxy('U401', pin, at=moves['U401'], rot=0)[0]
         w, h = size(ref, 90)
-        put_c(ref, px + (0.55 if pin == '51' else -0.55), top + 0.2 + h / 2, 90)
+        put_c(ref, px + (0.55 if pin == '51' else -0.55), top + 0.2 + h / 2, ser_rot(ref))
     w, h = size('C420', 90)
     put_c('C420', boxes_new['R421'][2] + 0.25 + w / 2, top + 0.2 + h / 2, 90)
     # channel B: T402 left of U401 at the top, secondary at the right
@@ -131,7 +142,7 @@ def main():
     for ref, pin in (('R426', '62'), ('R427', '61')):
         px = padxy('U401', pin, at=moves['U401'], rot=0)[0]
         w, h = size(ref, 90)
-        put_c(ref, px + (-0.55 if pin == '62' else 0.55), top + 0.2 + h / 2, 90)
+        put_c(ref, px + (-0.55 if pin == '62' else 0.55), top + 0.2 + h / 2, ser_rot(ref))
     w, h = size('C422', 90)
     put_c('C422', boxes_new['R427'][2] + 0.25 + w / 2, top + 0.2 + h / 2, 90)
     # K401 left of T402, rot 180: pole 1 (common ADCB_SRC) faces T402
