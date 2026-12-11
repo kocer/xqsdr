@@ -172,10 +172,11 @@ def main(dry=False):
         return out, used_l
 
     rots = {}
-    GAP = 0.5
+    GAP = float(os.environ.get("HF_GAP", "0.4"))
+    ONE_SIDE = os.environ.get("HF_ONE_SIDE", "1") == "1"   # all shunts on the GND side below the line
     VIA = 0.6                # room for the GND via at a shunt end
     VMAX = 4.2               # longer shunt stacks lie along the row
-    ROWGAP = 0.6             # extra space between rows
+    ROWGAP = 0.4             # extra space between rows
     SEP = 2.0                # min gap between input-port and output-port parts
 
     def ind_rot(stg):
@@ -247,8 +248,8 @@ def main(dry=False):
                     below = max(below, ser_h / 2 + GAP + max(el_lying(e, lr)[1] for e in parts) + GAP)
                 elif kind == 'vert':
                     ln = vstack_len(parts, lr) + VIA
-                    side[id(parts)] = 1 if k % 2 == 0 else -1
-                    if k % 2 == 0:
+                    side[id(parts)] = 1 if (ONE_SIDE or k % 2 == 0) else -1
+                    if side[id(parts)] > 0:
                         below = max(below, ln)
                     else:
                         above = max(above, ln)
@@ -545,25 +546,24 @@ def main(dry=False):
         x, _ = put(k, x, y)
         x += 0.8
     y = top + CS + max(info[k]['h'] for k in post_rel[:2]) + 0.8
-    kx0 = X1 - m - info['K312']['w']
+    kx0 = xs                                          # K312 at the left, under row1
+    ax0 = xs + info['K312']['w'] + 0.6                # AAF/preamp column right of K312
     row1 = [r for r in ('D302', 'D303', 'U301', 'R308', 'R309', 'R310', 'R311', 'R312',
                         'C355', 'C356') if r in rest]
     y2 = snake(row1, xs, y, X1 - m, y + 6.0, gap=0.3)
-    row2 = [r for r in ('D304', 'R317', 'U302', 'C357', 'C358') if r in rest]
-    y3 = snake(row2, xs, y2, kx0 - 0.4, y2 + 5.0, gap=0.3)
-    sup = [r for r in ('L320', 'C359', 'C361') if r in rest]   # preamp supply
-    snake(sup, kx0, y2, X1 - m, ybot - info['K312']['h'] - 0.4, gap=0.3)
+    row2 = [r for r in ('D304', 'R317', 'U302', 'C357', 'C358', 'C360') if r in rest]
+    y3 = snake(row2, ax0, y2, X1 - m, y2 + 5.0, gap=0.3)
+    sup = [r for r in ('C359', 'C361', 'L320') if r in rest]   # preamp supply; small caps over the A1 pin
+    snake(sup, kx0, y2, ax0 - 0.6, ybot - info['K312']['h'] - 1.6, gap=0.3)   # room for R321
     put('K312', kx0, ybot - info['K312']['h'])
-    if 'C360' in rest:                     # 10 uF upright at the left side of K312
-        moves['C360'] = (kx0 - 0.3 - info['C360']['h'] / 2,
-                         ybot - info['K312']['h'] / 2 - 1.0)
-        rots['C360'] = 90
     aafpool = {r for r in rest if any(n in ('RF_HF_AAF_IN', 'RF_HF_AAF_OUT') or
                                       n.startswith('HFRX_AAF_') for n in netset(r))
                and re.match(r'^[CL]', r)}
     stg_aaf, _ = stages('RF_HF_AAF_IN', 'RF_HF_AAF_OUT', aafpool)
-    aaf_w = kx0 - 0.7 - info['C360']['h'] - 0.4 - xs
-    layout(stg_aaf, xs, y3, aaf_w, commit=True)       # may use the extension to YEXT
+    aaf_w = X1 - m - ax0
+    # left to right from K312 pin 11; the output ends at the right, above the
+    # ADC input transformer T403 and the ADC channel A pins
+    layout(stg_aaf, ax0, y3, aaf_w, commit=True)      # may use the extension to YEXT
     print(json.dumps({"col_bottom": {k: round(v, 1) for k, v in col_bottom.items()},
                       "cols": {k: [round(a, 1), round(b, 1)] for k, (a, b) in col.items()},
                       "y3": round(y3, 1), "ybot": round(ybot, 1)}))
@@ -577,7 +577,7 @@ def main(dry=False):
         px, py = kx + dx, ky + dy
         bottom = ky - info[k]['offy'] + info[k]['h']
         rtop = ky - info[k]['offy']
-        if dy < 0 and k != 'K312':                   # upper pin: coil strip above
+        if dy < 0:                                   # upper pin: coil strip above
             put(r, px - info[r]['w'] / 2, rtop - info[r]['h'] - 0.3)
         elif bottom + 0.3 + info[r]['h'] > ybot:        # relay at the bottom edge:
             left_x = kx - info[k]['offx']                # put it at the left side

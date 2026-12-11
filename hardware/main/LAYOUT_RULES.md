@@ -44,3 +44,25 @@ Each band module is a relay with its ladder filter below it
   the anti-alias filter. WB RX and ADC tops moved down.
 - `floorplan.json` is the source of truth for the regions from now on;
   `mkpcb.py` only builds a fresh board.
+
+## Ladder style (2026-12-11)
+
+- Series parts on the line, all shunt stacks on one side (below the line,
+  GND end down with room for a via). Part gap 0.4 mm, row gap 0.4 mm.
+- The HF anti-alias filter starts at K312 pin 11 and runs left to right;
+  its output ends at the right end of the HF RX region, next to the ADC
+  input transformer T403.
+
+## ADC block (tools/kicad_live/place_adc.py)
+
+- T403 right of the AAF output (primary at the left), U401 under it with
+  the VINA pins under the T403 secondary; series resistors, differential
+  capacitor and clamps in a 2.4 mm band between T403 and U401.
+- Channel B: K401 (rot 180, pole 1 common towards T402) -> T402 -> VINB.
+  The K401 inputs (IF_RX_AMP, RF_CPL_IN) come from the left on L3.
+- Data series resistors at their pins (right side: two columns, bottom:
+  two rows); the data lines run down to the FPGA.
+- The secondary windings of T402 and T403 are connected so that P and N
+  cross once between the transformer and the ADC pins (any rotation).
+  Swapping TP/TN at the transformer only inverts the signal; open
+  decision.
