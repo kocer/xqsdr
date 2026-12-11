@@ -2305,7 +2305,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "024461f2-6742-471c-ad3e-039acadd5b50")
-		(at 128.020999 50.875)
+		(at 121.875 50.475)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L305"
@@ -5760,11 +5760,11 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "0551ba83-27e3-461b-91fa-ca310f941574")
-		(at 194.515 32.505)
+		(at 96.355 41.85 90)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C370"
-			(at 0 -1.68 0)
+			(at 0 -1.68 90)
 			(layer "F.SilkS")
 			(uuid "e65ecb4d-8c5c-4529-b240-780a8a6971e9")
 			(effects
@@ -5775,7 +5775,7 @@
 			)
 		)
 		(property "Value" "10uF"
-			(at 0 1.68 0)
+			(at 0 1.68 90)
 			(layer "F.Fab")
 			(uuid "9039cc3f-d0c9-43df-8eb3-00e38f6008e5")
 			(effects
@@ -5786,7 +5786,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 0 0 0)
+			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "51ead33c-661d-4d16-be4a-4bd5c5cbbb2b")
@@ -5797,7 +5797,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 0 0 0)
+			(at 0 0 90)
 			(layer "F.Fab")
 			(hide yes)
 			(uuid "e6fc2c38-ac1d-4f03-aaaa-7d79a2c2a728")
@@ -5808,7 +5808,7 @@
 			)
 		)
 		(property "KiLib_Generator" "SMD_2terminal_chip_molded"
-			(at 0 0 0)
+			(at 0 0 90)
 			(layer "F.SilkS")
 			(hide yes)
 			(uuid "130bb807-185c-4812-a53f-805839eb7c8d")
@@ -5820,7 +5820,7 @@
 			)
 		)
 		(property "LCSC" "C15850"
-			(at 0 0 0)
+			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
@@ -5833,7 +5833,7 @@
 			)
 		)
 		(property "MPN" "CL21A106KAYNNNE"
-			(at 0 0 0)
+			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
@@ -5858,17 +5858,7 @@
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
-			(start -0.261252 0.735)
-			(end 0.26125 0.735)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "ef8c539d-63e2-45d0-a8ec-af3d4219f5d1")
-		)
-		(fp_line
-			(start -0.26125 -0.735)
+			(start -0.261249 -0.735)
 			(end 0.261252 -0.735)
 			(stroke
 				(width 0.12)
@@ -5876,6 +5866,16 @@
 			)
 			(layer "F.SilkS")
 			(uuid "f8c45c0a-1117-46af-a77c-e650f37523c4")
+		)
+		(fp_line
+			(start -0.261252 0.735)
+			(end 0.261249 0.735)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "ef8c539d-63e2-45d0-a8ec-af3d4219f5d1")
 		)
 		(fp_rect
 			(start -1.699999 -0.98)
@@ -5900,7 +5900,7 @@
 			(uuid "b8f8587c-e750-4182-8eea-9cc9d5740453")
 		)
 		(fp_text user "${REFERENCE}"
-			(at 0 0 360)
+			(at 0 0 450)
 			(layer "F.Fab")
 			(uuid "561c3dc4-a405-451d-96a3-d9c36049ba0b")
 			(effects
@@ -5911,7 +5911,7 @@
 			)
 		)
 		(pad "1" smd roundrect
-			(at -0.95 0)
+			(at -0.95 0 90)
 			(size 1 1.45)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
@@ -5920,7 +5920,7 @@
 			(uuid "e5fdc0d7-791a-4bb7-85fd-7ad9ec020b33")
 		)
 		(pad "2" smd roundrect
-			(at 0.95 0)
+			(at 0.95 0 90)
 			(size 1 1.45)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.25)
@@ -6595,7 +6595,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "05e9bf78-d8cf-444a-bd06-398b6b2cd7f8")
-		(at 173.765 68.73 90)
+		(at 174.815 62.27 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L322"
@@ -12016,7 +12016,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "088a7a75-3792-460e-a55b-4eca2dee215b")
-		(at 137.949 46.005)
+		(at 131.755 46.005)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C321"
@@ -23590,7 +23590,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "125d0668-a70d-47d1-9b7e-6ed3d634cbe4")
-		(at 190.465 33.104999)
+		(at 184.125 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R316"
@@ -23763,7 +23763,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1271c257-eacc-4640-a39e-8ee0e6430b0a")
-		(at 151.292 33.104999)
+		(at 145.025 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R305"
@@ -25613,7 +25613,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "14789929-21cb-4859-8ef6-2c98b30ab961")
-		(at 150.278 53.01)
+		(at 144.035 52.61)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C332"
@@ -36371,7 +36371,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1c4ac35c-6f41-400c-b8bd-bbbc01f9e8e2")
-		(at 191.545 47.905)
+		(at 185.205 47.905)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R310"
@@ -36728,7 +36728,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "1d29bc71-050b-4fba-a04d-fc576c11880d")
-		(at 132.221 50.255)
+		(at 126.075 49.855)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C314"
@@ -37854,7 +37854,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1ddf2d50-fda7-4c0e-ab77-5cb2edc92542")
-		(at 158.238 47.745)
+		(at 151.995 47.745)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C331"
@@ -39776,7 +39776,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "1ecd53ec-1467-43ad-8784-8a79af80eb69")
-		(at 183.465 33.104999)
+		(at 177.125 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R315"
@@ -43068,7 +43068,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "2243fd4c-b128-4091-b339-85b5f2aae5cd")
-		(at 184.865 60.725 90)
+		(at 180.025 60.725 90)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C360"
@@ -43609,7 +43609,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "22a31d55-c6cc-4140-8303-092dea736a30")
-		(at 128.84 64.825 90)
+		(at 122.67 63.625 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C318"
@@ -44812,7 +44812,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "23d62b4d-f6da-47ef-91b5-40fe5b018ba4")
-		(at 172.625 62.25 90)
+		(at 166.285 62.47 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C362"
@@ -47074,7 +47074,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2537e655-675e-4eda-9e81-04c8a86def33")
-		(at 156.298 61.125)
+		(at 150.055 60.325)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C337"
@@ -48186,7 +48186,7 @@
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
 		(uuid "25d0f572-50a5-4980-b19d-d310b4facdf4")
-		(at 89.204 61.485)
+		(at 86.655 63.295)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D305"
@@ -54366,7 +54366,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "29ef7b7e-f740-484c-97f4-6ecd8c254f39")
-		(at 75.954 60.405 90)
+		(at 73.43 60.005 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L325"
@@ -55019,7 +55019,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "2a66df80-9165-440b-ae5b-15ac17364b8b")
-		(at 168.996 47.235)
+		(at 162.705 47.235)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C348"
@@ -60730,7 +60730,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "307d8ee3-23b7-4cb4-ab51-bc52baca2586")
-		(at 189.335 47.905)
+		(at 182.995 47.905)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R309"
@@ -62853,7 +62853,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "317e044e-2b54-4233-abb6-df71bf16d9ee")
-		(at 187.125 47.905)
+		(at 180.785 47.905)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R308"
@@ -66865,7 +66865,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "35c3f2a9-06d8-4ad0-9e45-048abc9bd01b")
-		(at 146.409 61.655 90)
+		(at 140.19 60.855 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C329"
@@ -68905,7 +68905,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "37a6a7b3-ef84-4fd3-b179-d66f80f72cd6")
-		(at 150.848 63)
+		(at 144.605 62.2)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C335"
@@ -72187,7 +72187,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3aa661ef-c1c9-469d-861c-d65475cf5b85")
-		(at 162.176 52.5)
+		(at 155.885 52.1)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C349"
@@ -72912,7 +72912,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "3b1be12d-6b94-4f50-b719-f5b8e2f7ef90")
-		(at 122.422 48.515)
+		(at 116.325 48.515)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C306"
@@ -75196,7 +75196,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "3bbd4b0f-aa94-4b5c-bc04-dac1271ee410")
-		(at 102.652 57.76)
+		(at 96.555 57.36)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C307"
@@ -77707,7 +77707,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3d281970-9822-4f05-859f-6d338e724282")
-		(at 130.041 58.145 90)
+		(at 123.895 57.345 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C316"
@@ -79763,7 +79763,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "3e2168fe-0385-4022-9a5a-1a1aa8b7db66")
-		(at 137.379 53.01)
+		(at 131.185 52.61)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C323"
@@ -82474,7 +82474,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4051a02b-7fad-42b8-8ae1-c8c812ba96f3")
-		(at 164.096 63.015 90)
+		(at 157.805 62.215 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C352"
@@ -87301,7 +87301,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "45834fd2-e467-4209-ab6b-07c40c2c0ff8")
-		(at 108.102 55.885)
+		(at 102.005 55.485)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C309"
@@ -88026,7 +88026,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "466a370c-c4c8-4e47-817c-c9131d05e772")
-		(at 108.102 58.495)
+		(at 102.005 58.095)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L303"
@@ -88569,7 +88569,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "46e4c7d3-14a2-4b84-b537-84820b11849e")
-		(at 70.845 53.335)
+		(at 68.345 53.335)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L314"
@@ -93070,7 +93070,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "4b48534a-045a-4abb-8208-64f28bc02849")
-		(at 144.069 56.775)
+		(at 137.875 56.375)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C325"
@@ -93611,7 +93611,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "4babd78d-1c41-4323-bf3a-479e45f6cd19")
-		(at 144.069 54.765)
+		(at 137.875 54.365)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C324"
@@ -96082,7 +96082,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "4db9d40f-b3d9-451e-8290-e8fc15a6edfa")
-		(at 91.734 50.305)
+		(at 89.185 50.305)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L326"
@@ -97177,7 +97177,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "4f2db23d-18fd-4f6a-a8ef-97a0c66d9203")
-		(at 105.142 58.695 90)
+		(at 99.045 58.295 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C308"
@@ -98088,7 +98088,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "5007afd9-ce92-4a71-9db8-315ebb037be2")
-		(at 145.909 48.015)
+		(at 139.715 48.015)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C322"
@@ -98261,7 +98261,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "501532d5-d8a3-484c-be1d-bacd5dce4e8a")
-		(at 176.375 68.93 90)
+		(at 171.095 68.75 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C366"
@@ -99447,7 +99447,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "50b1b311-6913-4336-a641-63f97683492c")
-		(at 193.095 51.355)
+		(at 190.465 51.345)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C355"
@@ -104526,7 +104526,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "546eeb6f-957d-466f-9443-83fb4fbe9abd")
-		(at 126.981 45.75)
+		(at 120.835 45.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C313"
@@ -104699,7 +104699,7 @@
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
 		(uuid "546fae67-2d23-4b0a-9a18-8f3a022bd8b3")
-		(at 174.095 47.905)
+		(at 167.755 47.905)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D302"
@@ -105331,7 +105331,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "548a0301-0fcd-4363-907d-cbe4cc37aaa8")
-		(at 153.338 55.985 90)
+		(at 147.095 55.585 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L312"
@@ -107477,7 +107477,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "57047871-d83f-40c0-88c9-1c5ad03663a5")
-		(at 185.555 58.06)
+		(at 180.715 58.04)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C358"
@@ -108496,7 +108496,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "5756bd39-dc33-4452-b397-20e206e51a4b")
-		(at 111.582 56.035 90)
+		(at 105.485 55.635 90)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C310"
@@ -109037,7 +109037,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "57a6b4b3-91a9-4c0a-b5ad-259ecb131b27")
-		(at 162.176 62.08)
+		(at 155.885 61.28)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C351"
@@ -114920,7 +114920,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "5c288ce2-81e1-4df4-ac57-809527ff124f")
-		(at 175.585 62.05)
+		(at 169.245 62.27)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L321"
@@ -116015,7 +116015,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "5d29efd4-f780-4cc0-a16c-53619dfe7bef")
-		(at 78.049 33.104999)
+		(at 75.525 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R319"
@@ -116924,7 +116924,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "5e745780-5d1d-466f-94b8-965bde10dc75")
-		(at 118.792 49.735 90)
+		(at 112.695 49.735 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L302"
@@ -118486,7 +118486,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "60ca9661-b578-47fa-b668-ae1221c62b0b")
-		(at 162.441 33.104999)
+		(at 156.125 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R307"
@@ -121002,7 +121002,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "620cedf2-7d4a-48de-829f-fe24993abad1")
-		(at 127.551 57.21)
+		(at 121.405 56.41)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C315"
@@ -121175,7 +121175,7 @@
 	(footprint "xqsdr:SOT-89-3_MiniCircuits_DF782_ThermalVias"
 		(layer "F.Cu")
 		(uuid "6235fc57-46a9-4453-bcb0-e3c80b2623cf")
-		(at 181.435 54.75)
+		(at 175.095 54.73)
 		(descr "SOT-89 (Mini-Circuits case style DF782: PHA-13LN+, PHA-13HLN+, PGA-103+, PHA-1+) with 6 GND vias 0.3/0.5 mm in the tab land (pad 2). Mini-Circuits PL-523 / PL-313 require vias under the tab (RF ground and heat); filled and capped vias (JLC POFV) are necessary because the tab has paste. Copy of KiCad 10 Package_TO_SOT_SMD:SOT-89-3 (CC-BY-SA 4.0 with the KiCad library exception): vias added, name and description. Pins: 1 RF in, 2 (lead + tab) GND, 3 RF out + DC.")
 		(tags "SOT-89 Mini-Circuits DF782 thermal vias")
 		(property "Reference" "U302"
@@ -121595,7 +121595,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "624679ad-c2ac-4e13-960e-0a854feb2944")
-		(at 180.315 33.104999)
+		(at 173.975 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R314"
@@ -123897,7 +123897,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "63eb266b-7737-473c-b413-84946a173a3c")
-		(at 173.765 65.769999)
+		(at 174.815 59.31)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C365"
@@ -125158,7 +125158,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "648f849d-2264-4ef8-8203-3f080c78c4b4")
-		(at 67.699 33.104999)
+		(at 65.175 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R318"
@@ -126210,7 +126210,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "652c7c94-8f7b-46eb-b366-803d6481c5a2")
-		(at 79.145 49.165 90)
+		(at 76.645 49.165 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C342"
@@ -126926,7 +126926,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "65c9b3f7-5f62-4b60-9c22-07361c769d3a")
-		(at 176.815 39.175)
+		(at 170.475 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K307"
@@ -127384,7 +127384,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "65f638dd-617e-46f9-81ba-6182f32439ba")
-		(at 84.365 47.295 90)
+		(at 81.865 47.295 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C344"
@@ -128825,7 +128825,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "6727bbb4-1fe3-48fb-9f7f-17f8024d3f20")
-		(at 150.848 46.005)
+		(at 144.605 46.005)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C330"
@@ -130413,7 +130413,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "6850b0f0-b506-4915-9ae9-8dae2fbfee48")
-		(at 173.315 33.104999)
+		(at 166.975 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R313"
@@ -131129,7 +131129,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "6923b91a-008f-4e3b-99bb-8b6d59b96abe")
-		(at 131.8 64.625)
+		(at 125.63 63.425)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L307"
@@ -132518,7 +132518,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "6ab9792c-c844-46b2-ae94-6e7b8a4646e9")
-		(at 167.056 63.085)
+		(at 160.765 62.285)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L319"
@@ -141024,7 +141024,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "7277a02f-1cd1-4d1e-9819-f6d752d498e9")
-		(at 117.592 59.265 90)
+		(at 111.495 58.865 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C312"
@@ -141565,7 +141565,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "73ab61b6-4998-4921-a88e-4b7d20c66418")
-		(at 153.338 63.935 90)
+		(at 147.095 63.135 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C336"
@@ -144144,7 +144144,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "76861019-3c93-4be3-b7d7-830d6dd3188b")
-		(at 88.254 51.025 90)
+		(at 85.705 51.025 90)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C375"
@@ -145596,7 +145596,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "778c91d4-fe3e-423d-93a8-bad9fca19c4a")
-		(at 154.792 39.175)
+		(at 148.525 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K304"
@@ -149100,7 +149100,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "79d24f77-ee95-42bf-a514-b93858700c3b")
-		(at 69.844 60.675)
+		(at 67.32 60.275)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L324"
@@ -151005,7 +151005,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "7b47293c-3c01-4671-9e7a-3729018011be")
-		(at 165.236 55.475 90)
+		(at 158.945 55.075 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L318"
@@ -154409,7 +154409,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "7ecf243f-0a18-4519-90e2-b9282c04a6ed")
-		(at 194.905 53.755)
+		(at 190.065 53.735)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C361"
@@ -156922,7 +156922,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "80d36c5a-2e40-4da0-bd3c-9200e3618308")
-		(at 186.965 39.175)
+		(at 180.625 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K308"
@@ -158516,7 +158516,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "821797bc-dcd8-4fab-a24a-fa98aefb8220")
-		(at 98.344 47.075)
+		(at 90.415 54.935)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C378"
@@ -163496,7 +163496,7 @@
 	(footprint "Package_SO:TSSOP-16_4.4x5mm_P0.65mm"
 		(layer "F.Cu")
 		(uuid "863bbaf8-8c45-4eff-982d-c515cf09b52b")
-		(at 61.795 35.562 90)
+		(at 98.145 35.562 90)
 		(descr "TSSOP, 16 Pin (https://www.jedec.org/document_search?search_api_views_fulltext=MO-153)")
 		(tags "TSSOP SO JEDEC-MO-153-AB Texas_PW0016A Microchip-ST Toshiba-TSSOP16-P-0044-0.65A NXP-SOT403-1 Infineon-P-TSSOP-16-800")
 		(property "Reference" "U303"
@@ -167267,7 +167267,7 @@
 	(footprint "Inductor_SMD:L_1210_3225Metric"
 		(layer "F.Cu")
 		(uuid "88ec1af2-77f5-42f7-8f49-26554442ebf0")
-		(at 189.195 53.755)
+		(at 184.355 53.735)
 		(descr "Inductor SMD 1210 (3225 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: http://www.tortai-tech.com/upload/download/2011102023233369053.pdf)")
 		(tags "inductor")
 		(property "Reference" "L320"
@@ -167442,7 +167442,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "88ff48bd-a670-4717-aed8-f717096c6f02")
-		(at 193.755 47.905)
+		(at 187.415 47.905)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R311"
@@ -168199,7 +168199,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "89b3fe2c-8844-400a-8d30-b8e584097fc0")
-		(at 109.596 33.104999)
+		(at 103.475 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R302"
@@ -168372,7 +168372,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "89b87dc6-cc24-428c-abec-e639f9e49d7b")
-		(at 102.652 46.255)
+		(at 96.555 46.255)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C302"
@@ -168913,7 +168913,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "8a422f0d-ea62-44bc-97c0-e7f1dd9c6c7b")
-		(at 75.954 57.445)
+		(at 73.43 57.045)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C345"
@@ -170756,7 +170756,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "8c618b81-d032-435b-a766-60ca2904e02e")
-		(at 181.855 73.64 90)
+		(at 177.015 66.879999 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C368"
@@ -174988,7 +174988,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "90ecdc7f-ea55-411b-b8ba-c69432317029")
-		(at 127.245 33.104999)
+		(at 121.075 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R303"
@@ -178998,7 +178998,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "93985d4b-8e3a-4765-a3d2-85629cf6cccc")
-		(at 142.394 39.175)
+		(at 136.175 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K303"
@@ -182329,7 +182329,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "966260b5-dcce-457d-90f6-65aea1f4c79a")
-		(at 78.564 58.735 90)
+		(at 76.04 58.335 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C346"
@@ -183997,7 +183997,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "983ed389-413e-4f17-8c85-deb445173ba9")
-		(at 114.712 55.535)
+		(at 108.615 55.135)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C311"
@@ -186950,7 +186950,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "9a1d6c1e-0e87-47f3-830b-f8623e46fb57")
-		(at 167.056 60.205)
+		(at 160.765 59.405)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C353"
@@ -187861,7 +187861,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "9a692fe6-2a98-413f-b3bd-7d35868b4355")
-		(at 137.999 62.59)
+		(at 131.78 61.79)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C326"
@@ -189313,7 +189313,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9b640ba4-44f0-4e89-ad8a-1e07b04758cd")
-		(at 175.585 59.44)
+		(at 169.245 59.66)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C363"
@@ -189486,7 +189486,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9b661d16-c30f-44f9-ab6d-0a5c91ff1f3f")
-		(at 74.255 52.195)
+		(at 71.755 52.195)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C340"
@@ -195723,7 +195723,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "9d6002fb-7cf1-448a-860d-652f2a03d4c7")
-		(at 185.635 66.504999)
+		(at 180.795 66.504999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R321"
@@ -203868,7 +203868,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "a40356ec-17e0-4676-928e-24650c9430a0")
-		(at 165.941 39.175)
+		(at 159.625 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K306"
@@ -205830,7 +205830,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a571b4f2-bd34-450e-af47-59f3156b28db")
-		(at 90.198 33.104999)
+		(at 85.875 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R320"
@@ -206371,7 +206371,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "a5c1cb44-2a6a-4d1b-9e34-8d6bfa9cb6d2")
-		(at 143.449 63.595)
+		(at 137.23 62.795)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L310"
@@ -209056,7 +209056,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "a83b0ade-46e2-452e-8e59-535f83228c2c")
-		(at 195.285 51.355)
+		(at 189.625 47.905)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R312"
@@ -212152,7 +212152,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ab420384-7293-454e-8bca-630b0a789bdb")
-		(at 192.735 53.755)
+		(at 187.895 53.735)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C359"
@@ -214800,7 +214800,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "adc442d3-1780-45ca-a8ff-68121b2f9054")
-		(at 67.435 48.23)
+		(at 64.935 48.23)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C339"
@@ -220474,7 +220474,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "b11bb1b5-b3c4-48d6-93bc-1896322a5b76")
-		(at 91.734 47.425)
+		(at 89.185 47.425)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C376"
@@ -220647,7 +220647,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "b15d07cd-9af9-4176-91b9-a9caa1b91f7a")
-		(at 114.712 58.765 90)
+		(at 108.615 58.365 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L304"
@@ -222129,7 +222129,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "b24ed89d-3b52-49aa-a451-31e4d8fa9d9f")
-		(at 157.188 55.015)
+		(at 150.945 54.615)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C333"
@@ -225155,7 +225155,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "b41462b7-fbdd-479c-bcbe-713c06b89f25")
-		(at 130.745 39.175)
+		(at 124.575 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K302"
@@ -227450,7 +227450,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "b6001839-b33d-4e9c-b1d3-114c459c00e5")
-		(at 98.344 50.035 90)
+		(at 90.415 57.895 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L327"
@@ -231850,7 +231850,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "b8d3c1a5-404c-4475-a17c-4c7e4e8e9599")
-		(at 168.296 53.985)
+		(at 162.005 53.585)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C350"
@@ -234267,7 +234267,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "bc42b2ce-62ea-4db7-ad70-7d207321f733")
-		(at 162.176 45.75)
+		(at 155.885 45.75)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C347"
@@ -234440,7 +234440,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "bc6d4bfe-eba5-4827-95c3-f97702f1b87c")
-		(at 154.828 48.885)
+		(at 148.585 48.885)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L311"
@@ -236929,7 +236929,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "bd62e155-eb85-4c5f-990a-04dfbb2d7545")
-		(at 114.942 46.255)
+		(at 108.845 46.255)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C305"
@@ -237746,7 +237746,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "be2e833e-e668-4c13-a244-a60defe1deff")
-		(at 140.439 55.985 90)
+		(at 134.245 55.585 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L309"
@@ -238105,7 +238105,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "be4b1a4e-a207-4368-b6a3-332eb1dc32f7")
-		(at 81.549 39.175)
+		(at 79.025 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K310"
@@ -240647,7 +240647,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "bfda4b77-26fb-415d-ad81-14b3a94739dc")
-		(at 65.375 35.562 90)
+		(at 101.725 35.562 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C369"
@@ -240820,7 +240820,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c00a505f-03f5-47b6-8618-eab362d012e8")
-		(at 178.545 60.38 90)
+		(at 172.205 60.6 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C364"
@@ -249866,7 +249866,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c8227093-8e12-4d56-8f18-a12ec527e8a7")
-		(at 177.305 54.712)
+		(at 170.965 54.693)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R317"
@@ -251415,7 +251415,7 @@
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
 		(uuid "c90c12f2-1533-4054-b6b3-2aec873469fa")
-		(at 93.514 61.485)
+		(at 90.965 63.295)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D306"
@@ -252047,7 +252047,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "c952ff9f-874e-40fe-986c-718529977e60")
-		(at 170.016 61.145 90)
+		(at 163.725 60.345 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C354"
@@ -252772,7 +252772,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "c9eb5f32-71aa-44bb-8cdb-a04e05069dbb")
-		(at 73.074 61.175 90)
+		(at 70.55 60.775 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C373"
@@ -253936,7 +253936,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "ca8d97d1-ad5b-4694-a4f0-02df4ea6fd63")
-		(at 110.612 50.525)
+		(at 104.515 50.525)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C304"
@@ -256719,7 +256719,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "cc470c5f-a559-4e50-a510-ce318478c637")
-		(at 69.844 57.795)
+		(at 67.32 57.395)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C372"
@@ -257722,7 +257722,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "cd1c2b58-1cbb-4f98-b366-7ba67b457336")
-		(at 159.258 62.065 90)
+		(at 153.015 61.265 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C338"
@@ -262368,7 +262368,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "d0fff844-0202-4f59-abe3-982f5dc14abe")
-		(at 141.929 48.885)
+		(at 135.735 48.885)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L308"
@@ -265804,7 +265804,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "d3a39bdc-329c-4ddd-ab26-315e1225a3c7")
-		(at 143.449 60.715)
+		(at 137.23 59.915)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C328"
@@ -267325,7 +267325,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d4eec11e-eebc-4531-8f72-0d2e3bb80cd1")
-		(at 184.945 54.712)
+		(at 178.605 54.693)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C357"
@@ -268604,7 +268604,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "d62a10b8-3142-4aa9-8cc3-2b2fd92bcc95")
-		(at 179.335 68.73)
+		(at 174.055 68.55)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L323"
@@ -270660,7 +270660,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "d7324c89-e64e-41e5-847d-b3f8bf09c713")
-		(at 95.214 47.575 90)
+		(at 92.665 47.575 90)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C377"
@@ -272204,7 +272204,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "d809366c-c4ec-492e-b415-f75804347598")
-		(at 77.225 48.23)
+		(at 74.725 48.23)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C341"
@@ -272561,7 +272561,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "d8451dd2-d485-457b-88b1-f71d728973fb")
-		(at 93.698 39.175)
+		(at 89.375 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K311"
@@ -273409,7 +273409,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "d8bbc8b8-7386-485e-bd5f-e4139d2a9e21")
-		(at 110.612 48.515)
+		(at 104.515 48.515)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C303"
@@ -273582,7 +273582,7 @@
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
 		(uuid "d8ebcae6-d267-49b6-a75e-c683610ca4cc")
-		(at 174.095 54.712)
+		(at 167.755 54.693)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D304"
@@ -275147,7 +275147,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "d9819c3e-de4f-48c5-ae1d-366353fe06e3")
-		(at 113.096 39.175)
+		(at 106.975 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K301"
@@ -276341,7 +276341,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "da48c374-39c0-46ff-8b93-9160640f2e2c")
-		(at 156.298 63.735)
+		(at 150.055 62.935)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L313"
@@ -277362,7 +277362,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "db9d1f19-ba4a-4dd9-9039-f1473073aec7")
-		(at 71.199 39.175)
+		(at 68.675 39.175)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K309"
@@ -279402,7 +279402,7 @@
 	(footprint "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y"
 		(layer "F.Cu")
 		(uuid "dd77c266-c73f-4a4b-bd79-e927f6addb18")
-		(at 191.565 61.725)
+		(at 186.725 61.725)
 		(descr "Omron G6K-2F-Y relay package http://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf")
 		(tags "Omron G6K-2F-Y relay")
 		(property "Reference" "K312"
@@ -280044,7 +280044,7 @@
 	(footprint "Package_DFN_QFN:TQFN-20-1EP_4x4mm_P0.5mm_EP2.1x2.1mm"
 		(layer "F.Cu")
 		(uuid "ddfc1164-360a-47d5-946a-9a3556016bc1")
-		(at 183.215 47.905)
+		(at 176.875 47.905)
 		(descr "TQFN, 20 Pin (https://pdfserv.maximintegrated.com/package_dwgs/21-0139.PDF (T2044-2))")
 		(tags "TQFN NoLead")
 		(property "Reference" "U301"
@@ -280766,7 +280766,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "de30d5bc-f8e8-4ec9-8d90-9ccef0b12e58")
-		(at 81.755 46.005)
+		(at 79.255 46.005)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C371"
@@ -281491,7 +281491,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "debadb3c-be60-4c78-9737-b5db354554a8")
-		(at 179.335 66.12)
+		(at 174.055 65.94)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C367"
@@ -281848,7 +281848,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "dee61a17-6e8a-4252-83f4-511af420ff79")
-		(at 165.586 48.375)
+		(at 159.295 48.375)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L317"
@@ -286358,7 +286358,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "e333f04c-92ef-4d19-af6f-3534eab6a7cd")
-		(at 134.76 62.955 90)
+		(at 128.59 61.755 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C320"
@@ -289900,7 +289900,7 @@
 	(footprint "Capacitor_SMD:C_0805_2012Metric"
 		(layer "F.Cu")
 		(uuid "e6ed6b2b-d50f-4240-8950-3bae5cd6817d")
-		(at 157.188 57.525)
+		(at 150.945 57.125)
 		(descr "Capacitor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf, https://docs.google.com/spreadsheets/d/1BsfQQcO9C6DZCsRaXUlFlo91Tg2WpOkGARC1WS5S8t0/edit?usp=sharing)")
 		(tags "capacitor")
 		(property "Reference" "C334"
@@ -296073,7 +296073,7 @@
 	(footprint "Capacitor_SMD:C_0603_1608Metric"
 		(layer "F.Cu")
 		(uuid "eb80d8ca-33e4-48ba-bbc1-c3a8b340699c")
-		(at 99.392 56.855 90)
+		(at 93.295 58.665 90)
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C379"
@@ -297347,7 +297347,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "ebe30033-fbda-4c96-9ab0-187cdc013882")
-		(at 131.8 62.015)
+		(at 125.63 60.815)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C319"
@@ -301552,7 +301552,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "efc3f732-3f49-4a57-b491-6379c9d3e65b")
-		(at 81.755 49.235 90)
+		(at 79.255 49.235 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L315"
@@ -304884,7 +304884,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f1e72408-a41c-4f4b-b21f-6510e877a53d")
-		(at 132.651 54.985)
+		(at 126.505 54.185)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C317"
@@ -305241,7 +305241,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "f1fe917d-0a0d-4900-9764-f3f3ae95656a")
-		(at 106.632 49.385)
+		(at 100.535 49.385)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L301"
@@ -308115,7 +308115,7 @@
 	(footprint "xqsdr:L_1008_2520Metric_Murata_LQW2UA"
 		(layer "F.Cu")
 		(uuid "f4997dee-817c-4017-94bf-4e4b39938782")
-		(at 132.651 57.945 90)
+		(at 126.505 57.145 90)
 		(descr "Inductor SMD 1008 for Murata LQW2UA (LQW2UAS) wire-wound RF inductors. Body 2.62 +-0.3 x 2.45 +-0.2 mm (2.65 max wide), 1.83 mm high (Murata JELF243A_0085L). Copy of KiCad 10 Inductor_SMD:L_1008_2520Metric (CC-BY-SA 4.0 with the KiCad library exception): pads not changed (the RF filter models use them); body on F.Fab 2.62 x 2.45 mm, courtyard 3.9 x 3.2 mm (was 2.7 mm high, 0.025 mm over the maximum body), silkscreen lines outside the body, name and description. Murata reflow land (gap 1.27, outer 3.30, width 2.54 mm) is an option, not used.")
 		(tags "inductor Murata LQW2UA 1008")
 		(property "Reference" "L306"
@@ -313080,7 +313080,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f983f617-ca6f-4f3b-9339-038a1e9eb849")
-		(at 140.489 63.525 90)
+		(at 134.27 62.725 90)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C327"
@@ -313890,7 +313890,7 @@
 	(footprint "Resistor_SMD:R_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "f9ecf0cf-3f1b-4373-b76d-05179c0f91e3")
-		(at 138.894 33.104999)
+		(at 132.675 33.104999)
 		(descr "Resistor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R304"
@@ -319099,7 +319099,7 @@
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "fced8e7d-9dc8-432d-b84d-d69ef5138572")
-		(at 190.925 51.355)
+		(at 188.295 51.345)
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C356"
@@ -324028,7 +324028,7 @@
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
 		(uuid "ff5003cf-a77c-429b-96c1-540070e75a18")
-		(at 178.305 47.905)
+		(at 171.965 47.905)
 		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236)")
 		(tags "SOT TO_SOT_SMD")
 		(property "Reference" "D303"

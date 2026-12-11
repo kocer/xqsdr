@@ -71,8 +71,8 @@ def main():
         ls = sorted(r for r in mods if r.startswith('L'))
         par = [(a, c, round(bdist(a, c), 1)) for i, a in enumerate(ls) for c in ls[i + 1:]
                if bdist(a, c) < 3.0 and rot[a] == rot[c]]
-        flag = '' if sep >= 3.0 else '  <-- input/output parts closer than 3 mm'
-        ok &= sep >= 3.0
+        flag = '' if sep >= 2.0 else '  <-- input/output parts closer than 2 mm'
+        ok &= sep >= 2.0
         print(f"{kin}: in->first {di:4.1f} mm  last->out {do:4.1f} mm  "
               f"in/out side gap {sep:4.1f} mm  parallel L pairs <3 mm: {par}{flag}")
     ov = [p for p in kl.overlaps(None)['overlaps'] if any(re.match(r'^[A-Z]+3\d\d$', x) for x in p)]

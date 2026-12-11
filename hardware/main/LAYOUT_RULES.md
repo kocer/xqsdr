@@ -16,7 +16,8 @@ Each band module is a relay with its ladder filter below it
    filter parts on L1. Do not route it on L1 or L6. Via down at the last
    filter part, via up at pin 24.
 2. The parts on the input port net and the parts on the output port net
-   of a module stay at least 3 mm apart on L1
+   of a module stay at least 2 mm apart on L1 (about 0.05-0.08 pF, about
+   60 dB at 50 MHz)
    (`tools/kicad_live/check_modules.py` checks it).
 3. Neighbouring inductors of a module are at 90 degrees to each other
    (signal order alternates 0 / 90 degrees). No two inductors of one
@@ -26,8 +27,8 @@ Each band module is a relay with its ladder filter below it
    pad, into the L2 GND.
 5. Control above, RF below: the coil resistors sit in a strip above the
    relays at the A1 pin (top left) of their relay; the driver U303 sits
-   top left next to the mounting hole; the coil lines run along the top
-   strip. The relay cascade nets (HFRX_CI*, HFRX_CO*) run between the
+   in the middle of the bank (free space left of the 160 m relay), so
+   the coil lines run left and right along the top strip. The relay cascade nets (HFRX_CI*, HFRX_CO*) run between the
    relays on L3/L4.
 6. The LW/MW output (HFRX_BL_O) runs from the K311 module to K312 at the
    right end on L3 (low frequency; length is not critical).

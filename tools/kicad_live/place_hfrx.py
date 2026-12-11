@@ -175,8 +175,8 @@ def main(dry=False):
     GAP = 0.5
     VIA = 0.6                # room for the GND via at a shunt end
     VMAX = 4.2               # longer shunt stacks lie along the row
-    ROWGAP = 1.0             # extra space between rows
-    SEP = 3.0                # min gap between input-side and output-side parts
+    ROWGAP = 0.6             # extra space between rows
+    SEP = 2.0                # min gap between input-port and output-port parts
 
     def ind_rot(stg):
         """Alternate 0/90 deg over all inductors of a module in signal order,
@@ -386,7 +386,7 @@ def main(dry=False):
 
     # ---- modules: relay(s) + ladder
     m = 1.5                                        # fence clearance
-    xr = X0 + 16.5                                 # after hole/J301/protection/driver
+    xr = X0 + 14.0                                 # after hole/J301/protection
     top = Y0 + m
     ybot = Y1 - m
     rel_h = max(info[k]['h'] for k in ('K301', 'K309'))
@@ -451,10 +451,21 @@ def main(dry=False):
     avail = (X1 - m - right_end) - xr
     MG = 1.0
     need = sum(w for *_, w, _, _ in plan) + MG * (len(plan) - 1)
-    extra = max(0.0, (avail - need) / len(plan))
+    extra = 0.0                                    # no stretching: compact bank
     x = xr
     col, col_bottom = {}, {}
-    for rel, stg, mode, w, lead, h in plan:
+    u = 'U303'
+    ru = 0 if info[u]['w0'] <= info[u]['h0'] else 90      # narrow side along x
+    wu, hu = sz(u, ru)
+    wc369 = sz('C369', 90)[0] if 'C369' in info else 0.0
+    slot_w = wu + 0.3 + wc369 + 0.6
+    half, acc, slot_after = need / 2, 0.0, None
+    for i, pl in enumerate(plan):
+        acc += pl[3] + MG
+        if slot_after is None and acc >= half:
+            slot_after = i
+    slot_x = None
+    for idx, (rel, stg, mode, w, lead, h) in enumerate(plan):
         w2 = w + extra
         if mode == 'rows':
             wrel = (rw + 1.0) * (len(rel) - 1) + rw
@@ -510,22 +521,22 @@ def main(dry=False):
     used |= set(drv)
     # driver top-left (right of the mounting hole, above the protection parts):
     # coil lines run along the coil strip above the relays
-    dx0, dx1, dy0, dy1 = X0 + 9.0, xr - 0.6, top, Y0 + 10.0
-    u = 'U303'
-    ru = 0 if (info[u]['w0'] <= dx1 - dx0 and info[u]['h0'] <= dy1 - dy0) else 90
-    wu, hu = sz(u, ru)
+    # driver in the middle of the bank: in the free space left of the 160 m
+    # relay (K301 module is wide), top: coil lines go left and right
+    dx0, dy0 = col['K301'][0] + 0.3, top
     moves[u] = (dx0 + wu / 2, dy0 + hu / 2)
     rots[u] = ru
     if 'C369' in info:                              # 100 nF upright right of the driver
         wc, hc = sz('C369', 90)
         moves['C369'] = (dx0 + wu + 0.3 + wc / 2, dy0 + hu / 2)
         rots['C369'] = 90
-    if 'C370' in info:                              # 10 uF bulk: right end of the coil strip
-        wc, hc = sz('C370', 0)
-        moves['C370'] = (X1 - m - wc / 2, top + hc / 2)
-        rots['C370'] = 0
+    if 'C370' in info:                              # 10 uF bulk under the driver
+        wc, hc = sz('C370', 90)
+        moves['C370'] = (dx0 + wc / 2, dy0 + hu + 0.5 + hc / 2)
+        rots['C370'] = 90
     # ---- right end: post-bank chain
     xs = col['K306'][1] + 1.5
+    X1 = xs + right_end + m                          # the right end follows the bank
     rest = [r for r in hf if r not in used and r not in relays and r != 'J301']
     post_rel = [k for k in ('K307', 'K308', 'K312') if k in info]
     y = top + CS
