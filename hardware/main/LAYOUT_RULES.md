@@ -24,16 +24,20 @@ Each band module is a relay with its ladder filter below it
 4. Each shunt part has its GND end away from the signal line, with room
    for one GND via (0.6 mm) at that end. One via per shunt, placed at the
    pad, into the L2 GND.
-5. The relay cascade nets (HFRX_CI*, HFRX_CO*) run between the relays on
-   L3/L4. The coil resistors sit at the A1 pin of their relay; the coil
-   lines from the driver U303 run on inner layers.
+5. Control above, RF below: the coil resistors sit in a strip above the
+   relays at the A1 pin (top left) of their relay; the driver U303 sits
+   top left next to the mounting hole; the coil lines run along the top
+   strip. The relay cascade nets (HFRX_CI*, HFRX_CO*) run between the
+   relays on L3/L4.
 6. The LW/MW output (HFRX_BL_O) runs from the K311 module to K312 at the
    right end on L3 (low frequency; length is not critical).
 
 ## Region changes during placement (2026-12-11)
 
-- Board widened live to 190 x 140 mm (+10 mm on the right side). All
-  parts right of the HF RX region moved together.
+- Board widened live to 200 x 150 mm: twice +10 mm on the right side
+  (all parts right of the HF RX region moved together) and +10 mm at the
+  bottom (all parts below the WB RX region moved together; WB RX gets
+  the height).
 - HF RX region 38.5 mm high (was 30.5 mm), plus 4.5 mm over the ADC for
   the anti-alias filter. WB RX and ADC tops moved down.
 - `floorplan.json` is the source of truth for the regions from now on;

@@ -40,7 +40,10 @@ def main(dry=False):
     for f, bx in zip(fps, boxes):
         r = (bx.pos.x / NM, bx.pos.y / NM, (bx.pos.x + bx.size.x) / NM,
              (bx.pos.y + bx.size.y) / NM)
-        info[kl._ref(f)] = dict(w=r[2] - r[0], h=r[3] - r[1],
+        w_, h_ = r[2] - r[0], r[3] - r[1]
+        q90 = round(f.orientation.degrees) % 180 == 90
+        info[kl._ref(f)] = dict(w=w_, h=h_,
+                                w0=h_ if q90 else w_, h0=w_ if q90 else h_,
                                 offx=f.position.x / NM - r[0],
                                 offy=f.position.y / NM - r[1],
                                 sheet=f.symbol_sheet_filename or '')
@@ -169,7 +172,7 @@ def main(dry=False):
         return out, used_l
 
     rots = {}
-    GAP = 0.35
+    GAP = 0.5
     VIA = 0.6                # room for the GND via at a shunt end
     VMAX = 4.2               # longer shunt stacks lie along the row
     ROWGAP = 1.0             # extra space between rows
@@ -189,7 +192,7 @@ def main(dry=False):
 
     def sz(p, rot):
         """(x size, y size) of a part at rot."""
-        return (info[p]['w'], info[p]['h']) if rot % 180 == 0 else (info[p]['h'], info[p]['w'])
+        return (info[p]['w0'], info[p]['h0']) if rot % 180 == 0 else (info[p]['h0'], info[p]['w0'])
 
     def prot(p, lr, base):
         return lr.get(p, base)
@@ -383,11 +386,12 @@ def main(dry=False):
 
     # ---- modules: relay(s) + ladder
     m = 1.5                                        # fence clearance
-    xr = X0 + 14.0                                 # after hole/J301/protection
+    xr = X0 + 16.5                                 # after hole/J301/protection/driver
     top = Y0 + m
     ybot = Y1 - m
     rel_h = max(info[k]['h'] for k in ('K301', 'K309'))
-    ytop_f = top + rel_h + 2.6                     # coil resistor strip
+    CS = 2.4                                       # coil resistor strip above the relays
+    ytop_f = top + CS + rel_h + 0.8
     fh = ybot - ytop_f                             # filter height
     mods = [(['K309', 'K310'], 'HFRX_B5_I', 'HFRX_B5_O', r'^HFRX_B5_'),
             (['K311'], 'HFRX_BL_I', 'HFRX_BL_O', r'^HFRX_BL_'),
@@ -445,7 +449,7 @@ def main(dry=False):
         plan.append((rel, stg, 'u', lead + tail, lead, h))
     right_end = 25.6                               # K307/K308, PE4312, preamp, AAF
     avail = (X1 - m - right_end) - xr
-    MG = 0.6
+    MG = 1.0
     need = sum(w for *_, w, _, _ in plan) + MG * (len(plan) - 1)
     extra = max(0.0, (avail - need) / len(plan))
     x = xr
@@ -456,7 +460,7 @@ def main(dry=False):
             wrel = (rw + 1.0) * (len(rel) - 1) + rw
             c0 = x + (w2 - wrel) / 2 + rw / 2
             for i, k in enumerate(rel):
-                put(k, 0, top)
+                put(k, 0, top + CS)
                 moves[k] = (c0 + i * (rw + 1.0), moves[k][1])
             kout, pout = (rel[-1], '14') if len(rel) > 1 else \
                 (('K312', '14') if rel[0] == 'K311' else (rel[0], '24'))
@@ -486,7 +490,7 @@ def main(dry=False):
     # ---- input protection between J301 and K309
     prot_parts = [r for r in ('E301', 'D301', 'R301', 'C374') if r in info]
     used |= set(prot_parts)
-    snake(prot_parts, X0 + 7.5, Y0 + 13.0, xr - 0.6, Y0 + 28.0)
+    # kept as arranged by hand (2026-12-11): not moved
     # ---- bottom row: driver and coil resistors
     coil = {}
     for r in hf:
@@ -504,17 +508,32 @@ def main(dry=False):
     drv = ['U303'] + \
         sorted(r for r in hf if r in ('C369', 'C370'))
     used |= set(drv)
-    snake(drv, X0 + 7.0, ybot - 9.0, xr - 0.6, ybot)        # under J301, clear of J6001
+    # driver top-left (right of the mounting hole, above the protection parts):
+    # coil lines run along the coil strip above the relays
+    dx0, dx1, dy0, dy1 = X0 + 9.0, xr - 0.6, top, Y0 + 10.0
+    u = 'U303'
+    ru = 0 if (info[u]['w0'] <= dx1 - dx0 and info[u]['h0'] <= dy1 - dy0) else 90
+    wu, hu = sz(u, ru)
+    moves[u] = (dx0 + wu / 2, dy0 + hu / 2)
+    rots[u] = ru
+    if 'C369' in info:                              # 100 nF upright right of the driver
+        wc, hc = sz('C369', 90)
+        moves['C369'] = (dx0 + wu + 0.3 + wc / 2, dy0 + hu / 2)
+        rots['C369'] = 90
+    if 'C370' in info:                              # 10 uF bulk: right end of the coil strip
+        wc, hc = sz('C370', 0)
+        moves['C370'] = (X1 - m - wc / 2, top + hc / 2)
+        rots['C370'] = 0
     # ---- right end: post-bank chain
     xs = col['K306'][1] + 1.5
     rest = [r for r in hf if r not in used and r not in relays and r != 'J301']
     post_rel = [k for k in ('K307', 'K308', 'K312') if k in info]
-    y = top
+    y = top + CS
     x = xs
     for k in post_rel[:2]:
         x, _ = put(k, x, y)
         x += 0.8
-    y = top + max(info[k]['h'] for k in post_rel[:2]) + 2.6     # coil/termination strip
+    y = top + CS + max(info[k]['h'] for k in post_rel[:2]) + 0.8
     kx0 = X1 - m - info['K312']['w']
     row1 = [r for r in ('D302', 'D303', 'U301', 'R308', 'R309', 'R310', 'R311', 'R312',
                         'C355', 'C356') if r in rest]
@@ -546,7 +565,10 @@ def main(dry=False):
         dx, dy = padpos[k][pin]
         px, py = kx + dx, ky + dy
         bottom = ky - info[k]['offy'] + info[k]['h']
-        if bottom + 0.3 + info[r]['h'] > ybot:          # relay at the bottom edge:
+        rtop = ky - info[k]['offy']
+        if dy < 0 and k != 'K312':                   # upper pin: coil strip above
+            put(r, px - info[r]['w'] / 2, rtop - info[r]['h'] - 0.3)
+        elif bottom + 0.3 + info[r]['h'] > ybot:        # relay at the bottom edge:
             left_x = kx - info[k]['offx']                # put it at the left side
             put(r, left_x - info[r]['w'] - 0.3, ky - info[k]['offy'] + info[k]['h'] - info[r]['h'])
         else:
@@ -560,6 +582,8 @@ def main(dry=False):
         out.append(it)
     print(json.dumps({"moved": len(out), "not_moved": sorted(left),
                       "region": [X0, Y0, X1, Y1]}))
+    if os.environ.get('PLAN_OUT'):
+        json.dump(out, open(os.environ['PLAN_OUT'], 'w'))
     if not dry:
         print(kl.place(out, "HF RX structured placement"))
 
