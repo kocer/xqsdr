@@ -170,96 +170,210 @@ def main(dry=False):
 
     rots = {}
     GAP = 0.35
+    VIA = 0.6                # room for the GND via at a shunt end
+    VMAX = 4.2               # longer shunt stacks lie along the row
+    ROWGAP = 1.0             # extra space between rows
+    SEP = 3.0                # min gap between input-side and output-side parts
 
-    def el_len(e):          # length of a stack element along the stack (rotated 90)
-        return max(info[p]['w'] for p in e) if isinstance(e, tuple) else info[e]['w']
+    def ind_rot(stg):
+        """Alternate 0/90 deg over all inductors of a module in signal order,
+        so neighbouring inductors are crossed (less magnetic coupling)."""
+        r, k = {}, 0
+        for kind, parts in stg:
+            for e in parts:
+                for p in (e if isinstance(e, tuple) else (e,)):
+                    if p.startswith('L'):
+                        r[p] = 90 if k % 2 else 0
+                        k += 1
+        return r
 
-    VMAX = 4.2              # longer shunt stacks lie along the row
+    def sz(p, rot):
+        """(x size, y size) of a part at rot."""
+        return (info[p]['w'], info[p]['h']) if rot % 180 == 0 else (info[p]['h'], info[p]['w'])
 
-    def stack_len(parts):
-        return sum(el_len(e) + GAP for e in parts) - GAP
+    def prot(p, lr, base):
+        return lr.get(p, base)
 
-    def el_wid(e):          # width across the stack
-        return (sum(info[p]['h'] + GAP for p in e) - GAP) if isinstance(e, tuple) \
-            else info[e]['h']
+    def el_lying(e, lr):
+        """Lying element (base 0 deg): (length along x, height in y)."""
+        grp = e if isinstance(e, tuple) else (e,)
+        xs = [sz(p, prot(p, lr, 0)) for p in grp]
+        return max(a for a, _ in xs), sum(b for _, b in xs) + GAP * (len(xs) - 1)
 
-    def layout(stg, x0, y0, width, commit=False):
-        """Rows of the ladder in a column x0..x0+width from y0 down.
-        Series parts lie along the row (0 deg), shunt parts hang below
-        their node (90 deg, GND end down). Returns the used height."""
-        rows, row, length = [], [], 0.0
+    def el_vert(e, lr):
+        """Upright element (base 90 deg): (width in x, length in y)."""
+        grp = e if isinstance(e, tuple) else (e,)
+        xs = [sz(p, prot(p, lr, 90)) for p in grp]
+        return sum(a for a, _ in xs) + GAP * (len(xs) - 1), max(b for _, b in xs)
+
+    def vstack_len(parts, lr):
+        return sum(el_vert(e, lr)[1] + GAP for e in parts) - GAP
+
+    def layout(stg, x0, y0, width, commit=False, end_x=None, rowgap=ROWGAP):
+        """Rows of the ladder in a column x0..x0+width from y0 down; every
+        row left to right, the last row ends under the output pin (end_x).
+        Series parts lie along the row, short shunt stacks stand upright at
+        their node on alternating sides (GND end away from the line, room
+        for a via), long stacks lie under the line. Returns the height."""
+        lr = ind_rot(stg)
+        items = []
         for kind, parts in stg:
             if kind == 'series':
-                ln = max(info[p]['w'] for p in parts)
-            elif stack_len(parts) <= VMAX:
-                ln = max(el_wid(e) for e in parts)          # vertical stack
+                ln = max(sz(p, prot(p, lr, 0))[0] for p in parts)
+                items.append(('series', parts, ln))
+            elif vstack_len(parts, lr) <= VMAX:
+                ln = max(el_vert(e, lr)[0] for e in parts)
+                items.append(('vert', parts, ln))
             else:
-                ln = sum(el_len(e) + GAP for e in parts) - GAP   # lying along the row
-            if row and length + ln > width:
+                ln = sum(el_lying(e, lr)[0] + GAP for e in parts) - GAP + VIA
+                items.append(('lying', parts, ln))
+        rows, row, length = [], [], 0.0
+        for it in items:
+            if row and length + it[2] > width:
                 rows.append(row); row, length = [], 0.0
-            row.append((kind, parts, ln)); length += ln + GAP
+            row.append(it); length += it[2] + GAP
         if row:
             rows.append(row)
         y = y0
         for i, row in enumerate(rows):
-            ser_h = max([sum(info[p]['h'] for p in parts) + GAP * (len(parts) - 1)
+            ser_h = max([sum(sz(p, prot(p, lr, 0))[1] for p in parts) + GAP * (len(parts) - 1)
                          for kind, parts, _ in row if kind == 'series'] + [1.0])
-            # shunt stacks alternate: below, above, below, ... the signal line
-            side, below, above = {}, 0.0, 0.0
-            k = 0
+            side, below, above, k = {}, ser_h / 2, ser_h / 2, 0
             for kind, parts, _ in row:
-                if kind == 'shunt' and stack_len(parts) > VMAX:
-                    side[id(parts)] = 1
-                    below = max(below, ser_h / 2 + GAP + max(el_wid(e) for e in parts) + GAP)
-                    continue
-                if kind == 'shunt':
-                    ln = sum(el_len(e) + GAP for e in parts)
+                if kind == 'lying':
+                    below = max(below, ser_h / 2 + GAP + max(el_lying(e, lr)[1] for e in parts) + GAP)
+                elif kind == 'vert':
+                    ln = vstack_len(parts, lr) + VIA
                     side[id(parts)] = 1 if k % 2 == 0 else -1
                     if k % 2 == 0:
                         below = max(below, ln)
                     else:
                         above = max(above, ln)
                     k += 1
-            yc = y + above + ser_h / 2           # signal line of this row
-            seq = row if i % 2 == 0 else list(reversed(row))
+            yc = y + above
             tot = sum(ln + GAP for _, _, ln in row) - GAP
-            x = x0 if i % 2 == 0 else x0 + width - tot
-            for kind, parts, ln in seq:
+            if i < len(rows) - 1:
+                x = x0
+            else:
+                ex = x0 + width if end_x is None else end_x
+                x = min(max(ex - tot, x0), x0 + width - tot)
+            for kind, parts, ln in row:
                 if commit:
                     if kind == 'series':
-                        yy = yc - (sum(info[p]['h'] for p in parts) +
-                                   GAP * (len(parts) - 1)) / 2
-                        for p in parts:
-                            moves[p] = (x + ln / 2, yy + info[p]['h'] / 2)
-                            rots[p] = 0
-                            yy += info[p]['h'] + GAP
-                    elif stack_len(parts) > VMAX:
-                        # lying stack under the line: first part at the node
-                        gx = x
-                        yy = yc + ser_h / 2 + GAP
+                        hs = [sz(p, prot(p, lr, 0))[1] for p in parts]
+                        yy = yc - (sum(hs) + GAP * (len(parts) - 1)) / 2
+                        for p, h in zip(parts, hs):
+                            moves[p] = (x + ln / 2, yy + h / 2)
+                            rots[p] = prot(p, lr, 0)
+                            yy += h + GAP
+                    elif kind == 'lying':
+                        gx, yy = x, yc + ser_h / 2 + GAP
                         for e in parts:
                             grp = e if isinstance(e, tuple) else (e,)
                             gy = yy
                             for p in grp:
-                                moves[p] = (gx + info[p]['w'] / 2, gy + info[p]['h'] / 2)
-                                rots[p] = 0
-                                gy += info[p]['h'] + GAP
-                            gx += el_len(e) + GAP
+                                ro = prot(p, lr, 0)
+                                w, h = sz(p, ro)
+                                moves[p] = (gx + w / 2, gy + h / 2)
+                                rots[p] = ro
+                                gy += h + GAP
+                            gx += el_lying(e, lr)[0] + GAP
                     else:
                         sgn = side[id(parts)]
-                        yy = yc + sgn * (ser_h / 2 * 0.0 + 0.0)
-                        for e in parts:            # GND end away from the line
-                            L = el_len(e)
+                        yy = yc + sgn * (ser_h / 2 if False else 0.0)
+                        for e in parts:
                             grp = e if isinstance(e, tuple) else (e,)
-                            gx = x + ln / 2 - el_wid(e) / 2
+                            ew, el = el_vert(e, lr)
+                            gx = x + ln / 2 - ew / 2
                             for p in grp:
-                                moves[p] = (gx + info[p]['h'] / 2, yy + sgn * L / 2)
-                                rots[p] = 90
-                                gx += info[p]['h'] + GAP
-                            yy += sgn * (L + GAP)
+                                ro = prot(p, lr, 90)
+                                w, h = sz(p, ro)
+                                moves[p] = (gx + w / 2, yy + sgn * el / 2)
+                                rots[p] = ro
+                                gx += w + GAP
+                            yy += sgn * (el + GAP)
                 x += ln + GAP
-            y = yc + max(ser_h / 2, below) + GAP
+            y = yc + below + GAP + (rowgap if i < len(rows) - 1 else 0.0)
         return y - y0
+
+    def u_items(stg):
+        """Along-lane size of each stage in a U lane."""
+        its = []
+        for kind, parts in stg:
+            if kind == 'series':
+                along = max(info[p]['w'] for p in parts)           # rot 90: long side along y
+                across = sum(info[p]['h'] for p in parts) + GAP * (len(parts) - 1)
+                its.append(('series', parts, along, across))
+            else:
+                # stack lies outward (rot 0); parallel parts stacked along the lane
+                thick = max(sum(info[q]['h'] for q in (e if isinstance(e, tuple) else (e,)))
+                            + GAP * (len(e if isinstance(e, tuple) else (e,)) - 1) for e in parts)
+                length = sum(max(info[q]['w'] for q in (e if isinstance(e, tuple) else (e,)))
+                             + GAP for e in parts) - GAP + VIA
+                its.append(('shunt', parts, thick, length))
+        return its
+
+    def layout_u(stg, ax, bx, ytop, commit=False):
+        """U layout: lane A on axis ax goes down, lane B on axis bx comes up.
+        Returns (left extent from ax, right extent from bx, height)."""
+        its = u_items(stg)
+        ser_idx = [i for i, it in enumerate(its) if it[0] == 'series']
+        total = sum(it[2] + GAP for it in its)
+        # bridge = the series stage nearest the middle of the path
+        acc, best = 0.0, None
+        for i, it in enumerate(its):
+            mid = acc + it[2] / 2
+            if it[0] == 'series' and (best is None or abs(mid - total / 2) < best[0]):
+                best = (abs(mid - total / 2), i)
+            acc += it[2] + GAP
+        bi = best[1] if best else len(its) // 2
+        lane_a, bridge, lane_b = its[:bi], its[bi], its[bi + 1:]
+        ser_half = max([it[3] / 2 for it in its if it[0] == 'series'] + [0.6])
+        left = ser_half
+        right = ser_half
+
+        def lane(items, axis, sgn, y):
+            nonlocal left, right
+            for kind, parts, along, other in items:
+                if kind == 'series':
+                    if commit:
+                        xx = axis - other / 2
+                        for p in parts:
+                            moves[p] = (xx + info[p]['h'] / 2, y + along / 2)
+                            rots[p] = 90
+                            xx += info[p]['h'] + GAP
+                else:
+                    ext = ser_half + GAP + other
+                    if sgn < 0:
+                        left = max(left, ext)
+                    else:
+                        right = max(right, ext)
+                    if commit:
+                        gx = axis + sgn * (ser_half + GAP)
+                        for e in parts:
+                            grp = e if isinstance(e, tuple) else (e,)
+                            L = max(info[q]['w'] for q in grp)
+                            gy = y
+                            for q in grp:
+                                moves[q] = (gx + sgn * L / 2, gy + info[q]['h'] / 2)
+                                rots[q] = 0
+                                gy += info[q]['h'] + GAP
+                            gx += sgn * (L + GAP)
+                y += along + GAP
+            return y
+
+        ya = lane(lane_a, ax, -1, ytop)
+        yb = lane(list(reversed(lane_b)), bx, +1, ytop)
+        yb_ = max(ya, yb)
+        kind, parts, along, across = bridge
+        if commit:                                   # bridge lies across, between the lanes
+            yy = yb_
+            for p in parts:
+                moves[p] = ((ax + bx) / 2, yy + info[p]['h'] / 2)
+                rots[p] = 0
+                yy += info[p]['h'] + GAP
+        h = yb_ + across + GAP - ytop
+        return left, right, h
 
     def need_width(stg, height, wmin):
         w = wmin
@@ -282,44 +396,97 @@ def main(dry=False):
             (['K303'], 'HFRX_B3_I', 'HFRX_B3_O', r'^HFRX_B3_'),
             (['K304'], 'HFRX_B4_I', 'HFRX_B4_O', r'^HFRX_B4_'),
             (['K306'], 'HFRX_B6_I', 'HFRX_B6_O', r'^HFRX_B6_')]
+    ROWS_ONLY = True                               # U layout needs ~154 mm: no room
+
+    def pbox(q):
+        cx, cy = moves[q]
+        w_, h_ = sz(q, rots.get(q, 0))
+        return (cx - w_ / 2, cy - h_ / 2, cx + w_ / 2, cy + h_ / 2)
+
+    def pgap(q1, q2):
+        A, C = pbox(q1), pbox(q2)
+        return max(max(A[0], C[0]) - min(A[2], C[2]), max(A[1], C[1]) - min(A[3], C[3]), 0)
+
     used = set()
-    plan = []
     relays = [k for rel, *_ in mods for k in rel]
+    rw = max(info[k]['w'] for k in relays)
+    pin = {k: padpos[k] for k in relays}
+    plan = []
     for rel, a_in, a_out, rx in mods:
         pool = {r for r in passives if any(re.match(rx, x) for x in netset(r))
                 and not r.startswith('D')}
         stg, u = stages(a_in, a_out, pool)
         used |= u
-        wrel = sum(info[k]['w'] for k in rel) + 1.0 * (len(rel) - 1)
-        plan.append((rel, stg, max(wrel, need_width(stg, fh, wrel))))
-    right_end = 26.0                               # K307/K308, PE4312, preamp, AAF
+        if ROWS_ONLY or rel == ['K311']:
+            wmin = (rw + 1.0) * (len(rel) - 1) + rw
+            w = wmin
+            pre = rx.strip('^')
+            pm = {q for _, ps in stg for e in ps for q in (e if isinstance(e, tuple) else (e,))}
+            nodes = sorted({n for q in pm for n in netset(q) if re.match(pre + r'N\d+$', n)})
+            n_in = {a_in}                          # input port net only
+            n_out = {a_out}                        # output port net only
+            a_side = {q for q in pm if netset(q) & n_in}
+            z_side = {q for q in pm if netset(q) & n_out}
+            while w < 40:
+                h = layout(stg, 0.0, 0.0, w, commit=True)
+                sep = min((pgap(q1, q2) for q1 in a_side for q2 in z_side if q1 != q2), default=99)
+                if h <= fh and sep >= SEP:
+                    break
+                w += 0.5
+            plan.append((rel, stg, 'rows', w, 0.0, 0.0))
+            continue
+        p_in = pin[rel[0]]['14'][0]
+        p_out = pin[rel[-1]]['14' if len(rel) > 1 else '24'][0]
+        dist = (rw + 1.0 if len(rel) > 1 else 0.0) + p_out - p_in   # axis distance
+        left, right, h = layout_u(stg, 0.0, dist, 0.0)
+        lead = max(left - p_in, rw / 2)                 # module edge to first relay centre
+        c_last = (rw + 1.0) * (len(rel) - 1)
+        tail = max(c_last + p_out + right, c_last + rw / 2)
+        plan.append((rel, stg, 'u', lead + tail, lead, h))
+    right_end = 25.6                               # K307/K308, PE4312, preamp, AAF
     avail = (X1 - m - right_end) - xr
-    MG = 0.6                                       # gap between modules
-    need = sum(w for _, _, w in plan) + MG * (len(plan) - 1)
+    MG = 0.6
+    need = sum(w for *_, w, _, _ in plan) + MG * (len(plan) - 1)
     extra = max(0.0, (avail - need) / len(plan))
     x = xr
-    col = {}
-    col_bottom = {}
-    for rel, stg, w in plan:
-        w += extra
-        # relays centred in the column, side by side
-        wrel = sum(info[k]['w'] for k in rel) + 1.0 * (len(rel) - 1)
-        rx0 = x + (w - wrel) / 2
+    col, col_bottom = {}, {}
+    for rel, stg, mode, w, lead, h in plan:
+        w2 = w + extra
+        if mode == 'rows':
+            wrel = (rw + 1.0) * (len(rel) - 1) + rw
+            c0 = x + (w2 - wrel) / 2 + rw / 2
+            for i, k in enumerate(rel):
+                put(k, 0, top)
+                moves[k] = (c0 + i * (rw + 1.0), moves[k][1])
+            kout, pout = (rel[-1], '14') if len(rel) > 1 else \
+                (('K312', '14') if rel[0] == 'K311' else (rel[0], '24'))
+            ex = (c0 + (rw + 1.0) * (len(rel) - 1) + pin[rel[-1]][pout][0] + 1.0) \
+                if kout in rel else None
+            hmod = layout(stg, x, ytop_f, w2, commit=True, end_x=ex)
+        else:
+            c0 = x + extra / 2 + lead                   # first relay centre
+            for i, k in enumerate(rel):
+                ck = c0 + i * (rw + 1.0)
+                put(k, ck - info[k]['offx'] + (info[k]['offx'] - info[k]['w'] / 2) * 0
+                    - info[k]['w'] / 2 + info[k]['offx'] - info[k]['offx'], top)
+                moves[k] = (ck, moves[k][1])          # footprint origin = relay centre
+            ax = c0 + pin[rel[0]]['14'][0]
+            bx = c0 + (rw + 1.0) * (len(rel) - 1) + pin[rel[-1]]['14' if len(rel) > 1 else '24'][0]
+            _, _, hmod = layout_u(stg, ax, bx, ytop_f, commit=True)
+        if ytop_f + hmod > ybot:
+            print(json.dumps({"warning": "module taller than the region", "relay": rel[0],
+                              "height": round(hmod, 1), "room": round(ybot - ytop_f, 1)}))
         for k in rel:
-            put(k, rx0, top)
-            col[k] = (x, x + w)
-            rx0 += info[k]['w'] + 1.0
-        hmod = layout(stg, x, ytop_f, w, commit=True)
-        for k in rel:
+            col[k] = (x, x + w2)
             col_bottom[k] = ytop_f + hmod
-        x += w + MG
+        x += w2 + MG
     print(json.dumps({"bank_need_mm": round(need, 1), "bank_avail_mm": round(avail, 1),
                       "fh": round(fh, 1),
-                      "widths": {"+".join(r): round(w, 1) for r, _, w in plan}}))
+                      "widths": {"+".join(r): round(w, 1) for r, _, _, w, _, _ in plan}}))
     # ---- input protection between J301 and K309
-    prot = [r for r in ('E301', 'D301', 'R301', 'C374') if r in info]
-    used |= set(prot)
-    snake(prot, X0 + 7.5, Y0 + 13.0, xr - 0.6, Y0 + 28.0)
+    prot_parts = [r for r in ('E301', 'D301', 'R301', 'C374') if r in info]
+    used |= set(prot_parts)
+    snake(prot_parts, X0 + 7.5, Y0 + 13.0, xr - 0.6, Y0 + 28.0)
     # ---- bottom row: driver and coil resistors
     coil = {}
     for r in hf:

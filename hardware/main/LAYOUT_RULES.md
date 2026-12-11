@@ -1,0 +1,40 @@
+# Main board layout rules
+
+Rules found during placement. They add to the net classes and the
+custom rules in `xqsdr_main.kicad_dru` and to the length groups in
+`hardware/TIMING.md`.
+
+## HF RX band modules (sheet 03)
+
+Each band module is a relay with its ladder filter below it
+(`tools/kicad_live/place_hfrx.py`). The relay pins are: 14 = filter input
+(bottom left), 24 = filter output (bottom right), A1/A2 = coil (top).
+
+1. The filter starts at pin 14 and ends in the bottom row of the module.
+   The connection from the last filter part back up to pin 24 (16-22 mm)
+   is a stripline on L3, with the solid GND of L2 between it and the
+   filter parts on L1. Do not route it on L1 or L6. Via down at the last
+   filter part, via up at pin 24.
+2. The parts on the input port net and the parts on the output port net
+   of a module stay at least 3 mm apart on L1
+   (`tools/kicad_live/check_modules.py` checks it).
+3. Neighbouring inductors of a module are at 90 degrees to each other
+   (signal order alternates 0 / 90 degrees). No two inductors of one
+   module lie parallel closer than 3 mm.
+4. Each shunt part has its GND end away from the signal line, with room
+   for one GND via (0.6 mm) at that end. One via per shunt, placed at the
+   pad, into the L2 GND.
+5. The relay cascade nets (HFRX_CI*, HFRX_CO*) run between the relays on
+   L3/L4. The coil resistors sit at the A1 pin of their relay; the coil
+   lines from the driver U303 run on inner layers.
+6. The LW/MW output (HFRX_BL_O) runs from the K311 module to K312 at the
+   right end on L3 (low frequency; length is not critical).
+
+## Region changes during placement (2026-12-11)
+
+- Board widened live to 190 x 140 mm (+10 mm on the right side). All
+  parts right of the HF RX region moved together.
+- HF RX region 38.5 mm high (was 30.5 mm), plus 4.5 mm over the ADC for
+  the anti-alias filter. WB RX and ADC tops moved down.
+- `floorplan.json` is the source of truth for the regions from now on;
+  `mkpcb.py` only builds a fresh board.
