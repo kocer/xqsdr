@@ -40,7 +40,7 @@ ANCHORS = {
     'U6006': (95.0, 74.5), 'U6009': (105.0, 74.5), 'U6007': (114.0, 74.5), 'U6008': (110.5, 80.0),
     'U6019': (121.5, 74.5), 'U6020': (126.0, 80.0),
     'U6022': (124.5, 86.5), 'U6024': (119.0, 83.0),
-    'U6010': (111.0, 89.0), 'U6011': (111.0, 108.0), 'U6023': (124.5, 109.0),
+    'U6010': (104.0, 97.5), 'U6011': (104.0, 102.5), 'U6023': (124.5, 109.0),
     'U6012': (109.0, 120.5), 'U6013': (116.5, 120.0), 'U6021': (124.0, 120.5),
     'U6018': (133.0, 120.0), 'U6015': (139.0, 112.0), 'U6017': (146.0, 115.0),
     'U6016': (139.0, 78.0),
@@ -107,6 +107,9 @@ def main():
     pending = {}                       # module refs -> module target point
 
     # ---- anchors at their zone position, rotation by neighbour distance ----
+    if os.environ.get('WB_SW'):                      # experiment: switch positions
+        v = [float(t) for t in os.environ['WB_SW'].split(',')]
+        ANCHORS['U6010'], ANCHORS['U6011'] = (v[0], v[1]), (v[2], v[3])
     for ref, (x, y) in ANCHORS.items():
         put_c(ref, x, y, 0)
     known = set(ANCHORS) | {'J6001'}
@@ -193,13 +196,174 @@ def main():
                 return found
         return None
 
-    for _, (_, _, _, zb) in ZONES.items():
-        occ.append(zb)
-    # ---- ladder modules -------------------------------------------------------
     K = ladder.kit(info, nets, moves, rots)
     mod_info = {}
     unplaced = []
+    for _, (_, _, _, zb) in ZONES.items():
+        occ.append(zb)
+    # ---- ladder modules -------------------------------------------------------
+    # ---- filter bank: switch rotations, then each arm at the free place with the
+    # shortest in + out connection (4 mirror variants) ------------------------
+    BANK = ['SB3', 'SB8', 'SB4', 'SB5', 'SB7', 'WIDE', 'SB2', 'SB1', 'SB6']
+    arm_net = {n: (MODULES[n][0], MODULES[n][1]) for n in BANK}
+
+    def pin_of(net, among):
+        for r, k in on_net.get(net, []):
+            if r in among:
+                return pad_at(r, k)
+        return None
+    best = None
+    for r1 in (0, 90, 180, 270):
+        for r2 in (0, 90, 180, 270):
+            put_c('U6010', *ANCHORS['U6010'], r1)
+            put_c('U6011', *ANCHORS['U6011'], r2)
+            c = 0.0
+            for n in BANK:
+                a_in, a_out = arm_net[n]
+                pi = pin_of(a_in, ('U6010', 'U6022'))
+                po = pin_of(a_out, ('U6011', 'U6023'))
+                if pi and po:
+                    c += math.hypot(pi[0] - po[0], pi[1] - po[1])
+            for na, sw, other in (('WBRX_BANK_I', 'U6010', 'U6022'), ('WBRX_BANK_O', 'U6011', 'U6023')):
+                pa, pb = pin_of(na, (sw,)), pin_of(na, (other,))
+                c += 3 * math.hypot(pa[0] - pb[0], pa[1] - pb[1])
+            if best is None or c < best[0]:
+                best = (c, r1, r2)
+    put_c('U6010', *ANCHORS['U6010'], best[1])
+    put_c('U6011', *ANCHORS['U6011'], best[2])
+    for q in ('U6010', 'U6011'):
+        occ.append(boxes[q])
+    import random
+    prep = {}
+    for name in BANK:
+        a_in, a_out, _ = MODULES[name]
+        stg, used = K.stages(a_in, a_out, mod_pool[name])
+        tmp_m, tmp_r = {}, {}
+        K2 = ladder.kit(info, nets, tmp_m, tmp_r)
+        # U-shaped module: two rows, the second runs back, so the input (top
+        # left) and the output (bottom left) both face the switches
+        K2.layout(stg, 0.0, 0.0, 1000.0)
+        wu = K2.last['len'] / 2
+        while True:
+            K2.layout(stg, 0.0, 0.0, wu)
+            if K2.last['rows'] <= 2:
+                break
+            wu += 0.5
+        K2.layout(stg, 0.0, 0.0, wu, commit=True, snake=True)
+        bx = {}
+        for q in tmp_m:
+            pw, ph = size(q, tmp_r.get(q, 0))
+            bx[q] = (tmp_m[q][0] - pw / 2, tmp_m[q][1] - ph / 2, tmp_m[q][0] + pw / 2, tmp_m[q][1] + ph / 2)
+        X0 = min(v[0] for v in bx.values()); X1 = max(v[2] for v in bx.values())
+        Y0 = min(v[1] for v in bx.values()); Y1 = max(v[3] for v in bx.values())
+        mcx, mcy = (X0 + X1) / 2, (Y0 + Y1) / 2
+
+        def end_rel(net):
+            for q in tmp_m:
+                for k, n in nets[q].items():
+                    if n == net:
+                        dx, dy = rotp(*padpos[q][k], info[q]['rot'], tmp_r.get(q, 0))
+                        return tmp_m[q][0] + dx - mcx, tmp_m[q][1] + dy - mcy
+            return 0.0, 0.0
+        pi = pin_of(a_in, ('U6010', 'U6022'))
+        po = pin_of(a_out, ('U6011', 'U6023'))
+        cands = []
+        mw, mh = X1 - X0, Y1 - Y0
+        ei, eo = end_rel(a_in), end_rel(a_out)
+        bxx = BANK_BOX
+        for sx in (1, -1):
+            for sy in (1, -1):
+                x = bxx[0] + mw / 2 + 0.3
+                while x <= bxx[2] - mw / 2 - 0.3:
+                    y = bxx[1] + mh / 2 + 0.3
+                    while y <= bxx[3] - mh / 2 - 0.3:
+                        c = (math.hypot(pi[0] - (x + sx * ei[0]), pi[1] - (y + sy * ei[1])) +
+                             math.hypot(po[0] - (x + sx * eo[0]), po[1] - (y + sy * eo[1])))
+                        cands.append((c, x, y, sx, sy))
+                        y += 0.5
+                    x += 0.5
+        cands.sort()
+        prep[name] = dict(m=tmp_m, r=tmp_r, c=(mcx, mcy), wh=(mw, mh), cands=cands[:6000],
+                          cost=lambda x, y, sx, sy, pi=pi, po=po, ei=ei, eo=eo: (
+                              math.hypot(pi[0] - (x + sx * ei[0]), pi[1] - (y + sy * ei[1])) +
+                              math.hypot(po[0] - (x + sx * eo[0]), po[1] - (y + sy * eo[1]))))
+
+    def try_order(order):
+        extra, res, tot = [], {}, 0.0
+
+        def ok(rr):
+            if not (inside(rr) and free(rr)):
+                return False
+            return all(not (rr[0] < o[2] + CLR and o[0] - CLR < rr[2] and rr[1] < o[3] + CLR and
+                            o[1] - CLR < rr[3]) for o in extra)
+        for name in order:
+            P = prep[name]
+            mw, mh = P['wh']
+            for c, x, y, sx, sy in P['cands']:
+                rr = (x - mw / 2, y - mh / 2, x + mw / 2, y + mh / 2)
+                if ok(rr):
+                    extra.append(rr); res[name] = (c, x, y, sx, sy); tot += c
+                    break
+            else:
+                # fallback: full scan on a 1 mm grid
+                found = None
+                for sx in (1, -1):
+                    for sy in (1, -1):
+                        x = BANK_BOX[0] + mw / 2 + 0.3
+                        while x <= BANK_BOX[2] - mw / 2 - 0.3:
+                            y = BANK_BOX[1] + mh / 2 + 0.3
+                            while y <= BANK_BOX[3] - mh / 2 - 0.3:
+                                rr = (x - mw / 2, y - mh / 2, x + mw / 2, y + mh / 2)
+                                if ok(rr):
+                                    c = P['cost'](x, y, sx, sy)
+                                    if found is None or c < found[0]:
+                                        found = (c, x, y, sx, sy, rr)
+                                y += 1.0
+                            x += 1.0
+                if found:
+                    extra.append(found[5]); res[name] = found[:5]; tot += found[0]
+                else:
+                    tot += 500.0
+        return tot, res
+    rnd = random.Random(1)
+    rest_b = [n for n in BANK if n != 'WIDE']
+    orders = [['WIDE'] + rest_b, ['WIDE'] + rest_b[::-1]]
+    for _ in range(int(os.environ.get('WB_ORDERS', '80'))):
+        o = rest_b[:]
+        rnd.shuffle(o)
+        orders.append(['WIDE'] + o)
+    def score(t):                     # total plus the worst arm (no single long arm)
+        tot, res = t[0], t[1]
+        worst = max((v[0] for v in res.values()), default=0.0)
+        return tot + 2.0 * worst
+    best_o = min((try_order(o) + (o,) for o in orders), key=score)
+    tot, res, order = best_o
+    bank_cost = {}
+    for name in order:
+        if name not in res:
+            unplaced.append(name)
+            continue
+        c, x, y, sx, sy = res[name]
+        P = prep[name]
+        mcx, mcy = P['c']
+        for q in P['m']:
+            rq = P['r'].get(q, 0)
+            if sx < 0 and rq % 180 == 0:
+                rq += 180
+            if sy < 0 and rq % 180 == 90:
+                rq += 180
+            put_c(q, x + sx * (P['m'][q][0] - mcx), y + sy * (P['m'][q][1] - mcy), rq % 360)
+            occ.append(boxes[q])
+        known |= set(P['m'])
+        bank_cost[name] = round(c, 1)
+        mod_info[name] = dict(size=[round(v, 1) for v in P['wh']], at=[round(x, 1), round(y, 1)],
+                              io_mm=round(c, 1))
+    mod_info['_bank_total_io_mm'] = round(tot, 1)
+    mod_info['_switch_rot'] = [best[1], best[2]]
+
     for name in sorted(MODULES, key=lambda n: (n not in ('WIDE', 'HPF'), -len(mod_pool[n]))):
+        if name in BANK:
+            continue
         a_in, a_out, _ = MODULES[name]
         stg, used = K.stages(a_in, a_out, mod_pool[name])
         if not stg:

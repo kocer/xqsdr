@@ -103,7 +103,9 @@ def kit(info, nets, moves, rots, gap=0.4, one_side=True, via=0.6, vmax=4.2, rowg
     def vstack_len(parts, lr):
         return sum(el_vert(e, lr)[1] + GAP for e in parts) - GAP
 
-    def layout(stg, x0, y0, width, commit=False, end_x=None, rowgap=ROWGAP):
+    last = {}
+
+    def layout(stg, x0, y0, width, commit=False, end_x=None, rowgap=ROWGAP, snake=False):
         """Rows of the ladder in a column x0..x0+width from y0 down; every
         row left to right, the last row ends under the output pin (end_x).
         Series parts lie along the row, short shunt stacks stand upright at
@@ -129,7 +131,10 @@ def kit(info, nets, moves, rots, gap=0.4, one_side=True, via=0.6, vmax=4.2, rowg
         if row:
             rows.append(row)
         y = y0
+        last['rows'] = len(rows)
+        last['len'] = sum(ln + GAP for _, _, ln in items) - GAP
         for i, row in enumerate(rows):
+            before = set(moves) if commit else set()
             ser_h = max([sum(sz(p, prot(p, lr, 0))[1] for p in parts) + GAP * (len(parts) - 1)
                          for kind, parts, _ in row if kind == 'series'] + [1.0])
             side, below, above, k = {}, ser_h / 2, ser_h / 2, 0
@@ -187,8 +192,16 @@ def kit(info, nets, moves, rots, gap=0.4, one_side=True, via=0.6, vmax=4.2, rowg
                                 gx += w + GAP
                             yy += sgn * (el + GAP)
                 x += ln + GAP
+            if commit and snake and i % 2 == 1:
+                # odd rows run right to left: the module turns at the right edge
+                for p in set(moves) - before:
+                    px, py = moves[p]
+                    moves[p] = (2 * x0 + width - px, py)
+                    if rots.get(p, 0) % 180 == 0:
+                        rots[p] = (rots.get(p, 0) + 180) % 360
             y = yc + below + GAP + (rowgap if i < len(rows) - 1 else 0.0)
         return y - y0
 
 
-    return SimpleNamespace(stages=stages, layout=layout, sz=sz, ind_rot=ind_rot, netset=netset)
+    return SimpleNamespace(stages=stages, layout=layout, sz=sz, ind_rot=ind_rot, netset=netset,
+                           last=last)
