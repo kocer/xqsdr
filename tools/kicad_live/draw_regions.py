@@ -6,8 +6,9 @@ Removes the old region drawings (rectangles, outline segments, region
 titles, fill notes and '+Uxxx' anchor marks) and draws the outline of each
 region of hardware/main/floorplan.json with its title. A region with a
 fitted shield fence in tools/fences/regions.py is drawn with the fence wall
-centre lines instead ('[can] fence'). The connector entry marks (3 mm
-crosses and their labels) stay. One commit (one undo step).
+centre lines instead ('[can] fence'). Fixed parts of floorplan.json
+(connectors) get a 3 mm cross and their reference. One commit (one undo
+step).
 """
 import json
 import math
@@ -74,16 +75,14 @@ def main():
         if name == 'BoardRectangle':
             old.append(sh)
         elif name == 'BoardSegment':
-            ln = math.hypot(sh.end.x - sh.start.x, sh.end.y - sh.start.y) / NM
-            if abs(ln - 3.0) > 0.01:                    # keep the 3 mm entry crosses
-                old.append(sh)
+            old.append(sh)
     tpl = None
     for t in b.get_text():
         if t.layer != BoardLayer.BL_User_1:
             continue
         v = t.value
         if (re.match(r'^\d\d[ab]? ', v) and any(x in v for x in titles)) or \
-                re.search(r'mm2 = ', v) or re.match(r'^\+[A-Z]+\d+$', v):
+                re.search(r'mm2 = ', v) or re.match(r'^\+?[A-Z]+\d+$', v):
             if tpl is None and re.match(r'^\d\d[ab]? ', v):
                 tpl = t
             old.append(t)
@@ -112,6 +111,18 @@ def main():
             r0 = r['rects'][0]
             tx, ty = r0[0] + ox + 0.6, r0[1] + oy + 1.4
         texts.append((label, tx, ty))
+    # fixed parts (connectors, mounting holes): 3 mm cross + reference
+    for q in d['parts']:
+        if not q.get('fixed') or not q.get('ref'):
+            continue
+        x, y = q['x'] + ox, q['y'] + oy
+        for p, r_ in (((x - 1.5, y), (x + 1.5, y)), ((x, y - 1.5), (x, y + 1.5))):
+            s = BoardSegment()
+            s.layer = BoardLayer.BL_User_1
+            s.start = Vector2.from_xy(int(p[0] * NM), int(p[1] * NM))
+            s.end = Vector2.from_xy(int(r_[0] * NM), int(r_[1] * NM))
+            new.append(s)
+        texts.append((q['ref'], x + 2.0, y - 0.6))
     c = b.begin_commit()
     try:
         b.remove_items(old)
