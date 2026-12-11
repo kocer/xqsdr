@@ -269,7 +269,7 @@ REGIONS = [
     # id, sheet, title, rects, shield, courtyard mm2, note
     # 2026-12-11: HF RX 6.25 mm (nominal) taller for the relay bank and its
     # filters (live placement); WB RX and ADC tops moved down by the same.
-    ("03", "03_hf_rx", "HF RX", [(0, 0, 110, 30.25)], True, 1535,
+    ("03", "03_hf_rx", "HF RX", [(0, 0, 110, 30.25), (86, 30.25, 110, 33.79)], True, 1535,
      "J301 -> protection -> BPF bank (6 relays, left to right) -> PE4312 -> "
      "PHA-13LN+ -> AAF; output at the right end into the ADC region. "
      "Sub-cans: BPF bank / attenuator + preamp + AAF."),
@@ -280,7 +280,7 @@ REGIONS = [
     ("11a", "11_pa_if", "Coupler input", [(0, 36, 12, 52)], False, 68,
      "J1102 + 51 ohm; the line to K401 (ADC) on L3 stripline under the "
      "WB RX can (L2 GND above)."),
-    ("04", "04_adc", "ADC", [(86, 30.25, 120, 50)], True, 535,
+    ("04", "04_adc", "ADC", [(86, 33.79, 120, 50), (110, 30.25, 120, 33.79)], True, 535,
      "AD9251 above the FPGA (bank 6 = FPGA top-left). Analog inputs "
      "(transformers, K401) on the left half under the can, data outputs "
      "down into the FPGA. GPIF passes the right edge on inner layers."),
@@ -355,7 +355,7 @@ PARTS = [
     ("H4", NOMINAL[0] - 4.0, NOMINAL[1] - 4.0, 0, "C", "M3, GND"),
     ("U901", 103.0, 67.0, 270, "", "ECP5 (bank plan in region 09)"),
     ("U1001", 130.0, 13.0, 0, "", "FX3"),
-    ("U401", 100.0, 36.0, 0, "", "AD9251"),
+    ("U401", 100.0, 39.29, 0, "", "AD9251"),
     ("U501", 70.0, 92.0, 0, "", "AD9744 #1 (I), side by side with U7006 (TIMING.md 4.2)"),
     ("U7006", 70.0, 79.0, 0, "", "AD9744 #2 (Q), CLK_DAC / CLK_DACQ matched +-2 mm"),
     ("U202", 78.0, 61.0, 0, "", "LMK00105"),

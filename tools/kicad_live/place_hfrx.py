@@ -30,6 +30,8 @@ def main(dry=False):
     ox, oy = fpj['board']['origin_in_pcbnew']
     reg = [r for r in fpj['regions'] if r['id'] == '03'][0]['rects'][0]
     X0, Y0, X1, Y1 = ox + reg[0], oy + reg[1], ox + reg[2], oy + reg[3]
+    rr = [r for r in fpj['regions'] if r['id'] == '03'][0]['rects']
+    YEXT = oy + rr[1][3] if len(rr) > 1 else Y1      # extension above the ADC
     b = kl._board()
     fps = b.get_footprints()
     boxes = b.get_item_bounding_box(fps)
@@ -125,37 +127,195 @@ def main(dry=False):
         return y
 
     passives = {r for r in hf if re.match(r'^(C|L|R|D)\d', r)}
-    # ---- relay row
-    relays = ['K309', 'K310', 'K311', 'K301', 'K302', 'K303', 'K304', 'K306']
+
+    def stages(start, end, pool):
+        """Ladder as a list of ('series', [parallel parts]) and
+        ('shunt', [stacked parts]) in signal order."""
+        out, node, used_l, guard = [], start, set(), 0
+        while guard < 40:
+            guard += 1
+            for r in sorted(pool - used_l):         # shunts on this node
+                ns = netset(r)
+                if node in ns and len(ns) == 2:
+                    other = (ns - {node}).pop()
+                    if GND.match(other):
+                        out.append(('shunt', [r])); used_l.add(r)
+                    elif re.search(r'_M\d+$', other):
+                        stack = [r]; used_l.add(r)
+                        grp = []
+                        for r2 in sorted(pool - used_l):
+                            if other in netset(r2):
+                                grp.append(r2); used_l.add(r2)
+                        if grp:
+                            stack.append(tuple(grp))     # parallel: side by side
+                        out.append(('shunt', stack))
+            if node == end:
+                break
+            nxt = None
+            for r in sorted(pool - used_l):
+                ns = netset(r)
+                if node in ns and len(ns) == 2:
+                    other = (ns - {node}).pop()
+                    if not GND.match(other) and not re.search(r'_M\d+$', other):
+                        nxt = (r, other); break
+            if not nxt:
+                break
+            par = [nxt[0]]; used_l.add(nxt[0])
+            for r in sorted(pool - used_l):
+                if netset(r) == {node, nxt[1]}:
+                    par.append(r); used_l.add(r)
+            out.append(('series', par))
+            node = nxt[1]
+        return out, used_l
+
+    rots = {}
+    GAP = 0.35
+
+    def el_len(e):          # length of a stack element along the stack (rotated 90)
+        return max(info[p]['w'] for p in e) if isinstance(e, tuple) else info[e]['w']
+
+    VMAX = 4.2              # longer shunt stacks lie along the row
+
+    def stack_len(parts):
+        return sum(el_len(e) + GAP for e in parts) - GAP
+
+    def el_wid(e):          # width across the stack
+        return (sum(info[p]['h'] + GAP for p in e) - GAP) if isinstance(e, tuple) \
+            else info[e]['h']
+
+    def layout(stg, x0, y0, width, commit=False):
+        """Rows of the ladder in a column x0..x0+width from y0 down.
+        Series parts lie along the row (0 deg), shunt parts hang below
+        their node (90 deg, GND end down). Returns the used height."""
+        rows, row, length = [], [], 0.0
+        for kind, parts in stg:
+            if kind == 'series':
+                ln = max(info[p]['w'] for p in parts)
+            elif stack_len(parts) <= VMAX:
+                ln = max(el_wid(e) for e in parts)          # vertical stack
+            else:
+                ln = sum(el_len(e) + GAP for e in parts) - GAP   # lying along the row
+            if row and length + ln > width:
+                rows.append(row); row, length = [], 0.0
+            row.append((kind, parts, ln)); length += ln + GAP
+        if row:
+            rows.append(row)
+        y = y0
+        for i, row in enumerate(rows):
+            ser_h = max([sum(info[p]['h'] for p in parts) + GAP * (len(parts) - 1)
+                         for kind, parts, _ in row if kind == 'series'] + [1.0])
+            # shunt stacks alternate: below, above, below, ... the signal line
+            side, below, above = {}, 0.0, 0.0
+            k = 0
+            for kind, parts, _ in row:
+                if kind == 'shunt' and stack_len(parts) > VMAX:
+                    side[id(parts)] = 1
+                    below = max(below, ser_h / 2 + GAP + max(el_wid(e) for e in parts) + GAP)
+                    continue
+                if kind == 'shunt':
+                    ln = sum(el_len(e) + GAP for e in parts)
+                    side[id(parts)] = 1 if k % 2 == 0 else -1
+                    if k % 2 == 0:
+                        below = max(below, ln)
+                    else:
+                        above = max(above, ln)
+                    k += 1
+            yc = y + above + ser_h / 2           # signal line of this row
+            seq = row if i % 2 == 0 else list(reversed(row))
+            tot = sum(ln + GAP for _, _, ln in row) - GAP
+            x = x0 if i % 2 == 0 else x0 + width - tot
+            for kind, parts, ln in seq:
+                if commit:
+                    if kind == 'series':
+                        yy = yc - (sum(info[p]['h'] for p in parts) +
+                                   GAP * (len(parts) - 1)) / 2
+                        for p in parts:
+                            moves[p] = (x + ln / 2, yy + info[p]['h'] / 2)
+                            rots[p] = 0
+                            yy += info[p]['h'] + GAP
+                    elif stack_len(parts) > VMAX:
+                        # lying stack under the line: first part at the node
+                        gx = x
+                        yy = yc + ser_h / 2 + GAP
+                        for e in parts:
+                            grp = e if isinstance(e, tuple) else (e,)
+                            gy = yy
+                            for p in grp:
+                                moves[p] = (gx + info[p]['w'] / 2, gy + info[p]['h'] / 2)
+                                rots[p] = 0
+                                gy += info[p]['h'] + GAP
+                            gx += el_len(e) + GAP
+                    else:
+                        sgn = side[id(parts)]
+                        yy = yc + sgn * (ser_h / 2 * 0.0 + 0.0)
+                        for e in parts:            # GND end away from the line
+                            L = el_len(e)
+                            grp = e if isinstance(e, tuple) else (e,)
+                            gx = x + ln / 2 - el_wid(e) / 2
+                            for p in grp:
+                                moves[p] = (gx + info[p]['h'] / 2, yy + sgn * L / 2)
+                                rots[p] = 90
+                                gx += info[p]['h'] + GAP
+                            yy += sgn * (L + GAP)
+                x += ln + GAP
+            y = yc + max(ser_h / 2, below) + GAP
+        return y - y0
+
+    def need_width(stg, height, wmin):
+        w = wmin
+        while w < 60 and layout(stg, 0, 0, w) > height:
+            w += 0.5
+        return w
+
+    # ---- modules: relay(s) + ladder
     m = 1.5                                        # fence clearance
     xr = X0 + 14.0                                 # after hole/J301/protection
     top = Y0 + m
-    pitch = max(info[k]['w'] for k in relays) + 1.0
-    col = {}
-    for i, k in enumerate(relays):
-        put(k, xr + i * pitch, top)
-        col[k] = (xr + i * pitch, xr + i * pitch + pitch - 1.0)
-    ytop_f = top + max(info[k]['h'] for k in relays) + 2.6   # coil resistor strip
     ybot = Y1 - m
-    # ---- band filters under their relay
-    bands = {'K301': '1', 'K302': '2', 'K303': '3', 'K304': '4', 'K306': '6'}
+    rel_h = max(info[k]['h'] for k in ('K301', 'K309'))
+    ytop_f = top + rel_h + 2.6                     # coil resistor strip
+    fh = ybot - ytop_f                             # filter height
+    mods = [(['K309', 'K310'], 'HFRX_B5_I', 'HFRX_B5_O', r'^HFRX_B5_'),
+            (['K311'], 'HFRX_BL_I', 'HFRX_BL_O', r'^HFRX_BL_'),
+            (['K301'], 'HFRX_B1_I', 'HFRX_B1_O', r'^HFRX_B1_'),
+            (['K302'], 'HFRX_B2_I', 'HFRX_B2_O', r'^HFRX_B2_'),
+            (['K303'], 'HFRX_B3_I', 'HFRX_B3_O', r'^HFRX_B3_'),
+            (['K304'], 'HFRX_B4_I', 'HFRX_B4_O', r'^HFRX_B4_'),
+            (['K306'], 'HFRX_B6_I', 'HFRX_B6_O', r'^HFRX_B6_')]
     used = set()
-    for k, n in bands.items():
-        pool = {r for r in passives if any(re.match(fr'^HFRX_B{n}_', x) for x in netset(r))}
-        seq = chain(f'HFRX_B{n}_I', f'HFRX_B{n}_O', pool)
-        used |= set(seq)
-        snake(seq, col[k][0], ytop_f, col[k][1], ybot - 6.0)
-    # band 5 (17-10 m) between K309 and K310: box under both
-    pool = {r for r in passives if any(x.startswith('HFRX_B5_') for x in netset(r))}
-    seq = chain('HFRX_B5_I', 'HFRX_B5_O', pool)
-    used |= set(seq)
-    snake(seq, col['K309'][0], ytop_f, col['K310'][1], ybot - 6.0)
-    # LW/MW filter under K311
-    pool = {r for r in passives if any(x.startswith('HFRX_BL_') for x in netset(r))
-            and not r.startswith('D')}
-    seq = chain('HFRX_BL_I', 'HFRX_BL_O', pool)
-    used |= set(seq)
-    snake(seq, col['K311'][0], ytop_f, col['K311'][1], ybot - 6.0)
+    plan = []
+    relays = [k for rel, *_ in mods for k in rel]
+    for rel, a_in, a_out, rx in mods:
+        pool = {r for r in passives if any(re.match(rx, x) for x in netset(r))
+                and not r.startswith('D')}
+        stg, u = stages(a_in, a_out, pool)
+        used |= u
+        wrel = sum(info[k]['w'] for k in rel) + 1.0 * (len(rel) - 1)
+        plan.append((rel, stg, max(wrel, need_width(stg, fh, wrel))))
+    right_end = 26.0                               # K307/K308, PE4312, preamp, AAF
+    avail = (X1 - m - right_end) - xr
+    MG = 0.6                                       # gap between modules
+    need = sum(w for _, _, w in plan) + MG * (len(plan) - 1)
+    extra = max(0.0, (avail - need) / len(plan))
+    x = xr
+    col = {}
+    col_bottom = {}
+    for rel, stg, w in plan:
+        w += extra
+        # relays centred in the column, side by side
+        wrel = sum(info[k]['w'] for k in rel) + 1.0 * (len(rel) - 1)
+        rx0 = x + (w - wrel) / 2
+        for k in rel:
+            put(k, rx0, top)
+            col[k] = (x, x + w)
+            rx0 += info[k]['w'] + 1.0
+        hmod = layout(stg, x, ytop_f, w, commit=True)
+        for k in rel:
+            col_bottom[k] = ytop_f + hmod
+        x += w + MG
+    print(json.dumps({"bank_need_mm": round(need, 1), "bank_avail_mm": round(avail, 1),
+                      "fh": round(fh, 1),
+                      "widths": {"+".join(r): round(w, 1) for r, _, w in plan}}))
     # ---- input protection between J301 and K309
     prot = [r for r in ('E301', 'D301', 'R301', 'C374') if r in info]
     used |= set(prot)
@@ -177,7 +337,7 @@ def main(dry=False):
     drv = ['U303'] + \
         sorted(r for r in hf if r in ('C369', 'C370'))
     used |= set(drv)
-    snake(drv, col['K302'][0], ybot - 5.6, col['K304'][1], ybot)
+    snake(drv, X0 + 7.0, ybot - 9.0, xr - 0.6, ybot)        # under J301, clear of J6001
     # ---- right end: post-bank chain
     xs = col['K306'][1] + 1.5
     rest = [r for r in hf if r not in used and r not in relays and r != 'J301']
@@ -188,14 +348,30 @@ def main(dry=False):
         x, _ = put(k, x, y)
         x += 0.8
     y = top + max(info[k]['h'] for k in post_rel[:2]) + 2.6     # coil/termination strip
-    order = ['D302', 'D303', 'U301', 'R308', 'R309', 'R310', 'R311', 'R312', 'C355',
-             'C356', 'C357', 'C358', 'U302', 'R317', 'D304', 'L320', 'C359', 'C360', 'C361']
-    mid = [r for r in order if r in rest]
-    y = snake(mid, xs, y, X1 - m, ybot - 11.0, gap=0.25)
-    put('K312', xs, ybot - info['K312']['h'])
-    aaf = [r for r in ('C362', 'L321', 'C363', 'C364', 'L322', 'C365', 'C366', 'L323',
-                       'C367', 'C368', 'D305', 'D306') if r in rest]
-    snake(aaf, xs + info['K312']['w'] + 0.8, ybot - 10.5, X1 - m, ybot)
+    kx0 = X1 - m - info['K312']['w']
+    row1 = [r for r in ('D302', 'D303', 'U301', 'R308', 'R309', 'R310', 'R311', 'R312',
+                        'C355', 'C356') if r in rest]
+    y2 = snake(row1, xs, y, X1 - m, y + 6.0, gap=0.3)
+    row2 = [r for r in ('D304', 'R317', 'U302', 'C357', 'C358') if r in rest]
+    y3 = snake(row2, xs, y2, kx0 - 0.4, y2 + 5.0, gap=0.3)
+    sup = [r for r in ('L320', 'C359', 'C361') if r in rest]   # preamp supply
+    snake(sup, kx0, y2, X1 - m, ybot - info['K312']['h'] - 0.4, gap=0.3)
+    put('K312', kx0, ybot - info['K312']['h'])
+    if 'C360' in rest:                     # 10 uF upright at the left side of K312
+        moves['C360'] = (kx0 - 0.3 - info['C360']['h'] / 2,
+                         ybot - info['K312']['h'] / 2 - 1.0)
+        rots['C360'] = 90
+    aafpool = {r for r in rest if any(n in ('RF_HF_AAF_IN', 'RF_HF_AAF_OUT') or
+                                      n.startswith('HFRX_AAF_') for n in netset(r))
+               and re.match(r'^[CL]', r)}
+    stg_aaf, _ = stages('RF_HF_AAF_IN', 'RF_HF_AAF_OUT', aafpool)
+    aaf_w = kx0 - 0.7 - info['C360']['h'] - 0.4 - xs
+    layout(stg_aaf, xs, y3, aaf_w, commit=True)       # may use the extension to YEXT
+    print(json.dumps({"col_bottom": {k: round(v, 1) for k, v in col_bottom.items()},
+                      "cols": {k: [round(a, 1), round(b, 1)] for k, (a, b) in col.items()},
+                      "y3": round(y3, 1), "ybot": round(ybot, 1)}))
+    lim = [r for r in ('D305', 'D306') if r in rest]          # LW output limiter
+    snake(lim, col['K311'][0], col_bottom['K311'] + 0.3, col['K311'][1], ybot)
     for r, (k, pin) in coil.items():
         if k not in moves:
             continue
@@ -205,12 +381,16 @@ def main(dry=False):
         bottom = ky - info[k]['offy'] + info[k]['h']
         if bottom + 0.3 + info[r]['h'] > ybot:          # relay at the bottom edge:
             left_x = kx - info[k]['offx']                # put it at the left side
-            put(r, left_x - info[r]['w'] - 0.3, py - info[r]['h'] / 2)
+            put(r, left_x - info[r]['w'] - 0.3, ky - info[k]['offy'] + info[k]['h'] - info[r]['h'])
         else:
             put(r, px - info[r]['w'] / 2, bottom + 0.3)
     left = [r for r in rest if r not in moves and r not in post_rel and r not in coil]
-    out = [{"ref": r, "x": round(x, 3), "y": round(y, 3)}
-           for r, (x, y) in moves.items()]
+    out = []
+    for r, (x, y) in moves.items():
+        it = {"ref": r, "x": round(x, 3), "y": round(y, 3)}
+        if r in rots:
+            it["rot"] = rots[r]
+        out.append(it)
     print(json.dumps({"moved": len(out), "not_moved": sorted(left),
                       "region": [X0, Y0, X1, Y1]}))
     if not dry:
